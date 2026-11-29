@@ -90,8 +90,8 @@ def test_the_home_limit_fails_twelve_more_words_above_the_install_block(real_sit
     assert len(found) == 1 and found[0].endswith("words above the install block, over 80")
 
 
-#: The profile: the home loads at most 1.5 MB of demo motion in all.
-HOME_MOTION_BUDGET = 1_572_864
+#: The profile: the home loads at most 600 KB of demo motion in all.
+HOME_MOTION_BUDGET = 614_400
 
 
 def test_the_home_loads_at_most_1_5_mb_of_demo_motion(real_site: Path) -> None:

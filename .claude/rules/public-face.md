@@ -134,7 +134,8 @@ transcript), never typed. An example has at most two calls.
   file and writes one pair of keyframes a moment; the page's script starts the picture again
   from its first frame and the keyframes with it, on load and whenever the tab comes back.
   Without the script, or under reduced motion, every moment reads plain and none is lit.
-- The home loads at most 1.5 MB of demo motion in all.
+- The home loads at most 600 KB (614,400 bytes) of demo motion in all: about half again what
+  it uses today, so a demo may grow and a clip that does not belong still fails.
 
 ## The design system
 
