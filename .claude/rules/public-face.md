@@ -39,7 +39,8 @@ Language: English, every layer. This line is the declaration.
 
 - Public: the built site and this repository's `README.md`.
 - Every word the site shows about a server is read out of that server's repository at build
-  time. Written here are the home's own words and section headings, the navigation labels, the
+  time; what its knowledge base serves is read out of the published `scry-kb-data` file.
+  Written here are the home's own words and section headings, the navigation labels, the
   page titles, the knowledge base page's title, lead and introduction, the family page's tool
   count, the reference index's lead, the 404 body, and the privacy and cookies pages in full.
   A finding about any other generated text is a finding about the repository it came from,
