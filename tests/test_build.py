@@ -1304,6 +1304,14 @@ def test_the_example_shows_the_entry_and_not_the_bookkeeping(repos: Path,
     assert "held_back" not in words and '"served"' not in words and "served" not in words.split()
 
 
+def test_the_call_explains_the_arguments_it_writes(repos: Path, tmp_path: Path) -> None:
+    """Under the call, each argument it names is explained in plain words: a reader who does not
+    know `kind` or `key` learns what the call asks with, not only what it asks."""
+    page = built(repos, tmp_path, "knowledge/index.html")
+    for name in ("kind", "key"):
+        assert f"<code>{name}</code>, " in page, f"the page never explains `{name}`"
+
+
 def test_the_whole_reply_is_a_closed_details_nothing_of_it_cut(
         repos: Path, tmp_path: Path) -> None:
     page = built(repos, tmp_path, "knowledge/index.html")

@@ -22,6 +22,8 @@ DESCRIPTION = ("What the two SCRY servers call the numbers in a reply, and what 
                "bases serve.")
 #: How long a value of an entry may run in a pane before it is cut with an ellipsis.
 CUT = 110
+#: How many of the entry's rows the visible pane shows before the whole reply is unfolded.
+PANED_ROWS = 2
 TITLE = "Knowledge base"
 #: The fields of a `knowledge_find` reply that count what the base holds, which no page shows.
 BOOKKEEPING = ("served", "held_back")
@@ -163,10 +165,31 @@ def page(crumbs: str, columns: list[str]) -> str:
         f'<div class="refcols">{"".join(columns)}</div>')
 
 
+#: What each argument of `knowledge_find` asks for, in the words a reader needs under the call.
+#: A test holds this to the signature the server's reference page prints.
+EXPLAIN = {
+    "id": "the entry's id, when you already know which entry you want",
+    "kind": "what sort of number it is: a vector, a call, an error, a port, an IRQ, an address, "
+            "an input, a device, a register or a command",
+    "key": "the number itself, written as a reply prints it",
+    "text": "words looked for in an entry's name, its aliases or its rows",
+    "device": "a device, by its tag",
+    "scope": "the chip or the system the number belongs to",
+    "limit": "how many entries the answer may list",
+}
+
+
 def _cut(text: str) -> str:
     if len(text) <= CUT:
         return text
     return text[:CUT].rsplit(" ", 1)[0].rstrip(",;:") + "…"
+
+
+def _asks(call: str) -> str:
+    """The call's own arguments, each explained: what it asks with, not only what it asks."""
+    names = list(dict.fromkeys(re.findall(r"(\w+)=", call)))
+    said = [f"`{n}`, {EXPLAIN[n]}" for n in names if n in EXPLAIN]
+    return ("The call asks with " + "; ".join(said) + ".") if said else ""
 
 
 def entry_example(ex: Example, where: str) -> Example:
@@ -184,8 +207,13 @@ def entry_example(ex: Example, where: str) -> Example:
         raise Invalid(f"{where}: the whole reply is not one that answers with a single named "
                       "entry, which is the example the knowledge base is shown by")
     whole = {k: v for k, v in reply.items() if k not in BOOKKEEPING}
-    entry = {k: _cut(str(entries[0][k])) for k in ("name", "description", "behaviour")
-             if k in entries[0]}
+    entry: dict[str, object] = {"name": _cut(str(entries[0]["name"]))}
+    held = entries[0].get("rows")
+    said = [_cut(str(r["text"])) for r in held[:PANED_ROWS]
+            if isinstance(r, dict) and isinstance(r.get("text"), str)] if isinstance(
+                held, list) else []
+    if said:
+        entry["rows"] = said
     shown = {"summary": reply.get("summary"), "entries": [entry]}
     sentences = re.split(r"(?<=[.!?])\s+", ex.reads)
     counted = re.compile(rf"\b({'|'.join(BOOKKEEPING)})\b")
@@ -193,6 +221,9 @@ def entry_example(ex: Example, where: str) -> Example:
     if not reads:
         raise Invalid(f"{where}: its only reading sentence is about what the base holds, and "
                       "the knowledge base is shown without it")
+    asks = _asks(ex.calls[0].call)
+    if asks:
+        reads = f"{reads} {asks}"
     call = dataclasses.replace(ex.calls[0], fields=f"{len(shown)} of {len(whole)} fields",
                                reply=json.dumps(shown, indent=2, ensure_ascii=False))
     folded = (ex.whole[:m.start(1)] + json.dumps(whole, indent=2, ensure_ascii=False)

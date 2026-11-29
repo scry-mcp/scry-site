@@ -122,8 +122,9 @@ BEHAVIOUR = ("The emulator ends the current program with the return code and han
 FOUND = ('{\n  "summary": "kind call key 0x21/0x4C: exit",\n  "status": "ok",\n'
          '  "entries_total": 1,\n'
          '  "entries": [{"id": "a:call:1", "kind": "call", "key": "0x21/0x4C", "name": "exit",\n'
-         '               "description": "Ends the program with return code AL.",\n'
-         f'               "behaviour": "{BEHAVIOUR}"}}],\n'
+         '               "rows": [{"n": "1", "on": "is", "of": "doc",\n'
+         '                         "text": "Ends the program with return code AL."},\n'
+         f'                        {{"n": "2", "on": "is", "of": "doc", "text": "{BEHAVIOUR}"}}]}}],\n'
          '  "served": 3,\n  "held_back": 2\n}')
 
 
@@ -283,9 +284,12 @@ The scan holds every byte.
 
 def names_family() -> str:
     return (family("Names", "disassemble", "knowledge_find")
-            .replace(entry("knowledge_find"), entry("knowledge_find", whole=FOUND,
-                                                        reads="One entry matches, so `entries` answers it whole. "
-                                                              "`served` and `held_back` count what the base serves and holds back.")))
+            .replace(entry("knowledge_find"),
+                     entry("knowledge_find", whole=FOUND,
+                           reads="One entry matches, so `entries` answers it whole. "
+                                 "`served` and `held_back` count what the base serves and holds back.")
+                     .replace('knowledge_find(ref="score")',
+                              'knowledge_find(kind="call", key="0x21/0x4C")')))
 
 
 SCHEMES = '''from dataclasses import dataclass
