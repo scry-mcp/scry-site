@@ -7,6 +7,12 @@ paths:
   - "scry_site/render.py"
   - "scry_site/analytics.py"
   - "scry_site/seo.py"
+  - "scry_site/knowledge.py"
+  - "scry_site/home.py"
+  - "scry_site/demos.py"
+  - "scry_site/reference.py"
+  - "scry_site/example.py"
+  - "scry_site/sources.py"
 ---
 
 > **This is the public-face profile of this repository.** It loads when one of the files below is
@@ -17,10 +23,11 @@ paths:
 
 | layer | where it is made | audience | character |
 |---|---|---|---|
-| home | `scry_site/templates/landing.html`, the home's own words in `scry_site/build.py` | a stranger deciding in a minute whether SCRY is worth installing | one screen says what SCRY does for them, with a demo moving and one real question answered; then the install per client; then what one can ask, the demos, the two servers |
+| home | `scry_site/templates/landing.html`, its words written there and its sections filled by `scry_site/build.py` and `scry_site/home.py` | a stranger deciding in a minute whether SCRY is worth installing | one screen says what SCRY does for them, with a demo moving and one real question answered; then the install per client; then what one can ask, the demos, the knowledge base, the two servers |
 | command page | generated, one page per tool, from the servers' reference | somebody using a server who wants one tool: what to ask, what to send, what comes back | the example first, the contract after; read on a phone |
 | family page and reference index | generated from each server's `REFERENCE.md` and `docs/reference/*.md` | somebody looking for the tool that does a thing | a list: each tool's name and its one sentence, linked |
 | demo page | generated from each `demos/*/README.md` | somebody who wants to watch one investigation and try a step of it | the moving picture and its moments, what it shows, the one command, steps to try, the tools it uses, more demos |
+| knowledge base page | `scry_site/knowledge.py`, its column texts included | a reader who wants to know what a number in a reply is, and where it was read | one half per server: what its base names, what each entry is checked against, one entry asked of it with its call explained, and where to read on; a count is the base's own, never typed |
 | document page | generated from every other public markdown (front doors, contributing, scry-core's docs) | that document's own reader | the document as written, in the site's type |
 | privacy and cookies pages | `scry_site/analytics.py` | a visitor deciding whether to accept measurement | who runs the site, what is collected and the cookies it sets, how to change the choice; each at most one screen, in plain words |
 | consent banner | `scry_site/analytics.py`, `scry_site/static/consent.js` | a first-time visitor on any page | one short notice above the bar with two buttons of equal weight, Reject and Accept; shown only on a build that has a property id and only until a choice stands |
@@ -32,15 +39,17 @@ Language: English, every layer. This line is the declaration.
 
 - Public: the built site and this repository's `README.md`.
 - Every word the site shows about a server is read out of that server's repository at build
-  time. Written here are only the home's hero, the section headings, the navigation labels and
-  the page titles. A finding about a generated page is a finding about the repository it came
-  from, fixed there.
+  time. Written here are the home's own words and section headings, the navigation labels, the
+  page titles, the knowledge base page's title, lead and introduction, the family page's tool
+  count, the reference index's lead, the 404 body, and the privacy and cookies pages in full.
+  A finding about any other generated text is a finding about the repository it came from,
+  fixed there.
 
 ## Countable limits
 
 | layer | limit |
 |---|---|
-| home | at most 80 words between the top of the page and the install block, the exchange under the demo included |
+| home | at most 80 words between the top of the page and the install block, the kicker and the exchange under the demo included |
 | home | hero: the logo, one heading of at most 5 words, one paragraph of at most 40 words, two buttons |
 | home | hero: one demo's moving picture, its moments named under it (at most 3, each at most 6 words), and one exchange of three rows: what was asked, the call, the reply |
 | home | every section opens with its number, its title and one lead of at most 25 words |
@@ -52,6 +61,7 @@ Language: English, every layer. This line is the declaration.
 | every page | a visible code block has at most 12 lines; longer output sits in a closed `<details>` |
 | every page | no horizontal scroll at 390 px: `document.documentElement.scrollWidth` equals the viewport |
 | every page | no text under 13 px; running text 16 px or more |
+| knowledge base page | a server's half: what its base names and what it is checked against; one example of one entry, its visible pane holding the name and at most two rows, the whole entry under a closed `<details>` |
 
 ## The home's hero
 
@@ -105,8 +115,8 @@ One shape on every page that shows a call: the home, a command page, a demo page
    of ours the excerpt shows (*Vocabulary*).
 5. The whole reply behind a closed `<details>`.
 
-A reply is copied from a run (the server's `docs/reference/examples.json`, a demo's transcript),
-never typed. An example has at most two calls.
+A reply is copied from a run (the tool's "Try it" block on the server's reference page, a demo's
+transcript), never typed. An example has at most two calls.
 
 ## Demo motion
 
@@ -495,7 +505,7 @@ A motif is decoration around the content, never over it. The logo is SCRY's own
 
 Kept and explained where they first appear, never renamed by a document:
 
-- The families, by the names the servers send: Run (the tools that let the program run and stop it again), Breakpoints (breakpoints and watches, saved by name and set again by the server), Sequences (the tools that run several calls as one: `perform`, `drive`), Project (the tool that saves into the repository's `.scry/` folder: `promote`), Timeline (MAME's tools that show the frames in which a write happened). "Screen map" names the `screen_map_*` tools and the file they read: a program's screens and the named areas of each, explained where it first appears.
+- The families, by the names the servers send, which are read from each server's `REFERENCE.md` index and never written here: the tools that let the program run and stop it again; breakpoints and watches, saved by name and set again by the server; the tools that run several calls as one (`perform`, `drive`); the tool that saves into the repository's `.scry/` folder (`promote`); and MAME's tools that show the frames in which a write happened. "Screen map" names the `screen_map_*` tools and the file they read: a program's screens and the named areas of each, explained where it first appears.
 - The names: `promote`, `kept`, `draft`, `not_settled`, `settle_seconds`, `verdict`, `OTHER_STOP`, `ELAPSED`, `TARGET`, `TIMEOUT`, `altered`, `control`, `control_silent`, `anchor`, `mark`, `since_mark`, `ref`, `held`, `recorded`, `diverged`, `route`, `armed`, `pending`, `unresolved`, `unarmable`, `stale`, `foreign`, `inherited`, `orphan`, `declaration`, `regpoint`, `shared`, `presence`, `tally`, `show`, `change`, `count`, `capture`, `freeze`, `consolidated`, `verified`, `perform`, `drive`, `e9`, `no_channel`, `enrichment`, `unaccounted`, `surveyed`, `superseded`, `cut`, `posted`, `arrived`, `pen`, `profile`, `keep_noise`, `heavy_debug`, and every other tool, argument, field and value the reference lists.
 - What a reply prints: "survivors"; "posted, unverified / effect seen"; "retraces"; "kept N (promote to review)"; "<volatile>, <host>, <run>, <time>".
 
