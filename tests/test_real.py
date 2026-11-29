@@ -403,7 +403,7 @@ def test_the_banner_fits_a_phone_and_both_answers_are_a_finger_high(
     fresh(chrome, f"http://{measured}/index.html", width=390)
     width, heights = chrome.answer(BANNER)
     assert width == 390
-    assert len(heights) == 2 and min(heights) >= 44
+    assert len(heights) == 2 and min(heights) >= 48
 
 
 def test_accepting_loads_the_tag_once_with_the_advertising_signals_denied(
