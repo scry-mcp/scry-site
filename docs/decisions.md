@@ -5,13 +5,16 @@ and the date it was taken; the code and the checks are what keep it true.
 
 ## 2026-11-28: the example is regenerated whole
 
-`knowledge_find`'s example is copied from `docs/reference/examples.json`, which each server writes
-from a real run, never typed into a page by hand. The site emits it unchanged.
+`knowledge_find`'s example is the tool's "Try it" block, read out of the server's reference at
+build time, never typed into this repository. The servers write their reference pages, examples
+included, from a real run.
 
-A hand-written excerpt drifts: the reply's fields are the server's to change, and an example
-carried here would keep answering the question it used to. Regenerating it makes the page quote
-the server, and a build that finds the example is not one named entry stops instead of drawing
-something else.
+The page does not emit the reply unchanged: the visible pane holds the entry's name and a couple
+of its rows, a long value cut with an ellipsis, and the whole reply follows in a closed
+`<details>`. A hand-written excerpt drifts: the reply's fields are the server's to change, and an
+example carried here would keep answering the question it used to. Regenerating it makes the page
+quote the server, and a build that finds the example is not one named entry stops instead of
+drawing something else.
 
 ## 2026-11-28: a knowledge reply is never truncated
 
@@ -23,11 +26,11 @@ base answers and not how it is being filled.
 A reader who opens the reply sees rows, cites and the emulator's verdicts. Cutting them would
 hide exactly what the entry is for, and a page that says it holds the whole reply must hold it.
 
-## 2026-11-28: the sections are called `Symbols` and `Knowledge`
+## 2026-11-28: a family is named for what it holds
 
-The family that looks a name up is `Symbols`, and the one that asks the base what a number is is
-`Knowledge`. Both were once `Names`, which named an effect and left the reader to work out what
-the section held.
+The family that looks a name up and the one that asks the base what a number is were once named
+after the effect, `Names`, which left the reader to work out what each held. They are now named
+for what each one holds.
 
 The site reads the family names from each server's `REFERENCE.md` index and never writes one of
 its own, so these names, and any later rename, reach the pages without a change here.
@@ -37,7 +40,7 @@ its own, so these names, and any later rename, reach the pages without a change 
 Both servers list the families they have in common first, in the same order, and each server's
 own afterwards. The site keeps the order each `REFERENCE.md` index gives.
 
-A reader who has learned where `Symbols` and `Knowledge` sit meets them in the same place on the
+A reader who has learned where the shared families sit meets them in the same place on the
 other server, and the families that only one emulator has do not come between them.
 
 ## 2026-11-28: a reply longer than the pane goes whole in a closed `<details>`

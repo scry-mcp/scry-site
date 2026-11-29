@@ -4,8 +4,11 @@ This repository builds the SCRY site from the SCRY repositories' own documents. 
 home, a page per tool of each server, a page per demo with its clip moving, a page on the
 knowledge base, and every other public document. Every word about a server is read from its repository at build time.
 
-The site's own words are in its templates (`scry_site/templates/`) and in the modules that
-build each kind of page: `home.py`, `demos.py`, `reference.py` and `build.py` in `scry_site/`.
+The site's own words live in its templates (`scry_site/templates/`) and in the modules that
+write them: the home's in `home.py`, the knowledge base page's in `knowledge.py`, the privacy
+and cookies pages' in `analytics.py`, and the page titles, the family page's tool count, the
+reference index's lead and the 404 body in `build.py`. `demos.py` and `reference.py` fill pages
+whose text comes from a server.
 
 ## Build it
 
@@ -153,6 +156,13 @@ gh workflow run deploy-site.yml --ref main
 Run it whenever a server's documents change; this repository needs no new commit. The run
 repeats the checks, builds from the three repositories' `main`, serves the result and clears
 the cache.
+
+"Deploy site" does none of the work itself: it calls `publish-site.yml` in the `production`
+environment, and that workflow holds every step. It builds and uploads the release with the
+environment's `AWS_ROLE_ARN`, `AWS_REGION`, `SITE_BUCKET` and `SITE_DISTRIBUTION_ID` variables,
+authenticates with the OIDC role, and invalidates the CloudFront distribution. A variable a new
+step needs must exist in the `production` environment first: the workflow refuses to start its
+AWS steps when one is unset, and names the ones the environment lacks.
 
 Each run that builds keeps what it built as a new release, which is never written again. A release is named
 by when it was built, in UTC, and this repository's commit: `20261118-153012-f10abef`. It
