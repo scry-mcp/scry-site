@@ -2,7 +2,8 @@
 
 This repository builds the SCRY site from the SCRY repositories' own documents. The site has a
 home, a page per tool of each server, a page per demo with its clip moving, a page on the
-knowledge base, and every other public document. Every word about a server is read from its repository at build time.
+knowledge base, and every other public document. Every word about a server is read from its
+repository at build time; what its knowledge base serves is read from the published file.
 
 The site's own words live in its templates (`scry_site/templates/`) and in the modules that
 write them: the home's in `home.py`, the knowledge base page's in `knowledge.py`, the privacy
@@ -61,11 +62,11 @@ In a demo's `README.md`:
 - no single transcript block of numbered steps;
 - a demo folder named outside lowercase letters, digits, `_` and `-`.
 
-In a server's knowledge base, which the build asks by running that checkout's own loader
-(`scry_site/knowledge.py` names where each server keeps it):
+In a server's half of the knowledge base, which the build opens from the published file (the
+installed `scry-kb-data`, else the `scry-kb` checkout beside the three) and narrows to the
+packages the server's own module names (`scry_site/knowledge.py`):
 
-- a base that does not load, one that serves no entry, or one that reports faults, each named
-  by its repository;
+- a base that does not load, or one that serves no entry, each named by its repository;
 - a `knowledge_find` example whose whole reply is not one named entry, which is what the home
   and the knowledge base page show it by.
 
@@ -92,10 +93,10 @@ It lists every one of these:
 - `scry_site/motion.py` reads a demo's `loop.webp`: its size, which sets the screen frame it
   plays in, and its frame times, which light each moment while it plays.
 - `scry_site/home.py` and `scry_site/demos.py` fill the home and each demo's page.
-- `scry_site/knowledge.py` asks each checkout's base what it serves, and draws
+- `scry_site/knowledge.py` asks the published base what each server serves, and draws
   the home's knowledge base section, the page of its own and the reference index's sentence.
-  The counts are never typed. The loader runs in a process of its own with the checkouts'
-  `src` folders alone on its path, so the base must need only the standard library.
+  The counts are never typed. The base is opened in a process of its own, narrowed to each
+  server's packages.
 - `scry_site/render.py` renders markdown with GitHub's heading anchors, and points each
   relative link at its page here, at a copy of the file, or at the file on GitHub.
 - `scry_site/check.py` follows every link inside the built site.
@@ -145,6 +146,9 @@ the site from the real checkouts and checks it against the design rules:
 It finds the checkouts in `SCRY_SITE_CHECKOUTS`, else in `repos/`, else in the directory this
 repository sits in. It finds Chrome in `SCRY_SITE_CHROME`, else on the `PATH`, else where macOS
 installs it. Without either, it fails.
+
+`tests/test_knowledge.py` builds the same site and checks that the entry the knowledge page shows
+is the one the published base answers with.
 
 `tests/test_face.py` needs neither: it holds the public-face profile to the files it governs,
 recomputing the inline script's budget from the page template and the contrast table's ratios

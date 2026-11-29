@@ -1,8 +1,8 @@
-"""What each server's knowledge base serves, counted by the base's own code, and the two places
-the site shows it: a section of the home and the page "Knowledge base".
+"""What each server's knowledge base serves, counted from the published file by the base's own
+code, and the two places the site shows it: a section of the home and the page "Knowledge base".
 
-The counts are never typed: a build asks each checkout's base, in a process of its own, what it
-serves."""
+The counts are never typed: a build opens the published base, in a process of its own, and asks
+it what each server's half holds."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ import re
 import subprocess
 import sys
 from dataclasses import dataclass
+from pathlib import Path
 
 from scry_site.example import Example
 from scry_site.sources import Invalid, Repo
@@ -29,10 +30,11 @@ TITLE = "Knowledge base"
 BOOKKEEPING = ("served", "held_back")
 #: The heading each server's reference gives its own section on the base, as an anchor.
 SECTION = "knowledge-base"
-#: Where each server's package loads its base: the module and the function that returns it.
-LOADERS = {"dosbox-x": ("scry_dosbox_x.knowledge", "base"),
-           "mame": ("scry_mame.knowledge.support", "load")}
-#: A `kind` of `knowledge_find`, in plain words, as the page lists it beside the value.
+#: Where each server names the packages of its half of the base: its module and the constant.
+HALVES = {"dosbox-x": ("scry_dosbox_x.knowledge", "ROWS_SOURCES"),
+          "mame": ("scry_mame.knowledge.support", "SOURCES")}
+#: The published base's file name, in the `scry-kb` checkout's package data.
+DB_GLOB = "scry-kb-*.sqlite"
 #: A source an entry cites, by the scheme of its reference: what the page calls it.
 SCHEMES = {"rbil61": "Ralf Brown's Interrupt List",
            "dosbox-x": "DOSBox-X's source, at the commit the entries cite",
@@ -43,15 +45,17 @@ TREES = {"dosbox-x": "https://github.com/joncampbell123/dosbox-x/tree/{pin}",
          "mame": "https://github.com/mamedev/mame/tree/{pin}"}
 
 # Runs with the checkouts' `src` folders and the standard library alone on its path (`-S` leaves
-# site-packages out, `-B` writes no bytecode into a checkout), so no server is installed to count
-# what it serves.
+# site-packages out, `-B` writes no bytecode into a checkout), so the published file's path
+# arrives as an argument instead of being found by an installed package.
 _ASK = """
 import importlib, json, sys
 from collections import Counter
 sys.path[:0] = sys.argv[1:3]
 from scry_core.knowledge import shared
+from scry_core.knowledge.base import Base
 from scry_core.knowledge.sources import SCHEMES
-base = getattr(importlib.import_module(sys.argv[3]), sys.argv[4])()
+base = Base.open(sys.argv[5], sources=tuple(
+    getattr(importlib.import_module(sys.argv[3]), sys.argv[4])))
 
 
 def scheme(place):
@@ -67,8 +71,7 @@ entries = list(base.entries())
 kinds = Counter(e.kind for e in entries)
 cited = Counter(scheme(s) for e in entries for s in base.whole(e)["sources"])
 print(json.dumps({
-    "served": len(base), "faults": len(base.faults()),
-    "kinds": kinds.most_common(), "cited": cited.most_common(),
+    "served": len(base), "kinds": kinds.most_common(), "cited": cited.most_common(),
     "opens": {name: s.opens_at for name, s in SCHEMES.items()}, "pins": dict(shared.PINS)}))
 """
 
@@ -84,27 +87,44 @@ class Served:
     sources: tuple[tuple[str, str], ...]
 
 
+def database(base: Path) -> Path:
+    """The published base: the file the installed `scry_kb_data` package serves, else the one the
+    `scry-kb` checkout beside the three keeps as package data."""
+    try:
+        from scry_kb_data import DB as PUBLISHED  # type: ignore[import-untyped]
+    except ModuleNotFoundError as e:
+        if e.name != "scry_kb_data":
+            raise
+    else:
+        return Path(PUBLISHED)
+    found = sorted((base / "scry-kb" / "scry_kb_data").glob(DB_GLOB))
+    if len(found) != 1:
+        raise Invalid(f"no published knowledge base: scry_kb_data is not installed and "
+                      f"{base / 'scry-kb' / 'scry_kb_data'} holds {len(found)} of {DB_GLOB}")
+    return found[0]
+
+
 def read(core: Repo, server: Repo) -> Served:
-    """Ask `server`'s base what it serves. A base that cannot be loaded, reports a fault or
+    """Ask `server`'s half of the published base what it serves. A base that cannot be loaded or
     serves nothing is refused: a count of nothing is not shown as a count."""
-    module, function = LOADERS[server.key]
+    module, attribute = HALVES[server.key]
     where = f"{server.name}: its knowledge base"
     try:
         done = subprocess.run(
             [sys.executable, "-I", "-S", "-B", "-c", _ASK, str(core.root / "src"),
-             str(server.root / "src"), module, function],
+             str(server.root / "src"), module, attribute, str(database(server.root.parent))],
             capture_output=True, text=True, timeout=120, check=False)
     except (OSError, ValueError, subprocess.TimeoutExpired) as e:
         raise Invalid(f"{where} could not be asked: {e}") from e
     if done.returncode != 0:
         last = done.stderr.strip().splitlines()[-1:] or ["no message"]
-        raise Invalid(f"{where} did not load ({module}.{function}): {last[0]}")
+        raise Invalid(f"{where} did not load ({module}): {last[0]}")
     try:
         got = json.loads(done.stdout)
     except ValueError:
         raise Invalid(f"{where} did not answer with its counts: {done.stdout[:80]!r}") from None
-    if got["faults"] or not got["served"]:
-        raise Invalid(f"{where} serves {got['served']} entries with {got['faults']} faults")
+    if not got["served"]:
+        raise Invalid(f"{where} serves no entry")
     sources = []
     for scheme, _ in got["cited"]:
         opens = got["opens"].get(scheme, "")
@@ -125,7 +145,7 @@ def home(all_served: list[Served], example_html: str) -> str:
             f'<a href="{OUT}">{TITLE}</a>.</p>')
 
 
-def line(all_served: list[Served], href: str) -> str:
+def line(href: str) -> str:
     """One sentence for the reference index, leading to the page."""
     return (f'<p class="muted">A reply names the numbers it shows from '
             f'<a href="{href}">the knowledge base</a>, whose entries are checked against their '
@@ -159,8 +179,8 @@ def page(crumbs: str, columns: list[str]) -> str:
         f"{crumbs}<h1>{TITLE}</h1>"
         "<p class=lead>A reply calls a number by its name, and <code>knowledge_find</code> says "
         "what that number does.</p>"
-        "<p>A name comes from your program's symbols first, then from the server's own "
-        "knowledge base. Each entry is checked against the source it cites, and a number the "
+        "<p>A name comes from your program's symbols first, then from the knowledge base both "
+        "servers serve. Each entry is checked against the source it cites, and a number the "
         "base has no entry for stays a number.</p>"
         f'<div class="refcols">{"".join(columns)}</div>')
 

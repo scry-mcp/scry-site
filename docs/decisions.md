@@ -3,6 +3,17 @@
 Why the site shows the knowledge base the way it does. Each section is one decision, its reason,
 and the date it was taken; the code and the checks are what keep it true.
 
+## 2026-11-29: the page is built from the published file
+
+The two servers serve one knowledge base, built once and published as a file both read. The
+site opens that same file, by the path the build passes to a process with no site-packages on
+its path, and narrows it to each server's packages.
+
+A base loaded from a server's checkout answered for that checkout and not for what the server
+serves, and the page could count entries its reader never gets. The published file also lets the
+page's process stay without site-packages, and the test that compares an entry of the page with
+the base is what notices if the two drift apart.
+
 ## 2026-11-28: the example is regenerated whole
 
 `knowledge_find`'s example is the tool's "Try it" block, read out of the server's reference at

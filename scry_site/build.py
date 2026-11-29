@@ -402,7 +402,7 @@ class Site:
                         f'<ul class="toollist fams">{rows}</ul></section>')
         body = (crumbs(out, [("SCRY", "index.html"), ("Reference", out)])
                 + "<h1>Reference</h1><p class=lead>Every tool of both servers has a page, with an "
-                "example you can try.</p>" + knowledge.line(self.served, rel(knowledge.OUT, out))
+                "example you can try.</p>" + knowledge.line(rel(knowledge.OUT, out))
                 + f'<div class="refcols">{"".join(cols)}</div>')
         self.put(out, "Reference · SCRY", "Every tool of the two SCRY servers, by family.",
                  solo(body), nav="reference")

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import struct
 import subprocess
 from pathlib import Path
@@ -314,16 +315,18 @@ def core_files() -> dict[str, str | bytes]:
         "docs/file-names.md": "# File names\n\nOne rule. See [the README](../README.md).\n",
         "src/scry_core/__init__.py": "",
         "src/scry_core/knowledge/__init__.py": "",
+        "src/scry_core/knowledge/base.py": BASE_SOURCE,
         "src/scry_core/knowledge/shared.py":
             'PINS = {"dosbox-x": "2a43c7335efd91f87bf5582245abdd5b3f18d5d4", '
             '"mame": "mame0289"}\n',
         "src/scry_core/knowledge/sources.py": SCHEMES}
 
 
-def base_source(function: str, kinds: tuple[tuple[str, str], ...], held_back: int,
-                faults: int) -> str:
-    """A server's base: `kinds` are the `(kind, source scheme)` of each entry it serves."""
-    return f'''from dataclasses import dataclass
+#: The base a fake file serves: the entries of the packages `open` names, read out of a JSON file
+#: standing in for the published `.db`, which the suite never builds. Like the real one, it
+#: refuses a package the file does not hold and serves every package when none is named.
+BASE_SOURCE = '''import json
+from dataclasses import dataclass
 
 from scry_core.knowledge.shared import PINS
 from scry_core.knowledge.sources import SCHEMES
@@ -336,47 +339,77 @@ class Entry:
 
 
 class Base:
-    held_back = {held_back}
+    def __init__(self, path, sources=()):
+        with open(path, encoding="utf-8") as f:
+            held = json.load(f)
+        missing = [p for p in sources if p not in held]
+        if missing:
+            raise ValueError(f"{path} holds no dictionary of {', '.join(missing)}")
+        self.kinds = [entry for package in sources or held
+                      for entry in held[package]["kinds"]]
+
+    @classmethod
+    def open(cls, path, sources=()):
+        return cls(path, sources)
 
     def entries(self):
-        return [Entry(k, s + ":x") for k, s in {kinds!r}]
+        return [Entry(k, s + ":x") for k, s in self.kinds]
 
     def whole(self, e):
         scheme, locator = e.ref.split(":", 1)
         opens = SCHEMES[scheme].opens_at
         url = (opens.format(pin=PINS[scheme], path=locator)
-               if "{{pin}}" in opens and scheme in PINS else opens)
-        place = {{"where": locator}}
+               if "{pin}" in opens and scheme in PINS else opens)
+        place = {"where": locator}
         if url:
             place["url"] = url
-        return {{"sources": [place]}}
+        return {"sources": [place]}
 
     def __len__(self):
-        return len(self.entries())
-
-    def faults(self):
-        return ["a fault"] * {faults}
-
-
-def {function}():
-    return Base()
+        return len(self.kinds)
 '''
 
+#: The package each server's half of the base holds; both halves also read `scry_core`'s.
+PACKAGES = {"mame": "scry_mame", "dosbox-x": "scry_dosbox_x"}
+SHARED = "scry_core"
+#: The constant each server's module names those packages with, and its text.
+SOURCES_NAME = {"mame": "SOURCES", "dosbox-x": "ROWS_SOURCES"}
+SOURCES_CODE = {key: f'{SOURCES_NAME[key]} = ("{package}", "{SHARED}")\n'
+                for key, package in PACKAGES.items()}
+#: The fixture's file name, which the build's checkout fallback looks for.
+DB_FILE = "scry-kb-fixture.sqlite"
+#: The entries each server serves until a test says otherwise.
+ENTRIES = (("call", "rbil61"), ("call", "dosbox-x"), ("error", "rbil61"))
 
-def base_files(key: str, *, kinds: tuple[tuple[str, str], ...] = (
-        ("call", "rbil61"), ("call", "dosbox-x"), ("error", "rbil61")), held_back: int = 2,
-        faults: int = 0) -> dict[str, str | bytes]:
-    """The package of server `key`, holding the function the site loads its base through."""
+
+def published_file(base: Path) -> Path:
+    """The fixture's published base, which the build is handed in place of the installed one."""
+    return base / "scry-kb" / "scry_kb_data" / DB_FILE
+
+
+def set_base(base: Path, key: str, *, entries: tuple[tuple[str, str], ...] = ENTRIES) -> None:
+    """Write one server's half of the fixture's published base: `entries` are the `(kind,
+    source scheme)` of each entry it serves."""
+    path = published_file(base)
+    held = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    held.setdefault(SHARED, {"kinds": []})
+    held[PACKAGES[key]] = {"kinds": [list(e) for e in entries]}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(held), encoding="utf-8")
+
+
+def base_module(key: str) -> dict[str, str | bytes]:
+    """The module of server `key` that names the packages its half of the base holds."""
     if key == "dosbox-x":
         return {"src/scry_dosbox_x/__init__.py": "",
-                "src/scry_dosbox_x/knowledge.py": base_source("base", kinds, held_back, faults)}
+                "src/scry_dosbox_x/knowledge.py": SOURCES_CODE[key]}
     return {"src/scry_mame/__init__.py": "", "src/scry_mame/knowledge/__init__.py": "",
-            "src/scry_mame/knowledge/support.py": base_source("load", kinds, held_back, faults)}
+            "src/scry_mame/knowledge/support.py": SOURCES_CODE[key]}
 
 
 def server(key: str, label: str, demo: str) -> dict[str, str | bytes]:
     return {
-        **base_files(key),
+        **base_module(key),
         "docs/reference/names.md": names_family(),
         "README.md": server_readme(key, label, demo),
         "REFERENCE.md": REFERENCE.format(key=key),
@@ -418,4 +451,6 @@ def make(base: Path) -> Path:
     git_repo(base / "scry-mame", server("mame", "MAME", "gridlee"))
     git_repo(base / "scry-dosbox-x", server("dosbox-x", "DOSBox-X", "monkey"))
     git_repo(base / "scry-core", core_files())
+    for key in PACKAGES:
+        set_base(base, key)
     return base

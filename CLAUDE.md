@@ -9,10 +9,12 @@ live.
 The static site of SCRY. A build reads the three SCRY repositories (scry-core and the two
 servers) and renders their documents into pages: the home, one page per tool, the demos, the
 knowledge base page and the reference indexes. Every word the site shows about a server comes
-from that server's repository. Written here are the home's own words, the headings and the
-navigation labels, the page titles, the knowledge base page's title, lead and introduction, the
-family page's tool count, the reference index's lead, the 404 body, and the privacy and cookies
-pages in full.
+from that server's repository; what the knowledge base serves comes from the published
+`scry-kb-data` file, which the site depends on and opens by path, and a `scry-kb` checkout
+beside the three stands in when the package is not installed. Written here are the home's own
+words, the headings and the navigation labels, the page titles, the knowledge base page's title,
+lead and introduction, the family page's tool count, the reference index's lead, the 404 body,
+and the privacy and cookies pages in full.
 `README.md` says how to build it and what a build refuses.
 
 ## What a later session must keep true

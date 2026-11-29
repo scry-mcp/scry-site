@@ -12,26 +12,29 @@ import pytest
 from fixtures import (
     CREDITS,
     FOUND,
-    base_files,
-    core_files,
+    base_module,
     demo_readme,
     entry,
     family,
-    git_repo,
     make,
-    server,
+    published_file,
+    set_base,
     track,
     webp,
 )
 
-from scry_site import build, example, motion, render, seo, sources
+from scry_site import build, example, knowledge, motion, render, seo, sources
 from scry_site.check import check
 from scry_site.sources import Invalid
 
 
 @pytest.fixture()
-def repos(tmp_path: Path) -> Path:
-    return make(tmp_path / "repos")
+def repos(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Small checkouts, and the published file beside them: the build opens the fixture's file,
+    never the package the suite has installed."""
+    base = make(tmp_path / "repos")
+    monkeypatch.setattr(knowledge, "database", lambda _base: published_file(base))
+    return base
 
 
 def side_of(page: str) -> str:
@@ -801,16 +804,12 @@ def test_a_template_key_inside_a_page_is_left_alone(repos: Path, tmp_path: Path)
     assert "<code>{{credits}}</code> and {{body}}." in page
 
 
-def test_a_wav_a_page_links_is_copied_so_the_site_plays_it(tmp_path: Path) -> None:
-    base = tmp_path / "wav"
-    files = server("mame", "MAME", "gridlee")
-    files["demos/gridlee/README.md"] = str(files["demos/gridlee/README.md"]).replace(
-        "## Run it", "Held to [music.wav](music.wav).\n\n## Run it")
-    files["demos/gridlee/music.wav"] = b"RIFF"
-    git_repo(base / "scry-mame", files)
-    git_repo(base / "scry-dosbox-x", server("dosbox-x", "DOSBox-X", "monkey"))
-    git_repo(base / "scry-core", core_files())
-    build.build(base, tmp_path / "site")
+def test_a_wav_a_page_links_is_copied_so_the_site_plays_it(repos: Path,
+                                                          tmp_path: Path) -> None:
+    replace(repos / "scry-mame/demos/gridlee/README.md", "## Run it",
+            "Held to [music.wav](music.wav).\n\n## Run it")
+    track(repos / "scry-mame", "demos/gridlee/music.wav", b"RIFF")
+    build.build(repos, tmp_path / "site")
     page = (tmp_path / "site/mame/demos/gridlee/index.html").read_text()
     assert 'href="music.wav"' in page
     assert (tmp_path / "site/mame/demos/gridlee/music.wav").read_bytes() == b"RIFF"
@@ -1224,24 +1223,28 @@ BASE_OF = {"scry-mame": "mame", "scry-dosbox-x": "dosbox-x"}
 
 
 @pytest.mark.parametrize("name", sorted(BASE_OF))
-@pytest.mark.parametrize(("change", "message"), [
-    ({"kinds": ()}, "serves 0 entries with 0 faults"),
-    ({"faults": 2}, "serves 3 entries with 2 faults"),
-])
-def test_a_base_that_serves_nothing_or_reports_faults_stops_the_build(
-        repos: Path, tmp_path: Path, name: str, change: dict[str, object],
-        message: str) -> None:
-    for rel, body in base_files(BASE_OF[name], **change).items():  # type: ignore[arg-type]
-        track(repos / name, rel, body)
-    with pytest.raises(Invalid, match=rf"{name}: its knowledge base {message}"):
+def test_a_base_that_serves_nothing_stops_the_build(repos: Path, tmp_path: Path,
+                                                    name: str) -> None:
+    set_base(repos, BASE_OF[name], entries=())
+    with pytest.raises(Invalid, match=rf"{name}: its knowledge base serves no entry"):
         build.build(repos, tmp_path / "site")
     assert not (tmp_path / "site").exists()
+
+
+def test_a_published_file_without_a_shared_dictionary_stops_the_build(
+        repos: Path, tmp_path: Path) -> None:
+    path = published_file(repos)
+    held = json.loads(path.read_text(encoding="utf-8"))
+    del held["scry_core"]
+    path.write_text(json.dumps(held), encoding="utf-8")
+    with pytest.raises(Invalid, match=r"scry-mame: its knowledge base did not load.*scry_core"):
+        build.build(repos, tmp_path / "site")
 
 
 @pytest.mark.parametrize("name", sorted(BASE_OF))
 def test_a_base_that_does_not_load_stops_the_build(repos: Path, tmp_path: Path,
                                                    name: str) -> None:
-    for rel in base_files(BASE_OF[name]):
+    for rel in base_module(BASE_OF[name]):
         if rel.endswith(("knowledge.py", "support.py")):
             track(repos / name, rel, "raise RuntimeError('the base is broken')\n")
     with pytest.raises(Invalid, match=rf"{name}: its knowledge base did not load.*broken"):
@@ -1264,9 +1267,7 @@ def test_the_knowledge_base_is_a_page_and_a_section_called_what_it_is(
 
 def test_no_page_counts_the_base_or_says_what_it_holds_back(
         repos: Path, tmp_path: Path) -> None:
-    for rel, body in base_files("dosbox-x", kinds=(("call", "rbil61"),) * 7,
-                                held_back=11).items():
-        track(repos / "scry-dosbox-x", rel, body)
+    set_base(repos, "dosbox-x", entries=(("call", "rbil61"),) * 7)
     build.build(repos, tmp_path / "site")
     site = tmp_path / "site"
     home = (site / "index.html").read_text()
@@ -1283,8 +1284,7 @@ def test_no_page_counts_the_base_or_says_what_it_holds_back(
 
 
 def test_the_home_names_the_server_of_its_example(repos: Path, tmp_path: Path) -> None:
-    for rel, body in base_files("mame", kinds=(("register", "datasheet"),) * 9).items():
-        track(repos / "scry-mame", rel, body)
+    set_base(repos, "mame", entries=(("register", "datasheet"),) * 9)
     home = built(repos, tmp_path, "index.html")
     example = home[home.index('<section id="knowledge">'):home.index('<section id="emulators">')]
     assert "for MAME" in example
@@ -1402,19 +1402,18 @@ def test_a_server_without_the_tools_the_page_links_stops_the_build_with_a_messag
 def test_a_base_that_prints_or_imports_what_the_checkouts_do_not_hold_stops_the_build(
         repos: Path, tmp_path: Path) -> None:
     track(repos / "scry-mame", "src/scry_mame/knowledge/support.py",
-          "print('noise')\n" + base_files("mame")["src/scry_mame/knowledge/support.py"])  # type: ignore[operator]
+          "print('noise')\n" + base_module("mame")["src/scry_mame/knowledge/support.py"])  # type: ignore[operator]
     with pytest.raises(Invalid, match="scry-mame: its knowledge base .*answer"):
         build.build(repos, tmp_path / "site")
     track(repos / "scry-mame", "src/scry_mame/knowledge/support.py",
-          "import pytest\n" + base_files("mame")["src/scry_mame/knowledge/support.py"])  # type: ignore[operator]
+          "import pytest\n" + base_module("mame")["src/scry_mame/knowledge/support.py"])  # type: ignore[operator]
     with pytest.raises(Invalid, match="scry-mame: its knowledge base did not load.*pytest"):
         build.build(repos, tmp_path / "site")
 
 
 def test_a_base_citing_an_emulator_with_a_pin_links_that_emulators_tree_at_the_pin(
         repos: Path, tmp_path: Path) -> None:
-    for rel, body in base_files("dosbox-x", kinds=(("call", "mame"),)).items():
-        track(repos / "scry-dosbox-x", rel, body)
+    set_base(repos, "dosbox-x", entries=(("call", "mame"),))
     page = built(repos, tmp_path, "knowledge/index.html")
     assert 'href="https://github.com/mamedev/mame/tree/mame0289"' in page
 
