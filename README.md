@@ -127,6 +127,8 @@ the site from the real checkouts and checks it against the design rules:
 
 - every text's contrast, computed from `site.css`;
 - the number of words on the home above its install block;
+- the bytes of demo motion the home loads, every `.webp` reference the built page writes
+  counted once, duplicates included;
 - in a headless Chrome, at 390 and 1440 px: no page scrolls sideways, no code block is wider
   than its box, and no text is under 13 px;
 - at the end of a command page, the tool list in reach: on a wide screen the open command, the
@@ -143,6 +145,10 @@ the site from the real checkouts and checks it against the design rules:
 It finds the checkouts in `SCRY_SITE_CHECKOUTS`, else in `repos/`, else in the directory this
 repository sits in. It finds Chrome in `SCRY_SITE_CHROME`, else on the `PATH`, else where macOS
 installs it. Without either, it fails.
+
+`tests/test_face.py` needs neither: it holds the public-face profile to the files it governs,
+recomputing the inline script's budget from the page template and the contrast table's ratios
+from `site.css`.
 
 ## Publishing
 

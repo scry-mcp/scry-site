@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import re
 from html.parser import HTMLParser
+from pathlib import Path
 
 # ---- contrast ------------------------------------------------------------------------------
 
@@ -94,6 +95,29 @@ def contrast(css: str) -> list[tuple[str, str, float, float]]:
                 raise Unreadable(f"token {fg} or {bg} is not in the stylesheet")
             rows.append((fg, bg, ratio(t[fg], t[bg]), floor))
     return rows
+
+
+# ---- motion --------------------------------------------------------------------------------
+
+#: The attributes a page names a file in: a picture's `src`, and a `srcset`'s comma-separated
+#: candidates, each a URL and an optional descriptor.
+_FILES = re.compile(r'\b(?:src|srcset)="([^"]+)"')
+
+
+def motion(page: str, site: Path) -> list[tuple[str, int]]:
+    """Every WebP file the page loads, in the page's order and once per reference: a browser
+    fetches each reference, so a picture shown twice is paid for twice. Each entry is the
+    reference as the page writes it and the size of the file it serves; a page that loads none
+    is unreadable, never zero."""
+    loaded = []
+    for value in _FILES.findall(page):
+        for candidate in value.split(","):
+            ref = candidate.strip().split(" ")[0]
+            if ref.endswith(".webp"):
+                loaded.append((ref, (site / ref).stat().st_size))
+    if not loaded:
+        raise Unreadable("the page loads no WebP file")
+    return loaded
 
 
 # ---- words ---------------------------------------------------------------------------------

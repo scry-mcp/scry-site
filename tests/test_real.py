@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 from chrome import Chrome, binary
 from conftest import checkouts
-from look import Unreadable, contrast, home_limits
+from look import Unreadable, contrast, home_limits, motion
 
 from scry_site import build
 
@@ -88,6 +88,24 @@ def test_the_home_limit_fails_twelve_more_words_above_the_install_block(real_sit
     assert more != home
     found = home_limits(more)
     assert len(found) == 1 and found[0].endswith("words above the install block, over 80")
+
+
+#: The profile: the home loads at most 1.5 MB of demo motion in all.
+HOME_MOTION_BUDGET = 1_572_864
+
+
+def test_the_home_loads_at_most_1_5_mb_of_demo_motion(real_site: Path) -> None:
+    home = (real_site / "index.html").read_text()
+    loaded = motion(home, real_site)
+    cards = re.search(r'<ul class="shots">(.*?)</ul>', home, re.S)
+    assert cards, "the home shows no demo cards"
+    assert len(loaded) == 1 + cards[1].count("<li>"), (
+        "the home does not load one hero picture and one picture per demo card: "
+        + ", ".join(ref for ref, _ in loaded))
+    total = sum(size for _, size in loaded)
+    assert total <= HOME_MOTION_BUDGET, (
+        f"{total} bytes of demo motion, over the profile's {HOME_MOTION_BUDGET}: "
+        + ", ".join(f"{ref} {size}" for ref, size in loaded))
 
 
 def test_each_hero_limit_is_counted_and_a_part_missing_is_unreadable(real_site: Path) -> None:
