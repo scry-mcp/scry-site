@@ -1,29 +1,54 @@
-"""The home: the hero, the install per client, what one can ask, the demos and the two emulators.
+"""The gateway: the carousel, what it can do, the knowledge base, the doors and the install.
 
-The hero's own words, the section headings and their leads are `templates/landing.html`; every
-word about a server is read out of its README."""
+The section headings and their leads are `templates/landing.html`; a slide is one demo's own
+README, its motion block and its lead; every word about a server is read out of its README."""
 
 from __future__ import annotations
 
 import html
 import posixpath
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from scry_site import example, motion
-from scry_site.sources import Ask, Invalid, Page, Repo
+from scry_site.sources import Invalid, Page, Repo
 
-#: The hero is this server's lead, and these are its picture's moments, in order.
-HERO = "dosbox-x"
-HERO_MOMENTS = ("The game's own line", "The line SCRY wrote")
-EXCHANGE = ("You", "Client", "SCRY")
-ASKS_PER_SERVER = 3
-DEMO_CARDS = 8
+#: The demos the carousel shows, in the order it shows them, and the server each slide is read
+#: from. A demo both servers run is one slide, from the server named here. The mosaic below the
+#: hero shows the same demos, one card each.
+CAROUSEL = (("dosbox-x", "mines"), ("mame", "lineup"), ("dosbox-x", "monkey"),
+            ("mame", "speedf"), ("dosbox-x", "dpaint"), ("dosbox-x", "bricks"),
+            ("dosbox-x", "rechip"), ("mame", "starfire"), ("mame", "gridlee"),
+            ("mame", "tekken"))
+#: The most words one demo card's sentence carries.
+DEMO_WORDS = 20
+#: What a developer can do with the machine, and the tools that do it, spelled the same by every
+#: server. A tool named here is in both references; a capability without a shared name names none.
+CAPABILITIES = (
+    ("Break where it matters",
+     "Stop at an address, or on the instruction that changes a byte, and the reply names it.",
+     ("breakpoint_at", "watch_add")),
+    ("Ask by name",
+     "With your program's symbols loaded, a name and its address are the same thing.",
+     ("symbols_find", "read_memory")),
+    ("Hunt a value down",
+     "Scan memory and narrow it with every new value you see, until one byte is left.",
+     ("scan",)),
+    ("See what the machine shows",
+     "Read the screen at any stop, or record exactly the frames you need.",
+     ("screen_view", "record")),
+    ("Go back to any moment",
+     "Save the whole machine at any point, and load it back.",
+     ("state_write", "state_list")),
+    ("Replay it as a test",
+     "Run a list of calls as one, and save what you learned into your repository.",
+     ("perform", "promote")),
+)
 
 
 @dataclass(frozen=True)
 class Demo:
-    """A demo as the home and a demo page's "More demos" show it."""
+    """A demo as a demo page shows the others: its name, its sentence, its pages and its picture."""
 
     name: str
     title: str
@@ -34,7 +59,7 @@ class Demo:
 
 @dataclass(frozen=True)
 class Server:
-    """What the home shows of one server, its markdown already rendered."""
+    """What the gateway shows of one server, its markdown already rendered."""
 
     repo: Repo
     lede: str
@@ -42,28 +67,40 @@ class Server:
     clone: str
     clients: tuple[tuple[str, str, str, str], ...]
     question: tuple[str, str, str]
-    asks: tuple[Ask, ...]
     reference: str
     first_demo: str
 
 
-def card(d: Demo, here: str, *, lazy: bool = True) -> str:
-    """A demo as a card: its picture moving, its name and its sentence, linked to its page."""
-    first = d.pages[0]
-    href = posixpath.relpath(first.out, here)
-    base = posixpath.relpath(posixpath.dirname(first.out), here) + "/"
-    on = " · ".join(p.repo.label for p in d.pages)
-    return (f'<li><a href="{href}">{motion.picture(base, d.clip, "", lazy=lazy)}'
-            f"<div><b>{html.escape(d.title)}</b><span>{d.says}</span>"
-            f'<small class="on">{html.escape(on)}</small></div></a></li>')
+@dataclass(frozen=True)
+class Slide:
+    """One demo as the carousel shows it: its page, its clip, and the pair its lead carries."""
+
+    page: Page
+    name: str
+    server: str
+    tag: str
+    clip: motion.Clip
+    alt: str
+    rows: tuple[tuple[str, str], ...]
+    video: bool
+
+    @property
+    def base(self) -> str:
+        """Where its media sit, from the page the carousel is on."""
+        return posixpath.dirname(self.page.out) + "/"
 
 
 def _slug(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
 
 
+def _motif(key: str) -> str:
+    """The mark a server's door wears: its own box, or the site's plain one until it has one."""
+    return {"mame": "mame-box", "dosbox-x": "dos-box"}.get(key, "door-plain")
+
+
 def _install(servers: list[Server]) -> tuple[str, str]:
-    """The emulator switch and the three steps, and the rules that show the chosen blocks."""
+    """The machine switch and the three steps, and the rules that show the chosen blocks."""
     names = [[c[0] for c in s.clients] for s in servers]
     if any(n != names[0] for n in names):
         raise Invalid(f"the READMEs list different clients: {names}")
@@ -90,7 +127,7 @@ def _install(servers: list[Server]) -> tuple[str, str]:
     css += ",\n".join(f".install:has(#srv-{s.repo.key}:checked) .for-{o.repo.key}"
                       for s in servers for o in servers if o is not s) + "{display:none}"
     section = (
-        f'<fieldset class="switch"><legend>Your emulator</legend>{switch}</fieldset>'
+        f'<fieldset class="switch"><legend>Your machine</legend>{switch}</fieldset>'
         '<ol class="steps-n">'
         f"<li><h3>Get the server</h3>{get}</li>"
         f'<li><h3>Add it to your client</h3><fieldset class="clients"><legend>Your client'
@@ -99,68 +136,166 @@ def _install(servers: list[Server]) -> tuple[str, str]:
     return section, css
 
 
-def _asks(servers: list[Server], tool_pages: dict[tuple[str, str], str]) -> str:
+def capabilities() -> str:
+    """The six cards: what a developer can do, and the tools that do it."""
     cards = []
-    for s in servers:
-        for t in (t for a in s.asks for t in a.tools if (s.repo.key, t) not in tool_pages):
-            raise Invalid(f"{s.repo.name}/README.md: 'What you can ask' names `{t}`, which has "
-                          "no entry in the reference")
-        for a in s.asks[:ASKS_PER_SERVER]:
-            links = [f'<a href="{tool_pages[(s.repo.key, t)]}">{t}</a>' for t in a.tools]
-            tag = "mame" if s.repo.key == "mame" else "dos"
-            cards.append(f'<li><span class="tag {tag}">{html.escape(s.repo.label)}</span>'
-                         f"<q>{html.escape(a.question)}</q>"
-                         f'<p class="tools">{", ".join(links)}</p><p>{a.says}</p></li>')
-    return f'<ul class="asks">{"".join(cards)}</ul>'
+    for head, says, tools in CAPABILITIES:
+        names = " ".join(f"<code>{html.escape(t)}</code>" for t in tools)
+        cards.append(f'<li><h3>{html.escape(head)}</h3><p>{says}</p>'
+                     f'<p class="tools">{names}</p></li>')
+    return (f'<ul class="asks caps">{"".join(cards)}</ul>'
+            '<p class="more">Each of these is a tool, with its own page and an example: '
+            '<a href="reference/index.html">the reference</a>.</p>')
 
 
-def _demos(demos: list[Demo]) -> str:
-    shown, rest = demos[:DEMO_CARDS], demos[DEMO_CARDS:]
-    more = ""
-    if rest:
-        links = ", ".join(f'<a href="{d.pages[0].out}">{html.escape(d.title)}</a>' for d in rest)
-        more = f'<p class="more">And {links}.</p>'
-    return f'<ul class="shots">{"".join(card(d, ".") for d in shown)}</ul>{more}'
+def card(d: Demo, here: str, *, lazy: bool = True) -> str:
+    """A demo as a card: its picture moving, its name and its sentence, linked to its page."""
+    first = d.pages[0]
+    href = posixpath.relpath(first.out, here)
+    base = posixpath.relpath(posixpath.dirname(first.out), here) + "/"
+    return (f'<li><a href="{href}">{motion.picture(base, d.clip, "", lazy=lazy)}'
+            f"<div><b>{html.escape(d.title)}</b><span>{d.says}</span></div></a></li>")
 
 
-def _emulators(servers: list[Server]) -> str:
+def _card_sentence(text: str) -> str:
+    """A demo's sentence as its card shows it: whole when it fits the card's words, otherwise
+    the clauses that do, so a long README line still reads as one sentence."""
+    if len(text.split()) <= DEMO_WORDS:
+        return text
+    clauses = re.split(r"(?<=[,;]) ", text)
+    kept = clauses[0]
+    for clause in clauses[1:]:
+        if len(f"{kept} {clause}".split()) > DEMO_WORDS:
+            break
+        kept = f"{kept} {clause}"
+    return kept.rstrip(",;") + "."
+
+
+def mosaic(groups: list[tuple[Repo, list[Demo]]]) -> str:
+    """The demos below the hero, one column per server: each card its picture, its name and its
+    sentence, linking to that server's page of it."""
+    columns = []
+    for repo, demos in groups:
+        tag = "mame" if repo.key == "mame" else "dos"
+        cards = "".join(card(replace(d, says=_card_sentence(d.says)), ".") for d in demos)
+        columns.append(f'<div><h3><span class="tag {tag}">{html.escape(repo.label)}</span></h3>'
+                       f'<ul class="shots">{cards}</ul></div>')
+    return f'<div class="demo-servers">{"".join(columns)}</div>'
+
+
+def doors(servers: list[Server]) -> str:
+    """One door per server: its mark, its README lede and its own menu. Its install opens the
+    install with that server chosen, so the commands match what the reader came for."""
     boxes = []
     for s in servers:
-        cls = "mame-box" if s.repo.key == "mame" else "dos-box"
         prompt = ('<p class="prompt" aria-hidden="true">C:\\SCRY&gt;<span class="cur"></span></p>'
-                  if cls == "dos-box" else "")
+                  if _motif(s.repo.key) == "dos-box" else "")
         boxes.append(
-            f'<div class="{cls}"><h3>{html.escape(s.repo.label)}</h3><p>{s.lede}</p>'
-            '<ul class="menu">'
-            '<li><a href="#install">Install</a></li>'
-            f'<li><a href="{s.reference}">Reference</a></li>'
+            f'<article class="{_motif(s.repo.key)} door"><h3>{html.escape(s.repo.label)}</h3>'
+            f'<p class="lede">{s.lede}</p><ul class="menu">'
+            f'<li><a href="#install" data-srv="srv-{s.repo.key}">Install</a></li>'
             f'<li><a href="{s.first_demo}">Demos</a></li>'
+            f'<li><a href="{s.reference}">Reference</a></li>'
+            '<li><a href="knowledge/index.html">Knowledge base</a></li>'
             f'<li><a href="https://github.com/scry-mcp/{s.repo.name}">GitHub</a></li>'
-            f"</ul>{prompt}</div>")
-    return f'<div class="machines">{"".join(boxes)}</div>'
+            f"</ul>{prompt}</article>")
+    return f'<div class="doors">{"".join(boxes)}</div>'
 
 
-def hero(lead_rows: tuple[tuple[str, str], ...], d: Demo, alt: str, moments: int) -> str:
-    """The hero's picture, its moments and the exchange under it, copied from the lead."""
-    if moments != len(HERO_MOMENTS):
-        raise Invalid(f"the hero names {len(HERO_MOMENTS)} moments and {d.name}'s picture has "
-                      f"{moments}")
-    base = posixpath.dirname(d.pages[0].out) + "/"
-    takes = "".join(f"<li><span>{html.escape(m)}</span></li>" for m in HERO_MOMENTS)
-    rows = "".join(f'<li><b>{who}</b><span{" class=said" if i == 0 else ""}>{td}</span></li>'
-                   for i, (who, (_, td)) in enumerate(zip(EXCHANGE, lead_rows, strict=True)))
+def _picture(s: Slide, first: bool) -> str:
+    """The slide's moving picture: its clip as a muted video where it has one, its animated WebP
+    otherwise, and the still through the reduced-motion source or the video's poster. Only the
+    first animated WebP loads with the page; every other slide waits to be reached."""
+    pad = (0.75 - 1 / s.clip.aspect) / 2 * 100
+    style = f"--ar:{s.clip.aspect:.4f};--pad:{pad:.2f}%"
+    if s.video:
+        return (f'<div class="crt" style="{style}"><video muted autoplay loop playsinline '
+                f'preload="none" poster="{s.base}screen.png" data-src="{s.base}loop.webm" '
+                f'aria-label="{html.escape(s.alt)}"></video></div>')
+    load = f' src="{s.base}loop.webp"' if first else f' data-src="{s.base}loop.webp"'
+    return (f'<div class="crt" style="{style}"><picture>'
+            '<source media="(prefers-reduced-motion: reduce)" '
+            f'srcset="{s.base}screen.png"><img{load} width="{s.clip.width}" '
+            f'height="{s.clip.height}" alt="{html.escape(s.alt)}"></picture></div>')
+
+
+def _pair(s: Slide) -> str:
+    """The slide's two blocks, in the demo's own words: what was asked, and what SCRY did."""
+    return ('<ol class="exchange slide-exchange" aria-label="One request about the game above: '
+            'what you ask and what SCRY does">' + "".join(
+                f'<li><b>{html.escape(label)}</b><div class="said">{cell}</div></li>'
+                for label, cell in s.rows) + "</ol>")
+
+
+def carousel(slides: list[Slide]) -> str:
+    """The demos of both servers, one at a time: its clip and its two blocks, with the deck that
+    steps them and the sound control that opens the active clip."""
+    if not slides:
+        raise Invalid("the carousel shows no demo")
+    shown, picks = [], []
+    count = len(slides)
+    first = slides[0]
+    first_s = (first.clip.ms + 999) // 1000
+    for n, s in enumerate(slides, 1):
+        active = n == 1
+        head = (f'<p class="slide-head"><span class="tag {s.tag}">'
+                f"{html.escape(s.server)}</span><b>{html.escape(s.name)}</b></p>")
+        shown.append(
+            f'<article class="slide{" is-active" if active else ""}" role="group" data-slide '
+            f'data-clipms="{s.clip.ms}" aria-roledescription="slide" '
+            f'aria-label="{n} of {count}: {html.escape(s.name)}, {html.escape(s.server)}" '
+            f'aria-hidden="{"false" if active else "true"}">{_picture(s, n == 1)}'
+            f'<div class="slide-copy">{head}{_pair(s)}</div></article>')
+        picks.append(
+            f'<li><button type="button" data-pick="{n - 1}" '
+            f'aria-current="{"true" if active else "false"}">'
+            f'<span class="n" aria-hidden="true">{n:02d}</span>'
+            f'<span class="name">{html.escape(s.name)}</span>'
+            f'<span class="tag {s.tag}">{html.escape(s.server)}</span></button></li>')
+    sound = (
+        '<button type="button" class="sound-btn" data-carousel-sound aria-pressed="false" '
+        f'aria-label="{"Turn the sound on" if first.video else "This clip has no sound"}" '
+        f'title="{"Turn the sound on" if first.video else "This clip has no sound"}"'
+        f'{" disabled" if not first.video else ""}>'
+        '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">'
+        '<path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/>'
+        '<g stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none">'
+        '<path class="on-waves" d="M15.5 9a4.2 4.2 0 0 1 0 6M18.5 6.5a8.4 8.4 0 0 1 0 11"/>'
+        '<path class="off-slash" d="M16 9.5l5 5M21 9.5l-5 5"/></g></svg></button>')
     return (
-        f'<figure class="shot timed" style="max-width:{d.clip.width}px">'
-        f'{motion.picture(base, d.clip, alt, tape=True)}'
-        f'{motion.osd(d.title, d.clip)}<figcaption><ol class="takes row">{takes}</ol>'
-        "</figcaption></figure>"
-        '<ol class="exchange" aria-label="One request about the game above: what you ask, the '
-        f'call, the reply">{rows}</ol>')
+        '<div class="carousel" role="region" data-carousel aria-roledescription="carousel" '
+        'aria-label="Demos of MAME and DOSBox-X">\n'
+        '<div class="carousel-stage">\n' + sound + "\n" + "\n".join(shown) + "\n</div>\n"
+        '<div class="carousel-ctl">\n'
+        '<div class="carousel-deck">\n'
+        '<div class="carousel-buttons">\n'
+        '<button type="button" class="c-btn" data-carousel-prev aria-label="Previous demo">'
+        '&#9664;&#xFE0E; Previous</button>\n'
+        '<button type="button" class="c-btn" data-carousel-play aria-label="Pause the carousel">'
+        '<span data-carousel-play-label>Pause</span></button>\n'
+        '<button type="button" class="c-btn" data-carousel-next aria-label="Next demo">'
+        'Next &#9654;&#xFE0E;</button>\n'
+        '</div>\n'
+        '<div class="carousel-meter">\n'
+        f'<span class="carousel-count"><b data-carousel-count>01</b> / {count:02d}</span>\n'
+        '<div class="carousel-progress" role="progressbar" aria-label="Time until the next demo" '
+        'aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" '
+        f'aria-valuetext="Next demo in {first_s} s" data-carousel-progress><span></span></div>\n'
+        f'<span class="carousel-time" data-carousel-time>Next demo in {first_s} s</span>\n'
+        '</div>\n</div>\n'
+        '<div>\n'
+        '<p class="pick-head" id="pick-label">Choose a demo</p>\n'
+        '<ol class="carousel-picker" aria-labelledby="pick-label">\n' + "\n".join(picks) +
+        "\n</ol>\n</div>\n</div>\n</div>")
 
 
-def slots(servers: list[Server], demos: list[Demo],
-          tool_pages: dict[tuple[str, str], str]) -> tuple[dict[str, str], str]:
-    """What the home's template is filled with, and the style its install switches need."""
+def slots(servers: list[Server], slides: list[Slide], *, demos: str, knowledge_html: str
+          ) -> tuple[dict[str, str], str]:
+    """What the gateway's template is filled with, and the style its install switches need."""
     install, css = _install(servers)
-    return {"install": install, "asks": _asks(servers, tool_pages), "demos": _demos(demos),
-            "emulators": _emulators(servers)}, css
+    labels = [s.repo.label for s in servers]
+    return {"install": install, "carousel": carousel(slides), "demos": demos,
+            "capabilities": capabilities(), "doors": doors(servers),
+            "knowledge": knowledge_html,
+            "kicker": f"MCP servers for {' and '.join(labels)}",
+            "pick": f"Pick {' or '.join(labels)}"}, css

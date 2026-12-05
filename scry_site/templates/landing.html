@@ -1,40 +1,38 @@
 <main id="content">
 <div class="band"><section class="hero wrap">
-<div>
-<p class="kicker">MCP servers for MAME and DOSBox-X</p>
+<div class="hero-intro">
+<p class="kicker">{{kicker}}</p>
 <img class="logo" src="scry-logo.png" alt="SCRY" width="460" height="171">
 <h1>See inside the machine</h1>
-<p class="sub">SCRY holds an emulator open so your AI client can debug the program inside: stop it, read memory by name, press its inputs.</p>
-<p class="cta"><a class="btn" href="#install">Install</a> <a class="btn ghost" href="#demos"><span aria-hidden="true">&#9654;</span>See it run</a></p>
+<p class="cta"><a class="btn" href="#install">Install</a> <a class="btn ghost" href="#servers">{{pick}}</a></p>
 </div>
-<div>{{hero}}</div>
+{{carousel}}
 </section></div>
 <div class="wrap">
-<section id="install" class="install">
-<div class="section-h"><span class="n" aria-hidden="true">01</span><h2>Install</h2></div>
-<p class="lead">Three steps. Choose your emulator here and your client in step 2: every block changes to match.</p>
-{{install}}
-</section>
-<section id="ask">
-<div class="section-h"><span class="n" aria-hidden="true">02</span><h2>What you can ask</h2></div>
-<p class="lead">Plain questions. Your client turns each one into the tools under it.</p>
-{{asks}}
-<p class="more">Every tool, with an example you can try: <a href="reference/index.html">the reference</a>.</p>
-</section>
 <section id="demos">
-<div class="section-h"><span class="n" aria-hidden="true">03</span><h2>See it run</h2></div>
-<p class="lead">Each demo is a script its repository runs against the real emulator. The pictures move because they are that run.</p>
+<div class="section-h"><span class="n" aria-hidden="true">01</span><h2>See it in action</h2></div>
+<p class="lead">Each demo is a real run, recorded by the server's own capture tools.</p>
 {{demos}}
 </section>
+<section id="capabilities">
+<div class="section-h"><span class="n" aria-hidden="true">02</span><h2>What it can do</h2></div>
+<p class="lead">Everything you'd do in a debugger, from your AI client.</p>
+{{capabilities}}
+</section>
 <section id="knowledge">
-<div class="section-h"><span class="n" aria-hidden="true">04</span><h2>The knowledge base</h2></div>
-<p class="lead">A reply names a DOS call, a vector or a register from the server's knowledge base, and each entry is checked against its source.</p>
+<div class="section-h"><span class="n" aria-hidden="true">03</span><h2>The knowledge base</h2></div>
 {{knowledge}}
 </section>
-<section id="emulators">
-<div class="section-h"><span class="n" aria-hidden="true">05</span><h2>Two emulators, one way of asking</h2></div>
-<p class="lead">A tool both servers have means the same and answers the same. What differs is what the emulators themselves make different.</p>
-{{emulators}}
+<section id="servers">
+<div class="section-h"><span class="n" aria-hidden="true">04</span><h2>MCP servers</h2></div>
+<p class="lead">Pick your emulator: each MCP server has its own tools, demos and reference.</p>
+{{doors}}
+</section>
+<section id="install" class="install">
+<div class="section-h"><span class="n" aria-hidden="true">05</span><h2>Install</h2></div>
+<p class="lead">Pick your machine and your client, and the commands change to match.</p>
+{{install}}
 </section>
 </div>
+<script defer src="home.js"></script>
 </main>

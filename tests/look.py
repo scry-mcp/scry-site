@@ -4,7 +4,6 @@ page shows."""
 from __future__ import annotations
 
 import re
-from html.parser import HTMLParser
 from pathlib import Path
 
 # ---- contrast ------------------------------------------------------------------------------
@@ -99,24 +98,23 @@ def contrast(css: str) -> list[tuple[str, str, float, float]]:
 
 # ---- motion --------------------------------------------------------------------------------
 
-#: The attributes a page names a file in: a picture's `src`, and a `srcset`'s comma-separated
-#: candidates, each a URL and an optional descriptor.
-_FILES = re.compile(r'\b(?:src|srcset)="([^"]+)"')
+#: The attributes a page names a file in: a picture's `src`, a `srcset`'s comma-separated
+#: candidates, each a URL and an optional descriptor, and a deferred clip's `data-src`.
+_FILES = re.compile(r'\b(?:src|srcset|data-src)="([^"]+)"')
 
 
 def motion(page: str, site: Path) -> list[tuple[str, int]]:
-    """Every WebP file the page loads, in the page's order and once per reference: a browser
-    fetches each reference, so a picture shown twice is paid for twice. Each entry is the
-    reference as the page writes it and the size of the file it serves; a page that loads none
-    is unreadable, never zero."""
+    """Every demo motion file the page names, in the page's order and once per reference: an
+    animated WebP, or the clip beside its still. Each entry is the reference as the page writes
+    it and the size of the file it serves; a page that names none is unreadable, never zero."""
     loaded = []
     for value in _FILES.findall(page):
         for candidate in value.split(","):
             ref = candidate.strip().split(" ")[0]
-            if ref.endswith(".webp"):
+            if ref.endswith((".webp", ".webm")):
                 loaded.append((ref, (site / ref).stat().st_size))
     if not loaded:
-        raise Unreadable("the page loads no WebP file")
+        raise Unreadable("the page names no demo motion file")
     return loaded
 
 
@@ -129,52 +127,38 @@ def words(text: str) -> int:
     return len(_WORD.findall(text))
 
 
-class _Text(HTMLParser):
-    """The text a reader sees in the page's `<main>`, up to the install block."""
-
-    def __init__(self) -> None:
-        super().__init__()
-        self.before: list[str] = []
-        self.reached = False
-        self.skip = 0
-
-    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        if tag in ("script", "style"):
-            self.skip += 1
-        if tag == "section" and dict(attrs).get("id") == "install":
-            self.reached = True
-
-    def handle_endtag(self, tag: str) -> None:
-        if tag in ("script", "style"):
-            self.skip -= 1
-
-    def handle_data(self, data: str) -> None:
-        if not self.skip and not self.reached:
-            self.before.append(data)
+#: A paragraph, and where one sentence ends and the next begins.
+_PARA = re.compile(r"<p\b[^>]*>(.*?)</p>", re.S)
+_SENTENCE = re.compile(r"(?<=[.!?])\s+")
 
 
-def read(page: str) -> _Text:
-    main = page[page.index("<main"):page.index("</main>") + len("</main>")]
-    t = _Text()
-    t.feed(main)
-    t.close()
-    if not t.reached:
-        raise Unreadable("no '<section id=\"install\">' on the page")
-    return t
+def paragraph_limits(fragment: str, *, sentences: int = 3, para_words: int = 60,
+                     sentence_words: int = 30) -> list[str]:
+    """Every paragraph of `fragment`, and every sentence in one, that breaks the profile's
+    countable limits. A fragment with no paragraph is unreadable, never clean."""
+    found, seen = [], 0
+    for body in _PARA.findall(fragment):
+        text = " ".join(re.sub(r"<[^>]+>", " ", body).split())
+        if not text:
+            continue
+        seen += 1
+        said = [s.strip() for s in _SENTENCE.split(text) if s.strip()]
+        if len(said) > sentences or words(text) > para_words:
+            found.append(f"a paragraph has {len(said)} sentences and {words(text)} words: "
+                         f"{text[:90]!r}")
+        found += [f"a sentence has {words(s)} words, over {sentence_words}: {s!r}"
+                  for s in said if words(s) > sentence_words]
+    if not seen:
+        raise Unreadable("no paragraph to measure")
+    return found
 
 
 def home_limits(page: str) -> list[str]:
-    """Each countable limit of the home it breaks: 80 words above the install block, the hero's
-    heading, paragraph and moments, and each section's lead."""
+    """Each countable limit of the home's first screen it breaks: the heading, and the lead that
+    opens each section."""
     found = []
-    above = words(" ".join(read(page).before))
-    if above > 80:
-        found.append(f"{above} words above the install block, over 80")
-    takes = re.search(r'<ol class="takes row">(.*?)</ol>', page, re.S)
     parts = [(5, "the heading", re.findall(r"<h1>(.*?)</h1>", page, re.S)),
-             (40, "the paragraph", re.findall(r'<p class="sub">(.*?)</p>', page, re.S)),
-             (25, "a section's lead", re.findall(r'<p class="lead">(.*?)</p>', page, re.S)),
-             (6, "a moment", re.findall(r"<li>(.*?)</li>", takes[1] if takes else "", re.S))]
+             (25, "a section's lead", re.findall(r'<p class="lead">(.*?)</p>', page, re.S))]
     for limit, what, found_html in parts:
         if not found_html:
             raise Unreadable(f"no {what} on the page")

@@ -23,7 +23,7 @@ paths:
 
 | layer | where it is made | audience | character |
 |---|---|---|---|
-| home | `scry_site/templates/landing.html`, its words written there and its sections filled by `scry_site/build.py` and `scry_site/home.py` | a stranger deciding in a minute whether SCRY is worth installing | one screen says what SCRY does for them, with a demo moving and one real question answered; then the install per client; then what one can ask, the demos, the knowledge base, the two servers |
+| home | `scry_site/templates/landing.html`, its words written there and its sections filled by `scry_site/build.py` and `scry_site/home.py` | a stranger deciding in a minute whether SCRY is worth installing | one screen says what SCRY does for them, with the carousel of the demos moving and one real question answered by each; then the install per client; then what one can ask, the demos, the knowledge base, the two servers |
 | command page | generated, one page per tool, from the servers' reference | somebody using a server who wants one tool: what to ask, what to send, what comes back | the example first, the contract after; read on a phone |
 | family page and reference index | generated from each server's `REFERENCE.md` and `docs/reference/*.md` | somebody looking for the tool that does a thing | a list: each tool's name and its one sentence, linked |
 | demo page | generated from each `demos/*/README.md` | somebody who wants to watch one investigation and try a step of it | the moving picture and its moments, what it shows, the one command, steps to try, the tools it uses, more demos |
@@ -50,13 +50,13 @@ Language: English, every layer. This line is the declaration.
 
 | layer | limit |
 |---|---|
-| home | at most 80 words between the top of the page and the install block, the kicker and the exchange under the demo included |
+| home | at most 80 words between the top of the page and the install block, the kicker and the active slide's two blocks included |
 | home | hero: the logo, one heading of at most 5 words, one paragraph of at most 40 words, two buttons |
-| home | hero: one demo's moving picture, its moments named under it (at most 3, each at most 6 words), and one exchange of three rows: what was asked, the call, the reply |
+| home | hero: the carousel, one slide a demo: its clip, its name and its server, and the two blocks `You ask` and `SCRY`; the demo's moments and its call stay on its own page |
 | home | every section opens with its number, its title and one lead of at most 25 words |
 | home | install: three numbered steps; one emulator switch and one client strip; one block showing per step |
 | home | "What you can ask": at most 6 cards, each a question of at most 12 words, the tools, and one sentence of at most 20 words |
-| home | demos: at most 8, each a moving picture, a name and one sentence of at most 20 words |
+| home | demos: at most 10, each a moving picture, a name and one sentence of at most 20 words |
 | every page | a paragraph is at most 3 sentences and 60 words; a sentence at most 30 words |
 | every page | a table has at most 3 columns and 12 rows; wider data is a definition list |
 | every page | a visible code block has at most 12 lines; longer output sits in a closed `<details>` |
@@ -66,16 +66,18 @@ Language: English, every layer. This line is the declaration.
 
 ## The home's hero
 
-- The picture is the Monkey Island demo's `loop.webp`: the lookout answers as the game wrote
-  him, then with the line the demo wrote into memory.
-- Under it, the picture's moments, numbered, each in at most 6 words; the one on screen is lit
-  while it plays (*Demo motion*).
-- Then one exchange in three rows. `You`: one request of at most 12 words. `Client`: the call
-  as written, a long value cut with `…`. `SCRY`: the reply's own `summary`, or a figure read out
-  of the reply.
+- The hero holds the carousel: one demo a slide, in the order `home.CAROUSEL` names. A slide is
+  the demo's clip in its tube, its name with its server's tag, and the two blocks `You ask` and
+  `SCRY`, copied from the demo's own lead, never typed. A demo's moments and its call belong to
+  its own page.
+- A slide stays for exactly its clip's length: the video's own duration, or the animated WebP's
+  total of frames. When that ends the carousel moves on, and from the last slide it goes back to
+  the first. The progress bar and the countdown read the active clip's time.
+- A pointer on the hero, the focus inside it, a reduced-motion setting or the Pause button holds
+  the carousel where it is; Previous and Next step it, the picker chooses any demo by name, and
+  the clock stops while no part of the carousel is in view.
 - "The machine" is the emulated one, in the heading and everywhere else. The reply is SCRY's,
   and MAME and DOSBox-X are "the two emulators", never "machines".
-- The exchange is copied from the demo's transcript, never typed.
 
 ## A command page: its fields and their order
 
@@ -112,8 +114,9 @@ One shape on every page that shows a call: the home, a command page, a demo page
    introduced by one line saying what happened in between.
 3. **Reply**: an excerpt of the real reply in a pane headed `REPLY`, at most 12 lines, with
    "N of M fields" in the pane's header.
-4. How to read that reply: at most 2 sentences and 40 words, which say in plain words any name
-   of ours the excerpt shows (*Vocabulary*).
+4. How to read that reply: a reading sentence of at most 2 sentences and 40 words, which say in
+   plain words any name of ours the excerpt shows (*Vocabulary*), and the call's arguments
+   beside it, a short list of their own, one item for each argument it names.
 5. The whole reply behind a closed `<details>`.
 
 A reply is copied from a run (the tool's "Try it" block on the server's reference page, a demo's
@@ -130,13 +133,14 @@ transcript), never typed. An example has at most two calls.
   `width` and `height` set, and `loading="lazy"` below the first screen.
 - Where a program leaves the foot of its screen black, the page may cut the tube to the picture.
   The file stays whole.
-- Under the hero's picture and a demo page's, the picture's moments are listed, numbered, and
-  the page lights each one while it plays. The builder reads the frames' durations out of the
-  file and writes one pair of keyframes a moment; the page's script starts the picture again
-  from its first frame and the keyframes with it, on load and whenever the tab comes back.
-  Without the script, or under reduced motion, every moment reads plain and none is lit.
-- The home loads at most 600 KB (614,400 bytes) of demo motion in all: about half again what
-  it uses today, so a demo may grow and a clip that does not belong still fails.
+- Under a demo page's picture, the moments are listed, numbered, and the page lights each one
+  while it plays. The builder reads the frames' durations out of the file and writes one pair of
+  keyframes a moment; the page's script starts the picture again from its first frame and the
+  keyframes with it, on load and whenever the tab comes back. Without the script, or under
+  reduced motion, every moment reads plain and none is lit.
+- The home's motion is the carousel's ten clips, and together they stay under 10 MB: a slide
+  loads its clip when it is reached, and a clip that does not belong fails the limit. This is the
+  current limit; a later phase of the work may revisit it.
 
 ## The design system
 
@@ -282,18 +286,18 @@ name or a value.
 | tape band | the hero's picture and a demo page's | a pale band crossing the tube in 8 s | one per page |
 | flicker | the logo in the hero | two dips, to 86% and to 90% of its light, in 9 s | under WCAG 2.3.1: fewer than three flashes a second, a small area, a small change |
 | vignette | a demo's picture | a radial gradient darkening the tube's corners | on the picture only |
-| moments lit | under the hero's picture and a demo page's | the sentence on screen in `--fg` and its numeral in `--red` with a glow, the others in `--muted`, changing in one step | colour only: no word appears, moves or goes |
+| moments lit | under a demo page's picture | the sentence on screen in `--fg` and its numeral in `--red` with a glow, the others in `--muted`, changing in one step | colour only: no word appears, moves or goes |
 | a tube warming up | a demo's picture under the pointer or the focus | the picture brightens once in 0.32 s, its scan lines roll, its glow rises | on the picture only |
 | phosphor line | the top bar's link under the pointer, and the current one | a 2 px line of `--red` with a glow under it | the bar only |
 
-Moving on a page: the flicker, the tape band, the DOS cursor, the demos' pictures, the light of
-their moments and a tube under the pointer. Nothing else.
+Moving on a page: the flicker, the tape band, the DOS cursor, the demos' pictures, a demo
+page's moments lit and a tube under the pointer. Nothing else.
 
 ### Space and layout
 
 - Spacing steps: 4, 8, 12, 16, 24, 32, 48, 64, 96 px. Nothing else.
-- Breakpoints: 640 px (two columns of cards), 760 px (the top bar on one row), 960 px (the hero
-  and the documentation's side list beside the text), 1100 px (three and four columns of cards).
+- Breakpoints: 640 px (two columns of cards), 960 px (the hero and the documentation's side list
+  beside the text, and the top bar on one row), 1100 px (three and four columns of cards).
 - A command page has no right-hand column: its sections ("on this page") are listed in the left
   side list, nested under the command that is open there, so the command's own text takes the
   width. On a phone the side list, sections included, folds above the text.
@@ -311,9 +315,11 @@ their moments and a tube under the pointer. Nothing else.
   closed summary. The foot leaves it room under its last line, and no focused control sits
   under it.
 - The page is 1200 px wide at most, with 16 px at its sides on a phone and 24 px above 640 px.
-- The top bar reaches every section at every width: Install, Demos, Reference, GitHub. Under
-  760 px it is two rows, the logo and then the four links at equal widths, 44 px high; the links'
-  row stays at the top as the page scrolls. No link is hidden at any width.
+- The top bar reaches every section at every width: Install, Demos, Reference, Knowledge base
+  and GitHub, and on the home the two server doors beside the logo. Under 960 px it is two rows:
+  the logo and the doors, then the links in equal cells, 44 px high, every label whole; from
+  960 px it is one row. The bar stays at the top as the page scrolls, and no link is hidden at
+  any width.
 - On a phone the hero's first screen holds the bar, the logo, the heading, the sentence, the two
   buttons and the top of the moving picture.
 - A link or control a finger takes is at least 44 px high; a pane's copy button at least 32 px.
@@ -514,11 +520,11 @@ Kept and explained where they first appear, never renamed by a document:
 ## Limits
 
 - The README closes with the credits line, verbatim, its links resolving; every page's footer
-  renders that line, read out of scry-core's README with the author's link read as
-  `https://github.com/Optimiza` (the READMEs keep LinkedIn; the build refuses any other mention
-  of LinkedIn):
+  renders that line with the author's name removed and "Optimiza" linking to the GitHub
+  organisation, read out of scry-core's README (the READMEs keep the verbatim line, LinkedIn
+  included; the build refuses any mention of LinkedIn or of the author's name on the site):
 
-  `Developed by Optimiza ([Marcos Hernández](https://www.linkedin.com/in/optimiza/)), in collaboration with [MS-DOS Club](https://msdos.club) and its [podcast](https://www.ivoox.com/podcast-ms-dos-club_sq_f11160693_1.html).`
+  `Developed by [Optimiza](https://github.com/Optimiza), in collaboration with [MS-DOS Club](https://msdos.club) and its [podcast](https://www.ivoox.com/podcast-ms-dos-club_sq_f11160693_1.html).`
 - One exception besides the credits line: the user-agent names of AI crawlers in `robots.txt`
   (`seo.CRAWLERS`), which a crawler announces about itself and which the file must spell to
   invite it by name. They are a program's name, not a mention of an assistant.

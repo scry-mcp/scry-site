@@ -47,11 +47,12 @@ def template(name: str, **fill: str) -> str:
 
 
 def credits_line(core: Repo) -> str:
-    """The credits line every SCRY README closes with, rendered once for every page's footer."""
+    """The credits line every SCRY README closes with, rendered once for every page's footer.
+    The site's line names Optimiza and links it to its GitHub; the README keeps the author."""
     body = sources.section(read(core, "README.md"), "Credits", "scry-core/README.md").strip()
-    if "\n" in body or not body.startswith("Developed by Optimiza"):
-        raise Invalid("scry-core/README.md: '## Credits' must hold one line, starting "
-                      f"'Developed by Optimiza'; it holds: {body[:80]!r}")
+    if "\n" in body or not body.startswith(sources.CREDITS_SITE):
+        raise Invalid("scry-core/README.md: '## Credits' must hold one line that the site "
+                      f"rewrites to '{sources.CREDITS_SITE}'; it holds: {body[:80]!r}")
     return inline(body)
 
 
@@ -100,14 +101,12 @@ def rel(target: str, out: str) -> str:
     return posixpath.relpath(target, posixpath.dirname(out) or ".")
 
 
-def crumbs(out: str, trail: list[tuple[str, str]], twin: tuple[str, str] | None = None) -> str:
-    """`SCRY / ... / here`: each step but the last a link; then, where the other server has the
-    same page, a link to it."""
+def crumbs(out: str, trail: list[tuple[str, str]]) -> str:
+    """`... / here`: each step but the last a link. On a server's page the first step is the
+    server itself, so every href of the trail stays inside its site."""
     steps = [f'<a href="{rel(href, out)}">{html.escape(text)}</a>' for text, href in trail[:-1]]
     steps.append(f"<span>{html.escape(trail[-1][0])}</span>")
-    also = (f'<a class="twin" href="{rel(twin[1], out)}">Also in {html.escape(twin[0])}</a>'
-            if twin else "")
-    return f'<p class="crumbs">{"<span aria-hidden=true>/</span>".join(steps)}{also}</p>'
+    return f'<p class="crumbs">{"<span aria-hidden=true>/</span>".join(steps)}</p>'
 
 
 #: A row: its text, its page, its `aria-current` value ("" for none) and its nested sections.
@@ -169,17 +168,87 @@ def tool_side(f: Family, fams: list[Family], ts: list[reference.Tool], current: 
                 [("", top), ("Tools", items), ("Families", others)], "tools", out, head)
 
 
+def _keybar(items: list[tuple[str, str]]) -> str:
+    return ('<ul class="keybar">' + "".join(
+        f'<li><a href="{html.escape(href)}"><b>F{i}</b><span>{html.escape(text)}</span></a></li>'
+        for i, (href, text) in enumerate(items, start=1)) + "</ul>")
+
+
+def chrome(out: str, current: str) -> tuple[str, str, str]:
+    """The bar, the key bar and the identity of the place `out` belongs to: the gateway (the
+    home, the legal pages and the 404), a chooser of the gateway, a server's site or scry-core's
+    own documents. A server's bar keeps every href inside its root; the logo is its way back."""
+    site = "" if out == NOT_FOUND else rel(".", out) if posixpath.dirname(out) else "."
+    key = out.split("/", 1)[0] if "/" in out else ""
+    servers = [(k, n, label) for k, n, label in sources.SERVERS]
+    keys = {k for k, _, _ in servers}
+    brand = (f'<a class="brand" href="{site}/index.html"><img src="{site}/scry-logo.png" '
+             'alt="SCRY, home" width="76" height="28"></a>')
+    core_line = '<a href="https://github.com/scry-mcp/scry-core">scry-core</a>'
+    if key in keys:
+        name, label = next((n, text) for k, n, text in servers if k == key)
+        tag = "mame" if key == "mame" else "dos"
+        home = rel(key, out)
+        links = [(f"{home}/index.html#install", "Install", ""),
+                 (f"{home}/index.html#see-it-run", "Demos", "demos"),
+                 (f"{home}/reference/index.html", "Reference", "reference"),
+                 (f"https://github.com/scry-mcp/{name}", "GitHub", "")]
+        bar = (f'<header class="menubar"><div class="wrap">{brand}'
+               f'<span class="srv-tag"><span class="tag {tag}">{html.escape(label)}</span></span>'
+               f'<nav aria-label="{html.escape(label)}">' + "".join(
+                   f'<a href="{href}"{" aria-current=page" if mark and mark == current else ""}>'
+                   f"{html.escape(text)}</a>" for href, text, mark in links)
+               + "</nav></div></header>")
+        identity = (f'MCP server for {html.escape(label)}: '
+                    f'<a href="https://github.com/scry-mcp/{name}">{name}</a>, and the package '
+                    f"it uses, {core_line}.")
+        return bar, _keybar([(href, text) for href, text, _ in links]), identity
+    here = "" if out == "index.html" else f"{site}/index.html"
+    links = [(f"{here}#demos", "Demos", "demos"),
+             (f"{site}/reference/index.html", "Reference", "reference"),
+             (f"{site}/knowledge/index.html", "Knowledge base", ""),
+             (f"{here}#install", "Install", ""),
+             ("https://github.com/scry-mcp", "GitHub", "")]
+    doors = "".join(f'<a href="{site}/{k}/index.html">{html.escape(label)}</a>'
+                    for k, _, label in servers)
+    menu = "".join(f'<a href="{href}"{" aria-current=page" if mark and mark == current else ""}>'
+                   f"{html.escape(text)}</a>" for href, text, mark in links)
+    if key == "core":
+        bar = (f'<header class="menubar"><div class="wrap">{brand}'
+               f'<nav aria-label="Site">{menu}</nav></div></header>')
+    else:
+        bar = (f'<header class="menubar gateway"><div class="wrap">{brand}'
+               f'<div class="bar-doors" aria-label="Open a server&#x27;s site">{doors}</div>'
+               f'<nav aria-label="Site">{menu}</nav></div></header>')
+    labels = " and ".join(label for _, _, label in servers)
+    items = "".join(
+        f'<a href="https://github.com/scry-mcp/{n}">{n}</a>'
+        + (", " if i < len(servers) - 1 else ", and the package they share, ")
+        for i, (_, n, _) in enumerate(servers)) + core_line
+    identity = f"MCP servers for {labels}: {items}."
+    return bar, _keybar([(f"{here}#install", "Install"),
+                         *[(f"{site}/{k}/index.html", label) for k, _, label in servers],
+                         (f"{site}/reference/index.html", "Reference"),
+                         ("https://github.com/scry-mcp", "GitHub")]), identity
+
+
 def shell(*, title: str, description: str, out: str, body: str, credits: str, head: str = "",
           nav: str = "", measurement: str = "") -> str:
-    # The not-found page is served at whatever address was asked, so it links from the root.
     root = "" if out == NOT_FOUND else rel(".", out) if posixpath.dirname(out) else "."
-    on = {k: " aria-current=page" if nav == k else "" for k in ("demos", "reference")}
+    key = out.split("/", 1)[0] if "/" in out else ""
+    bar, keybar, identity = chrome(out, nav)
+    # The legal pages stay at the gateway: a server's site does not link out of it, and its
+    # logo is the way back.
+    legal = ("" if key in {k for k, _, _ in sources.SERVERS} else
+             f'<p class="legal"><a href="{root}/privacy.html">Privacy</a> '
+             f'<a href="{root}/cookies.html">Cookies</a></p>')
     return template("page.html", title=html.escape(title), description=html.escape(description),
                     root=root, head=f"<style>\n{head}\n</style>" if head else "", body=body,
-                    credits=credits, nav_demos=on["demos"], nav_reference=on["reference"],
+                    credits=credits, nav=bar, keybar=keybar, foot_id=identity, legal=legal,
                     seo=seo.head(out, title, description, TAGLINE),
                     consent=analytics.banner(root, measurement),
                     tracking=analytics.script(root, measurement))
+
 
 
 #: A command page's way back to its side list, for a reader deep in the text on a phone.
@@ -258,25 +327,6 @@ class Site:
             raise Invalid(f"{self.repo(key).name}: no entry of `{name}` in its reference, which "
                           "the knowledge base page links") from None
 
-    def asked(self, key: str, out: str, *, tagged: bool = False) -> str:
-        """`knowledge_find`'s example of the server `key`, drawn for the page at `out`; headed
-        by where it can be tried, or `tagged` by its server where the page is no server's."""
-        t = next((t for ts in self.tools.values() for t in ts
-                  if t.name == "knowledge_find" and t.family.page.repo.key == key), None)
-        if t is None:
-            raise Invalid(f"{self.repo(key).name}: no entry of `knowledge_find` in its reference")
-        f = t.family.page
-        where = f"{f.repo.name}/{f.src}, knowledge_find"
-        one, many = self.writers(Page(f.repo, f.src, out, "reference", t.markdown), virtual=True)
-        ex = example.parse(dict(t.sections)["Try it"], where, located=True)
-        if len(ex.calls) != 1:
-            raise Invalid(f"{where}: the example the knowledge base is shown by has one call")
-        ex = knowledge.entry_example(ex, where)
-        tag = "mame" if key == "mame" else "dos"
-        caption = (f'<span class="tag {tag}">{html.escape(f.repo.label)}</span>' if tagged
-                   else one(ex.where))
-        return example.render(ex, caption=caption, inline=one, block=many)
-
     def clip(self, page: Page) -> motion.Clip:
         src = posixpath.join(posixpath.dirname(page.src), motion.LOOP)
         if src not in self.files[page.repo.key]:
@@ -292,18 +342,16 @@ class Site:
                                         measurement=self.measurement)
 
     def demo_list(self) -> list[home.Demo]:
-        """Every demo once, by name: the hero's first, then each front door's order."""
+        """Every demo once, by name: each server's own order, a demo both servers run once."""
         said = {r.key: sources.demo_sentences(read(r, "README.md"), f"{r.name}/README.md")
                 for r in self.rs if r.key != "core"}
-        hero_demo = sources.lead(read(self.repo(home.HERO), "README.md"),
-                                 f"{self.repo(home.HERO).name}/README.md").demo
         server_order = {k: i for i, (k, _, _) in enumerate(sources.SERVERS)}
 
         def folder(p: Page) -> str:
             return posixpath.basename(posixpath.dirname(p.src))
         by_name: dict[str, list[Page]] = {}
         for p in sorted((p for p in self.pages if p.group == "demos"),
-                        key=lambda p: (folder(p) != hero_demo, server_order[p.repo.key], p.order)):
+                        key=lambda p: (server_order[p.repo.key], p.order)):
             by_name.setdefault(folder(p), []).append(p)
         found = []
         for name, ps in by_name.items():
@@ -315,6 +363,41 @@ class Site:
             text = inline(says)
             text = text[:1].upper() + text[1:]
             found.append(home.Demo(name, first.label, text, tuple(ps), self.clip(first)))
+        return found
+
+    def demo_mosaic(self, ds: list[home.Demo], slides: list[home.Slide]) -> str:
+        """The home's demos below the hero: one card for each of the carousel's demos, under the
+        server it is read from, in the carousel's order, each pointing at that server's page."""
+        by_name = {d.name: d for d in ds}
+        order = [by_name[posixpath.basename(posixpath.dirname(s.page.src))] for s in slides]
+        groups = []
+        for r in self.rs:
+            mine = [d for d in order if d.pages[0].repo is r]
+            if r.key != "core" and mine:
+                groups.append((r, mine))
+        return home.mosaic(groups)
+
+    def slides(self) -> list[home.Slide]:
+        """The carousel's demos, in its order: each one's page, its motion block, its own lead
+        and the clip beside it. A demo the order names and the checkout does not hold stops the
+        build: the home shows every one of them."""
+        found = []
+        for key, slug in home.CAROUSEL:
+            page = next((p for p in self.pages if p.repo.key == key and p.group == "demos"
+                         and posixpath.basename(posixpath.dirname(p.src)) == slug), None)
+            if page is None:
+                raise Invalid(f"{self.repo(key).name}: demos/{slug}/README.md is not tracked, "
+                              "and the carousel shows it")
+            where = f"{page.repo.name}/{page.src}"
+            led = sources.demo_lead(read(page.repo, page.src), slug, where)
+            m = sources.motion(page.markdown, where)
+            c = self.clip(page)
+            if sum(m.ms) != c.ms:
+                raise Invalid(f"{where}: the moments last {sum(m.ms)} ms and its clip {c.ms} ms")
+            src = posixpath.join(posixpath.dirname(page.src), "loop.webm")
+            found.append(home.Slide(
+                page, page.label, page.repo.label, "mame" if key == "mame" else "dos", c,
+                led.alt or m.alt, led.rows, (page.repo.root / src).is_file()))
         return found
 
     def render_pages(self, ds: list[home.Demo]) -> None:
@@ -334,20 +417,12 @@ class Site:
         server = self.label(p.repo.key)
         ts = self.tools[p.out]
         fams = [g for g in self.families if g.page.repo is p.repo]
-        other = next(r for r in self.rs if r.key not in ("core", p.repo.key))
         one, many = self.writers(p, virtual=True)
         own = many(reference.without_entries(p.markdown))
-        trail = [("SCRY", "index.html"), (server, f"{p.repo.key}/index.html"),
+        trail = [(server, f"{p.repo.key}/index.html"),
                  ("Reference", f"{p.repo.key}/reference/index.html")]
-
-        def twin(out: str | None) -> tuple[str, str] | None:
-            """The same page on the other server, where it has one."""
-            return (other.label, out) if out else None
-        same = p.out.replace(f"{p.repo.key}/", f"{other.key}/", 1)
-        has = same in (g.page.out for g in self.families)
         body = reference.family_main(
-            f, ts, own, crumbs(p.out, [*trail, (p.label, p.out)], twin(same if has else None)),
-            one)
+            f, ts, own, crumbs(p.out, [*trail, (p.label, p.out)]), one)
         self.put(p.out, f"{p.label} · SCRY for {server}", describe(p),
                  framed(tool_side(f, fams, ts, "", p.out, render.sections(body)), body),
                  nav="reference")
@@ -355,8 +430,7 @@ class Site:
             tp = t.page
             one, many = self.writers(tp, virtual=True)
             body = reference.main(t, server=server, server_key=p.repo.key,
-                                  crumbs=crumbs(t.out, [*trail, (p.label, p.out), (t.name, t.out)],
-                                                twin(self.tool_pages.get((other.key, t.name)))),
+                                  crumbs=crumbs(t.out, [*trail, (p.label, p.out), (t.name, t.out)]),
                                   inline=one, block=many)
             subs = [(reference.slug(title), title) for title, _ in t.sections]
             self.put(t.out, f"{t.name} · SCRY for {server}", render.plain(t.what),
@@ -377,8 +451,8 @@ class Site:
             cards.append(home.card(dataclasses.replace(d, pages=mine, clip=self.clip(mine[0])),
                                    here))
         more = "".join(cards)
-        trail = [("SCRY", "index.html"), (server, f"{p.repo.key}/index.html"),
-                 ("Demos", "index.html#demos"), (p.label, p.out)]
+        trail = [(server, f"{p.repo.key}/index.html"),
+                 ("Demos", f"{p.repo.key}/index.html#see-it-run"), (p.label, p.out)]
         body, keys = demos.main(p, sources.motion(p.markdown, where), self.clip(p), server=server,
                                 crumbs=crumbs(p.out, trail), more=more, inline=one, block=many)
         self.put(p.out, f"{p.label} · SCRY for {server}", describe(p), solo(body), head=keys,
@@ -401,10 +475,10 @@ class Site:
                         f'{html.escape(r.label)} tools share</a>.</p>'
                         f'<ul class="toollist fams">{rows}</ul></section>')
         body = (crumbs(out, [("SCRY", "index.html"), ("Reference", out)])
-                + "<h1>Reference</h1><p class=lead>Every tool of both servers has a page, with an "
-                "example you can try.</p>" + knowledge.line(rel(knowledge.OUT, out))
+                + "<h1>Reference</h1><p class=lead>Every tool of MAME and DOSBox-X has a page, "
+                "with an example you can try.</p>" + knowledge.line(rel(knowledge.OUT, out))
                 + f'<div class="refcols">{"".join(cols)}</div>')
-        self.put(out, "Reference · SCRY", "Every tool of the two SCRY servers, by family.",
+        self.put(out, "Reference · SCRY", "Every tool of MAME and DOSBox-X, by family.",
                  solo(body), nav="reference")
 
     def names(self) -> None:
@@ -422,7 +496,7 @@ class Site:
                      ("<code>disassemble</code>, a note per line",
                       rel(self.linked(key, "disassemble"), out))]
             others = [o for o in self.served if o is not s]
-            cols.append(knowledge.column(s, others, self.asked(key, out), links))
+            cols.append(knowledge.column(s, others, links))
         body = knowledge.page(crumbs(out, [("SCRY", "index.html"),
                                            ("Reference", "reference/index.html"),
                                            (knowledge.TITLE, out)]), cols)
@@ -437,14 +511,14 @@ class Site:
                  "change your choice.", solo(analytics.COOKIES))
 
     def not_found(self) -> None:
-        body = ("<h1>Page not found</h1><p class=lead>Nothing on this site lives at this "
-                'address. Start from the <a href="/index.html">home</a>, the '
+        body = ('<h1>Page not found</h1><p class=lead>There is no page at this address. Start '
+                'from the <a href="/index.html">home</a>, the '
                 '<a href="/index.html#demos">demos</a> or the '
                 '<a href="/reference/index.html">reference</a>.</p>')
-        self.put(NOT_FOUND, "Page not found · SCRY", "No page of the SCRY site lives at this "
-                 "address.", solo(body))
+        self.put(NOT_FOUND, "Page not found · SCRY", "There is no page at this address.",
+                 solo(body))
 
-    def home(self, ds: list[home.Demo]) -> None:
+    def home(self, slides: list[home.Slide], ds: list[home.Demo]) -> None:
         servers = []
         for r in self.rs:
             if r.key == "core":
@@ -464,39 +538,28 @@ class Site:
                 tuple((c.name, one(c.says), c.fence.language, c.fence.code)
                       for c in sources.clients(md, where)),
                 (many(q.before), one(q.ask), many(q.after)),
-                tuple(sources.Ask(a.question, a.tools, one(a.says))
-                      for a in sources.asks(md, where)),
                 f"{r.key}/reference/index.html", demo_pages[0].out))
-        hero_repo = self.repo(home.HERO)
-        hmd = read(hero_repo, "README.md")
-        led = sources.lead(hmd, f"{hero_repo.name}/README.md")
-        page = next((p for d in ds for p in d.pages
-                     if d.name == led.demo and p.repo is hero_repo), None)
-        if page is None:
-            raise Invalid(f"{hero_repo.name}/README.md: its lead shows demos/{led.demo}/, which "
-                          "has no page")
-        d = next(d for d in ds if page in d.pages)
-        d = dataclasses.replace(d, pages=(page,), clip=self.clip(page))
-        m = sources.motion(page.markdown, f"{hero_repo.name}/{page.src}")
-        fill, css = home.slots(servers, ds, self.tool_pages)
-        first = max(self.served, key=lambda s: s.served)
-        fill["knowledge"] = knowledge.home(
-            [first, *(s for s in self.served if s is not first)],
-            self.asked(first.repo.key, "index.html", tagged=True))
-        body = template("landing.html", hero=home.hero(led.rows, d, led.alt, len(m.moments)),
-                        **fill)
-        keys = motion.keyframes(d.clip, m.ms, f"{hero_repo.name}/{d.pages[0].src}")
-        self.put("index.html", "SCRY: see inside the machine", TAGLINE, body,
-                 head=f"{keys}\n{css}")
+        for _head, _says, tools in home.CAPABILITIES:
+            for key in ("mame", "dosbox-x"):
+                for tool in tools:
+                    if (key, tool) not in self.tool_pages:
+                        raise Invalid(f"{self.repo(key).name}: no entry of `{tool}` in its "
+                                      "reference, which the home names")
+        counts = knowledge.totals(knowledge.database(self.repo("core").root.parent))
+        fill, css = home.slots(servers, slides, demos=self.demo_mosaic(ds, slides),
+                               knowledge_html=knowledge.home(self.served, counts))
+        body = template("landing.html", **fill)
+        self.put("index.html", "SCRY: see inside the machine", TAGLINE, body, head=css)
 
 
 def render_site(rs: list[Repo], into: Path) -> dict[str, int]:
     site = Site(rs)
     ds = site.demo_list()
+    slides = site.slides()
     site.render_pages(ds)
     site.reference_index()
     site.names()
-    site.home(ds)
+    site.home(slides, ds)
     site.legal()
     site.not_found()
     twins = {twin_path(p): render.twin(p, site.links) for p in site.pages}
@@ -517,9 +580,17 @@ def render_site(rs: list[Repo], into: Path) -> dict[str, int]:
     media = {(p.repo.key, posixpath.join(posixpath.dirname(p.src), name)):
              posixpath.join(posixpath.dirname(p.out), name)
              for p in site.pages if p.group == "demos" for name in (motion.STILL, motion.LOOP)}
-    copies = {**site.links.copies, **media}
+    # The carousel plays each slide's own sound beside its silent loop. This exemption is
+    # temporary: the servers' new recordings sit untracked in their checkouts until the phase that
+    # commits them, and it lets the build copy one that is there and not yet tracked, so the
+    # carousel has its sound meanwhile. It goes when the servers carry the clips, and the site
+    # copies tracked media only.
+    clips = {(s.page.repo.key, posixpath.join(posixpath.dirname(s.page.src), "loop.webm")):
+             posixpath.join(posixpath.dirname(s.page.out), "loop.webm")
+             for s in slides if s.video}
+    copies = {**site.links.copies, **media, **clips}
     for (key, src), dest_rel in copies.items():
-        if src not in site.files[key]:
+        if src not in site.files[key] and (key, src) not in clips:
             raise Invalid(f"{key}: {src} is not tracked, and the site shows every demo's "
                           "screen and plays its loop")
         (into / dest_rel).parent.mkdir(parents=True, exist_ok=True)

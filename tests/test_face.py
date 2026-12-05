@@ -19,6 +19,28 @@ INLINE_BUDGET = 2560
 #: ``| `text` #hex | `on` #hex | ratio | floor |``, the form every row of the profile's table has.
 _ROW = re.compile(r"^\| `([a-z0-9]+)` (#[0-9a-f]{6}) \| `([a-z0-9]+)` (#[0-9a-f]{6}) "
                   r"\| ([0-9.]+) \| ([0-9.]+) \|$", re.M)
+#: Every style rule, its selector list and its declarations; a media query's own braces leave its
+#: inner rules readable on their own.
+_RULE = re.compile(r"([^{}]+)\{([^{}]*)\}")
+#: A selector whose subject is a paragraph element, however it reaches one.
+_PARAGRAPH = re.compile(r"(?:^|[\s>+~])p$")
+
+
+def site_css() -> str:
+    return resources.files("scry_site").joinpath("static", "site.css").read_text(encoding="utf-8")
+
+
+def paragraph_caps(css: str) -> list[str]:
+    """Every selector that caps a paragraph's width, whichever rule or media query holds it: the
+    columns set the width, and no paragraph measure stands anywhere."""
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    found = []
+    for selectors, body in _RULE.findall(css):
+        cap = re.search(r"(?:^|;)\s*max-width\s*:\s*([^;]+)", body)
+        if not cap or cap[1].strip() == "none":
+            continue
+        found += [sel.strip() for sel in selectors.split(",") if _PARAGRAPH.search(sel.strip())]
+    return found
 
 
 def inline_scripts(html: str) -> list[str]:
@@ -34,6 +56,32 @@ def profile_table() -> list[tuple[str, str, str, str, str, str]]:
     if not rows:
         raise Unreadable(f"no contrast row in {PROFILE}")
     return rows
+
+
+def test_prose_has_one_width_rule_and_no_section_caps_its_own() -> None:
+    """The columns set the width: no paragraph measure, no section's own cap, and no `--measure`
+    token a second place could drift from."""
+    css = site_css()
+    assert "--measure" not in css
+    assert paragraph_caps(css) == []
+
+
+@pytest.mark.parametrize("rule", [
+    ".doc p{max-width:60ch}",
+    "p{max-width:60ch}",
+    "@media (max-width:640px){p{max-width:60ch}}",
+    "main>p{max-width:40em}",
+    "section+p{margin:0;max-width:33em}",
+])
+def test_the_width_rule_catches_a_rule_that_caps_a_paragraph(rule: str) -> None:
+    """A paragraph cap is caught wherever it stands: a class above it, a media query around it,
+    or a combinator before it, none of which the section list alone ever saw."""
+    assert paragraph_caps(site_css() + "\n" + rule) != []
+
+
+def test_the_width_rule_leaves_a_paragraph_that_caps_nothing_alone() -> None:
+    assert paragraph_caps(site_css() + "\n.foot p{max-width:none}") == []
+    assert paragraph_caps(site_css() + "\npre{max-width:60ch}") == []
 
 
 def test_the_inline_script_stays_inside_the_profiles_budget() -> None:
@@ -68,13 +116,15 @@ def test_the_profiles_contrast_table_is_what_site_css_computes() -> None:
 
 def test_the_motion_count_reads_the_page_and_counts_a_reference_every_time(
         tmp_path: Path) -> None:
-    """The count follows the page, not a list: the same file written twice is fetched twice,
-    and a page that loads no WebP file is unreadable, never zero."""
+    """The count follows the page, not a list: the same file written twice is fetched twice, a
+    deferred clip counts, and a page that names no motion is unreadable, never zero."""
     (tmp_path / "a.webp").write_bytes(b"a" * 10)
     (tmp_path / "b.webp").write_bytes(b"b" * 3)
+    (tmp_path / "c.webm").write_bytes(b"c" * 5)
     page = ('<img src="a.webp"><ul><li><img src="a.webp"></li>'
-            '<li><picture><source srcset="b.webp 1x"><img src="a.webp"></picture></li></ul>')
+            '<li><picture><source srcset="b.webp 1x"><img src="a.webp"></picture></li>'
+            '<li><video data-src="c.webm"></video></li></ul>')
     assert motion(page, tmp_path) == [("a.webp", 10), ("a.webp", 10), ("b.webp", 3),
-                                      ("a.webp", 10)]
-    with pytest.raises(Unreadable, match="loads no WebP"):
+                                      ("a.webp", 10), ("c.webm", 5)]
+    with pytest.raises(Unreadable, match="names no demo motion"):
         motion('<img src="screen.png">', tmp_path)

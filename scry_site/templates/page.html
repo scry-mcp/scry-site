@@ -14,31 +14,15 @@
 <body>
 <a class="skip" href="#content">Skip to the content</a>
 {{consent}}
-<header class="menubar">
-  <div class="wrap">
-    <a class="brand" href="{{root}}/index.html"><img src="{{root}}/scry-logo.png" alt="SCRY, home" width="76" height="28"></a>
-    <nav aria-label="Site">
-      <a href="{{root}}/index.html#install">Install</a>
-      <a href="{{root}}/index.html#demos"{{nav_demos}}>Demos</a>
-      <a href="{{root}}/reference/index.html"{{nav_reference}}>Reference</a>
-      <a href="https://github.com/scry-mcp">GitHub</a>
-    </nav>
-  </div>
-</header>
+{{nav}}
 {{body}}
 <footer class="foot">
   <div class="wrap">
-    <ul class="keybar">
-      <li><a href="{{root}}/index.html#install"><b>F1</b><span>Install</span></a></li>
-      <li><a href="{{root}}/index.html#ask"><b>F2</b><span>Ask</span></a></li>
-      <li><a href="{{root}}/index.html#demos"><b>F3</b><span>Demos</span></a></li>
-      <li><a href="{{root}}/reference/index.html"><b>F4</b><span>Reference</span></a></li>
-      <li><a href="https://github.com/scry-mcp"><b>F5</b><span>GitHub</span></a></li>
-    </ul>
+    {{keybar}}
     <div class="foot-id">
       <img src="{{root}}/scry-logo.png" alt="" width="65" height="24">
-      <p>MCP servers for MAME and DOSBox-X: <a href="https://github.com/scry-mcp/scry-mame">scry-mame</a>, <a href="https://github.com/scry-mcp/scry-dosbox-x">scry-dosbox-x</a>, and the package they share, <a href="https://github.com/scry-mcp/scry-core">scry-core</a>.</p>
-      <p class="legal"><a href="{{root}}/privacy.html">Privacy</a> <a href="{{root}}/cookies.html">Cookies</a></p>
+      {{foot_id}}
+      {{legal}}
     </div>
     <p>{{credits}}</p>
     <p class="eject"><span aria-hidden="true">&#9632; STOP</span><a href="#top" aria-label="Back to the top">&#9664;&#9664; REWIND</a></p>

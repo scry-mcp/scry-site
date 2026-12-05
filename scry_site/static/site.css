@@ -26,11 +26,11 @@
   --glow:255,45,40;--fog:193,18,31;
   /* spacing: 4 8 12 16 24 32 48 64 96 */
   --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;--s8:64px;--s9:96px;
-  --measure:68ch;--wide:1200px}
+  --wide:1200px}
 
 /* ---- base -------------------------------------------------------------------------------- */
 *{box-sizing:border-box}
-html{scroll-padding-top:72px;-webkit-text-size-adjust:100%;background:var(--bg);scrollbar-color:var(--line) var(--bg)}
+html{scroll-padding-top:136px;-webkit-text-size-adjust:100%;background:var(--bg);scrollbar-color:var(--line) var(--bg)}
 body{margin:0;background:var(--bg);color:var(--fg);font:400 1rem/1.6 var(--sans);-webkit-font-smoothing:antialiased;position:relative;isolation:isolate}
 /* film grain, under everything: it never lies over a letter */
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.07;
@@ -41,7 +41,7 @@ a{color:var(--link);text-decoration-color:var(--red);text-underline-offset:.18em
 a:hover{text-decoration-thickness:2px}
 :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 img,video{max-width:100%;height:auto}
-p{margin:0 0 var(--s4);max-width:var(--measure);text-wrap:pretty}
+p{margin:0 0 var(--s4);text-wrap:pretty}
 h1,h2,h3{margin:0;line-height:1.2;font-family:var(--sans);font-weight:700;text-wrap:balance}
 h1{font-size:clamp(1.75rem,1.2rem + 2.2vw,2.5rem)}
 h2{font-size:clamp(1.375rem,1.2rem + .8vw,1.625rem);margin:var(--s7) 0 var(--s4)}
@@ -55,21 +55,33 @@ small code{font-size:1em}
 @media (min-width:640px){.wrap{padding:0 var(--s5)}}
 .muted{color:var(--muted)}
 
-/* ---- the top bar: black, a red line of light under it ------------------------------------- */
-.menubar{position:sticky;top:-48px;z-index:10;background:var(--bg);border-bottom:1px solid var(--blood);box-shadow:0 0 22px rgba(var(--fog),.5)}
+/* ---- the top bar: black, a red line of light under it, every link on screen ---------------- */
+.menubar{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--blood);box-shadow:0 0 22px rgba(var(--fog),.5)}
+/* two rows under 960 px: the logo and a server's door or the home's two, then the links in
+   equal cells, so five labels fit a phone whole and nothing is left off */
 .menubar .wrap{display:flex;flex-wrap:wrap;align-items:stretch;padding:0}
-.menubar .brand{flex:1 0 100%;display:flex;align-items:center;justify-content:center;min-height:48px}
-.menubar .brand img{display:block;height:28px;width:auto}
-.menubar nav{flex:1 0 100%;display:flex;border-top:1px solid var(--line)}
-.menubar nav a{flex:1 1 0;display:flex;align-items:center;justify-content:center;min-height:44px;color:var(--fg);text-decoration:none;font:600 .8125rem/1 var(--mono);letter-spacing:.04em;text-transform:uppercase;border-bottom:2px solid transparent;transition:border-color .12s,box-shadow .12s}
+.menubar .brand{flex:0 0 auto;display:flex;align-items:center;justify-content:flex-start;min-height:44px;padding:0 var(--s3)}
+.menubar .brand img{display:block;height:24px;width:auto}
+.menubar nav{flex:1 0 100%;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);border-top:1px solid var(--line)}
+.menubar nav a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 2px;text-align:center;white-space:normal;color:var(--fg);text-decoration:none;font:600 .8125rem/1.15 var(--mono);letter-spacing:0;text-transform:uppercase;border-bottom:2px solid transparent;transition:border-color .12s,box-shadow .12s}
 /* a phosphor line lights under the link the pointer is on */
 .menubar nav a:hover,.menubar nav a[aria-current]{border-bottom-color:var(--red);box-shadow:0 10px 14px -10px rgba(var(--glow),.9)}
-@media (min-width:760px){
-  .menubar{top:0}
+.menubar .bar-doors{display:flex;align-items:center;gap:4px;padding:0 var(--s2)}
+.menubar .bar-doors a{display:flex;align-items:center;min-height:44px;padding:0 8px;border:1px solid var(--edge);font:600 .8125rem/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-decoration:none}
+.menubar .bar-doors a:hover,.menubar .bar-doors a:focus-visible{background:var(--btn);border-color:var(--btn);color:var(--onbtn)}
+.menubar .srv-tag{display:flex;align-items:center;padding:0 var(--s2)}
+.menubar.gateway .brand{margin-right:0}
+.menubar.gateway .bar-doors{margin-left:auto}
+@media (min-width:960px){
   .menubar .wrap{flex-wrap:nowrap;padding:0 var(--s5)}
-  .menubar .brand{flex:0 0 auto;justify-content:flex-start;margin-right:auto}
+  .menubar .brand{min-height:52px;padding:0 var(--s4)}
+  .menubar .brand img{height:28px}
   .menubar nav{flex:0 0 auto;border-top:0}
-  .menubar nav a{flex:0 0 auto;min-height:52px;padding:0 var(--s4);font-size:.875rem;letter-spacing:.08em}}
+  .menubar nav a{min-height:52px;padding:0 var(--s4);font-size:.875rem;letter-spacing:.08em;white-space:nowrap;line-height:1}
+  .menubar .srv-tag{margin-right:auto}
+  .menubar.gateway nav{flex:1 1 auto;order:1;column-gap:var(--s2);margin-left:var(--s4)}
+  .menubar.gateway .bar-doors{order:2}
+  html{scroll-padding-top:72px}}
 
 /* ---- the foot: the key bar, what the site is, the credits, the tape's end ----------------- */
 .foot{margin-top:var(--s9);border-top:1px solid var(--line);padding:var(--s5) 0 var(--s5);color:var(--muted);font-size:.875rem}
@@ -153,6 +165,14 @@ pre .bad{color:var(--screenbad)}
 .pair .pane+.pane{border-top:0}
 .then{margin:0 0 var(--s2);font-size:.9375rem;color:var(--muted)}
 .reads{margin:0 0 var(--s4);padding-left:var(--s4);border-left:3px solid var(--blood)}
+/* the sentence that reads the reply, and the call's arguments as a short list beside it */
+.read-note{display:grid;gap:var(--s3) var(--s5);margin:0 0 var(--s4)}
+.read-note .reads{margin:0}
+.args{margin:0;padding-left:1.1em;display:grid;gap:var(--s2);color:var(--muted);
+  font-size:.9375rem;line-height:1.5}
+.args li{padding-left:var(--s1)}
+.args li::marker{color:var(--red)}
+@media (min-width:760px){.read-note{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:start}}
 details.whole{margin:0 0 var(--s3)}
 details.whole>summary{cursor:pointer;color:var(--link);font-size:.9375rem;min-height:44px;display:flex;align-items:center}
 details.whole[open]>summary{margin-bottom:var(--s2)}
@@ -193,13 +213,13 @@ figure.shot figcaption{margin-top:var(--s3);font-size:.9375rem;color:var(--muted
   -webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
 .hero{display:grid;gap:var(--s6);padding:var(--s6) var(--s4) var(--s5)}
 @media (min-width:640px){.hero{padding:var(--s6) var(--s5) var(--s5)}}
-@media (min-width:960px){.hero{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:var(--s7);align-items:center;padding-top:var(--s8);padding-bottom:var(--s6)}}
+@media (min-width:960px){.hero{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:var(--s7);align-items:start;padding-top:var(--s8);padding-bottom:var(--s6)}}
+.hero-intro{min-width:0}
 .kicker{font:600 .875rem/1.3 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 var(--s4)}
 .hero .logo{display:block;width:min(64vw,100%,460px);height:auto;margin:0 0 var(--s4) -6px;filter:drop-shadow(0 0 22px rgba(var(--glow),.55));animation:neon 9s infinite}
 @keyframes neon{0%,40%,43%,47%,49%,100%{opacity:1}41.5%{opacity:.86}48%{opacity:.9}}
 .hero h1{font:800 clamp(2.125rem,1.2rem + 4.2vw,4rem)/1.04 var(--display);font-variation-settings:"SOFT" 0,"WONK" 0;letter-spacing:.05em;text-transform:uppercase;color:var(--red);margin:0 0 var(--s4);
   text-shadow:0 0 2px rgba(255,214,206,.55),0 0 14px rgba(var(--glow),.65),0 0 44px rgba(var(--glow),.42),-1px 0 0 rgba(85,255,255,.28),1px 0 0 rgba(255,0,70,.3)}
-.sub{font-size:1.1875rem;line-height:1.5;color:var(--fg);max-width:34em}
 .cta{display:flex;flex-wrap:wrap;gap:var(--s3);margin:var(--s5) 0 0}
 .exchange{margin:var(--s4) 0 0;padding:0;list-style:none;border:1px solid var(--line);background:var(--surface)}
 .exchange li{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:var(--s3);padding:var(--s3) var(--s4);border-top:1px solid var(--line);align-items:baseline}
@@ -252,7 +272,9 @@ figure.shot figcaption{margin-top:var(--s3);font-size:.9375rem;color:var(--muted
 .asks .tools a{display:inline-block;padding:var(--s1) 0}
 .more{margin:var(--s5) 0 0}
 
-/* demos: a row a demo on a phone, cards from a tablet up */
+/* demos: a row a demo on a phone, cards from a tablet up, one column per server */
+.demo-servers{display:grid;gap:var(--s6)}
+.demo-servers h3{display:flex;align-items:center;gap:var(--s3);font:700 1.25rem/1.2 var(--sans);margin:0 0 var(--s3)}
 .shots{display:grid;gap:var(--s5);grid-template-columns:minmax(0,1fr);margin:0;padding:0;list-style:none}
 .shots a{color:var(--fg);text-decoration:none;display:grid;grid-template-columns:42% minmax(0,1fr);gap:var(--s4);align-items:center}
 @media (min-width:640px){
@@ -300,8 +322,6 @@ figure.shot figcaption{margin-top:var(--s3);font-size:.9375rem;color:var(--muted
 .crumbs a{color:var(--muted)}
 /* under 960 px a finger takes the crumbs: each link 44 px high, the rows touching */
 @media (max-width:959.98px){.crumbs{row-gap:0;align-items:center}.crumbs a{display:inline-flex;align-items:center;min-height:44px}}
-/* the same page on the other server, at the end of the crumbs' row */
-.crumbs .twin{margin-left:var(--s4);color:var(--link)}
 .side{font-size:.9375rem;min-width:0}
 .side details{border:1px solid var(--line);background:var(--surface)}
 .side summary{cursor:pointer;min-height:48px;display:flex;align-items:center;padding:0 var(--s4);font-weight:600}
@@ -362,7 +382,7 @@ html:has(.tolist){scroll-padding-bottom:var(--s8)}
 .doc>h2::before{content:"";display:inline-block;width:.5em;height:.5em;margin-right:.5em;background:var(--blood);box-shadow:0 0 10px rgba(var(--glow),.7);vertical-align:.08em}
 /* the section a link jumped to: its lamp burns brighter */
 .doc>h2:target::before{background:var(--red);box-shadow:0 0 16px 2px rgba(var(--glow),.95)}
-.doc ul{padding-left:1.2em;max-width:var(--measure)}
+.doc ul{padding-left:1.2em}
 .doc li{margin:0 0 var(--s2)}
 .doc ul.related,.doc ul.shots{padding-left:0;max-width:none}
 
@@ -377,9 +397,9 @@ dl.args>div{padding:var(--s3) 0;border-top:1px solid var(--line);display:grid;gr
 @media (min-width:640px){dl.args>div{grid-template-columns:13rem minmax(0,1fr)}}
 dl.args dt{font:600 1rem/1.5 var(--mono)}
 dl.args dt small{display:block;font:400 .875rem/1.4 var(--mono);color:var(--muted)}
-dl.args dd{margin:0;max-width:var(--measure)}
+dl.args dd{margin:0}
 .req{color:var(--red);font:600 .8125rem/1 var(--mono);letter-spacing:.04em;text-transform:uppercase}
-table{border-collapse:collapse;width:100%;max-width:var(--measure);font-size:.9375rem}
+table{border-collapse:collapse;width:100%;font-size:.9375rem}
 th,td{text-align:left;vertical-align:top;padding:var(--s2) var(--s3) var(--s2) 0;border-top:1px solid var(--line)}
 th{font:600 .8125rem/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-top:0}
 /* a long value (a digest) breaks anywhere; a name in the first column breaks only at a space */
@@ -411,8 +431,8 @@ tbody tr:last-child td{border-bottom:1px solid var(--line)}
   .btn,.crt,.crt img{transition:none}
   .live .takes li,.live .takes li::before{animation:none!important;color:inherit}
   .live .takes li::before{color:var(--red)}}
-.known{display:grid;gap:var(--s5);grid-template-columns:minmax(0,1fr);align-items:start}
-@media (min-width:960px){.known{grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:var(--s6)}}
+/* The knowledge base's example is the column's width, with air above the card. */
+.known{display:block;margin-top:var(--s7)}
 .known .try{margin:0}
 .served{display:grid;gap:var(--s4);margin:0;padding:0;list-style:none}
 .served li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--s4);align-items:center;background:var(--surface);border:1px solid var(--line);border-top:2px solid var(--blood);padding:var(--s4)}
@@ -422,3 +442,116 @@ tbody tr:last-child td{border-bottom:1px solid var(--line)}
 .refcols .toollist.kinds li{grid-template-columns:6rem minmax(0,1fr)}
 .toollist.kinds code{background:none;padding:0;font:600 1rem/1.5 var(--mono)}
 .doc ul.cited{max-width:none}
+
+/* The gateway: the demos' carousel in the hero, the capability cards, the knowledge switch. One
+   measure for every paragraph: the column's width, with no section overriding it. */
+.carousel{border:1px solid var(--line);background:var(--surface);margin:0;min-width:0}
+/* The stage is the active slide's own height: the deck sits directly under the words, and the
+   height changes on the crossfade's own duration. */
+.carousel-stage{position:relative;display:grid;min-width:0;overflow:hidden;transition:height .5s ease}
+.slide{grid-area:1/1;align-self:start;display:flex;flex-direction:column;margin:0;opacity:0;visibility:hidden;
+  transition:opacity .5s ease,visibility 0s linear .5s}
+.slide.is-active{opacity:1;visibility:visible;z-index:1;transition:opacity .5s ease}
+.slide .crt{border-width:7px;border-radius:10px;margin:var(--s4) var(--s4) 0;max-width:none;box-shadow:none}
+.slide .crt video{display:block;width:100%;height:100%;object-fit:fill;background:#000}
+/* The sound control sits on the picture, at the clip's top corner, where the eye already is:
+   one icon, always the active clip's, above the scan lines. Its shape is the deck's control and
+   the icon inside it is half that, so the picture keeps its room. */
+.carousel-stage .sound-btn{position:absolute;z-index:3;top:calc(var(--s4) + 9px);right:calc(var(--s4) + 9px);
+  appearance:none;display:inline-flex;align-items:center;justify-content:center;
+  width:44px;height:44px;padding:0;background:rgba(10,10,13,.86);color:var(--fg);
+  border:1px solid var(--edge);border-radius:4px;box-shadow:0 2px 10px rgba(0,0,0,.55),
+  inset 0 0 0 1px rgba(255,255,255,.06);backdrop-filter:blur(4px);cursor:pointer}
+.carousel-stage .sound-btn:hover{background:var(--btn);color:var(--onbtn);border-color:var(--btn)}
+.carousel-stage .sound-btn:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.carousel-stage .sound-btn:active{transform:translateY(1px)}
+.carousel-stage .sound-btn:disabled{cursor:default;color:var(--muted);background:rgba(10,10,13,.72);border-color:var(--line)}
+.carousel-stage .sound-btn:disabled:hover{background:rgba(10,10,13,.72);color:var(--muted);border-color:var(--line)}
+.carousel-stage .sound-btn .ico{display:block;width:22px;height:22px;flex:0 0 auto}
+.carousel-stage .sound-btn .off-slash{display:inline}
+.carousel-stage .sound-btn .on-waves{display:none}
+.carousel-stage .sound-btn[aria-pressed="true"] .off-slash{display:none}
+.carousel-stage .sound-btn[aria-pressed="true"] .on-waves{display:inline}
+.slide-copy{padding:var(--s3) var(--s4) var(--s4)}
+.slide-head{display:flex;align-items:center;flex-wrap:wrap;gap:var(--s2);margin:0 0 var(--s3);font-size:1.0625rem}
+.slide-head b{font-size:1.0625rem}
+.slide-exchange{margin:var(--s2) 0 0;background:var(--bg)}
+.slide-exchange li{grid-template-columns:8.5em minmax(0,1fr);padding:var(--s2) var(--s3);font-size:.9375rem}
+@media (max-width:639px){.slide-exchange li{grid-template-columns:7em minmax(0,1fr)}}
+/* The deck under the slide: the transport and its progress, then the demos to choose from. */
+.carousel-ctl{border-top:1px solid var(--edge);background:var(--surface2);
+  padding:var(--s5) var(--s4) var(--s4);display:grid;gap:var(--s5);min-width:0}
+.carousel-deck{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s4)}
+.carousel-buttons{display:flex;border:1px solid var(--edge)}
+.c-btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:.45em;
+  min-height:44px;min-width:44px;padding:0 14px;background:var(--bg);border:0;border-left:1px solid var(--edge);
+  color:var(--fg);font:600 .8125rem/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+.carousel-buttons .c-btn:first-child{border-left:0}
+.carousel-buttons [data-carousel-play]{min-width:96px}
+.c-btn:hover,.c-btn:focus-visible{background:var(--btn);color:var(--onbtn)}
+.c-btn:active{transform:translateY(1px)}
+.c-btn:disabled{cursor:default;color:var(--edge);background:var(--bg)}
+.c-btn:disabled:hover{background:var(--bg);color:var(--edge)}
+.c-btn[hidden],.carousel-progress[hidden],.carousel-time[hidden]{display:none}
+.carousel-meter{display:flex;align-items:center;gap:var(--s3);flex:1 1 260px;min-width:0}
+.carousel-count{font:400 1.125rem/1 var(--pixel);letter-spacing:.08em;color:var(--muted);white-space:nowrap}
+.carousel-count b{font-weight:400;color:var(--red)}
+.carousel-progress{flex:1;min-width:48px;height:8px;background:var(--bg);border:1px solid var(--line);
+  overflow:hidden;transition:opacity .25s ease}
+.carousel-progress span{display:block;height:100%;width:0;background:var(--red);box-shadow:0 0 8px rgba(var(--glow),.8)}
+/* What the bar measures, in a person's words, and the stop said out loud: a frozen bar is a pause. */
+.carousel-time{flex:0 0 auto;font:400 .8125rem/1.15 var(--sans);color:var(--muted);white-space:nowrap;
+  font-variant-numeric:tabular-nums}
+.carousel.is-paused .carousel-time{color:var(--fg)}
+.carousel.is-paused .carousel-progress{opacity:.3}
+.pick-head{margin:0 0 var(--s3);font:600 .8125rem/1 var(--mono);letter-spacing:.08em;
+  text-transform:uppercase;color:var(--muted)}
+.carousel-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s3);
+  margin:0;padding:0;list-style:none}
+@media (min-width:560px){.carousel-picker{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.carousel-picker li{display:flex}
+.carousel-picker button{flex:1;min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr);
+  grid-template-rows:auto auto;align-content:center;column-gap:var(--s2);row-gap:2px;
+  min-height:56px;padding:var(--s2) var(--s3);text-align:left;background:var(--bg);
+  border:1px solid var(--line);color:var(--muted);cursor:pointer}
+.carousel-picker .n{grid-row:1/3;align-self:center;font:400 1rem/1 var(--pixel);color:var(--edge)}
+.carousel-picker .name{font:600 .875rem/1.2 var(--sans);color:var(--fg);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.carousel-picker .tag{justify-self:start;font-size:.8125rem;padding:3px 5px 2px}
+.carousel-picker button:hover{border-color:var(--edge)}
+.carousel-picker button[aria-current="true"]{background:var(--btn);border-color:var(--btn);
+  box-shadow:0 0 14px rgba(var(--glow),.4)}
+.carousel-picker button[aria-current="true"] .name{color:var(--onbtn)}
+.carousel-picker button[aria-current="true"] .n{color:var(--onbtn);opacity:.75}
+.carousel-picker button[aria-current="true"] .tag{background:rgba(0,0,0,.28);color:var(--onbtn);box-shadow:none}
+
+/* The knowledge base: one server's entry at a time. */
+.kb-tabs{display:flex;flex-wrap:wrap;margin:0 0 var(--s5);border-bottom:1px solid var(--line)}
+.kb-tabs button{appearance:none;margin:0 0 -1px;padding:0 var(--s5);min-height:44px;cursor:pointer;
+  background:var(--bg);border:1px solid var(--line);border-bottom:0;color:var(--muted);
+  font:600 .8125rem/1 var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.kb-tabs button+button{border-left:0}
+.kb-tabs button:hover{color:var(--fg);border-color:var(--edge)}
+.kb-tabs button[aria-selected="true"]{background:var(--surface2);color:var(--fg);border-color:var(--edge);border-bottom:1px solid var(--surface2);box-shadow:inset 0 2px 0 var(--red)}
+.kb-panel .try{margin-top:0}
+.kb-list{display:grid;gap:var(--s3);margin:var(--s4) 0 0;padding:0}
+.kb-list div{display:grid;grid-template-columns:11em minmax(0,1fr);gap:var(--s3);padding:var(--s3) 0;border-top:1px solid var(--line)}
+.kb-list dt{font:600 .8125rem/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0}
+.kb-list dd{margin:0}
+.kb-list code{overflow-wrap:anywhere}
+@media (max-width:639px){.kb-list div{grid-template-columns:1fr;gap:var(--s1)}}
+@media (prefers-reduced-motion: reduce){
+  .carousel-stage,.slide{transition:none}
+}
+.caps li{display:flex;flex-direction:column}
+.caps h3{margin:0 0 var(--s2);font:700 1.125rem/1.35 var(--sans);color:var(--fg)}
+.caps p:not(.tools){margin-top:auto}
+.caps .tools{margin:var(--s3) 0 0;font:400 .875rem/1.5 var(--mono);color:var(--muted)}
+.kb-sell{margin:var(--s3) 0 0}
+.kb-sell+.kb-sell{margin-top:var(--s3)}
+.doors{display:grid;gap:var(--s5);margin-top:var(--s4)}
+@media (min-width:640px){.doors{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.doors .door{display:flex;flex-direction:column}
+.doors .door .menu{margin-top:auto}
+.doors .door .lede{font:400 1rem/1.6 var(--sans)}
+.door-plain{border:1px solid var(--edge);padding:var(--s5)}

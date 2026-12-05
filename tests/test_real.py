@@ -3,8 +3,10 @@ design rules' counts: contrast, the home's words, and widths measured in a headl
 
 from __future__ import annotations
 
+import contextlib
 import functools
 import http.server
+import json
 import re
 import threading
 from collections.abc import Iterator
@@ -14,7 +16,7 @@ from pathlib import Path
 import pytest
 from chrome import Chrome, binary
 from conftest import checkouts
-from look import Unreadable, contrast, home_limits, motion
+from look import Unreadable, contrast, home_limits, motion, paragraph_limits, words
 
 from scry_site import build
 
@@ -82,41 +84,59 @@ def test_the_home_holds_its_countable_limits(real_site: Path) -> None:
     assert home_limits((real_site / "index.html").read_text()) == []
 
 
-def test_the_home_limit_fails_twelve_more_words_above_the_install_block(real_site: Path) -> None:
+def test_a_section_lead_over_its_words_is_counted(real_site: Path) -> None:
     home = (real_site / "index.html").read_text()
-    more = home.replace('<p class="cta">', "<p>" + " word" * 12 + '</p><p class="cta">', 1)
+    more = re.sub(r'(<p class="lead">)(.*?)(</p>)',
+                  lambda m: m[1] + m[2] + " word" * 25 + m[3], home, count=1)
     assert more != home
     found = home_limits(more)
-    assert len(found) == 1 and found[0].endswith("words above the install block, over 80")
+    assert len(found) == 1 and found[0].startswith("a section's lead has")
+    assert "words, over 25:" in found[0]
 
 
-#: The profile: the home loads at most 600 KB of demo motion in all.
-HOME_MOTION_BUDGET = 614_400
+#: The carousel's ten clips, each named once with its slide; the owner authorised this epic's
+#: motion to exceed the page's old budget. Only the active and next clip load (phase 2b measures
+#: that), and this ceiling fails a clip that does not belong.
+HOME_MOTION_BUDGET = 10_000_000
 
 
-def test_the_home_loads_at_most_1_5_mb_of_demo_motion(real_site: Path) -> None:
+def test_the_home_names_one_clip_a_slide_inside_the_carousels_budget(real_site: Path) -> None:
     home = (real_site / "index.html").read_text()
-    loaded = motion(home, real_site)
-    cards = re.search(r'<ul class="shots">(.*?)</ul>', home, re.S)
-    assert cards, "the home shows no demo cards"
-    assert len(loaded) == 1 + cards[1].count("<li>"), (
-        "the home does not load one hero picture and one picture per demo card: "
-        + ", ".join(ref for ref, _ in loaded))
+    start = home.index('<section class="hero wrap"')
+    hero = home[start:home.index("</section>", start)]
+    loaded = motion(hero, real_site)
+    assert len(loaded) == 10, (
+        "the carousel names one motion file a slide: " + ", ".join(ref for ref, _ in loaded))
     total = sum(size for _, size in loaded)
     assert total <= HOME_MOTION_BUDGET, (
-        f"{total} bytes of demo motion, over the profile's {HOME_MOTION_BUDGET}: "
+        f"{total} bytes of demo motion, over the carousel's {HOME_MOTION_BUDGET}: "
         + ", ".join(f"{ref} {size}" for ref, size in loaded))
 
 
-def test_each_hero_limit_is_counted_and_a_part_missing_is_unreadable(real_site: Path) -> None:
+def test_the_home_mosaic_is_ten_cards_with_a_short_sentence_each(real_site: Path) -> None:
+    home = (real_site / "index.html").read_text()
+    below = home[home.index('<section id="demos">'):]
+    below = below[:below.index("</section>")]
+    assert below.count('<div class="demo-servers">') == 1
+    assert below.count('<ul class="shots">') == 2
+    assert below.count('<li><a href="') == 10
+    # every card carries its picture moving, over the still a reader under reduced motion gets
+    assert len(motion(below, real_site)) == 10
+    sentences = re.findall(r"<b>[^<]+</b><span>(.*?)</span>", below)
+    assert len(sentences) == 10
+    assert [s for s in sentences
+            if words(" ".join(re.sub(r"<[^>]+>", " ", s).split())) > 20] == []
+
+
+def test_each_home_limit_is_counted_and_a_part_missing_is_unreadable(real_site: Path) -> None:
     home = (real_site / "index.html").read_text()
     long = re.sub(r"<h1>(.*?)</h1>", r"<h1>\1 and far beyond</h1>", home, count=1)
     assert [f for f in home_limits(long) if f.startswith("the heading")] == [
         "the heading has 7 words, over 5: 'See inside the machine and far beyond'"]
     with pytest.raises(Unreadable, match="no a section's lead"):
         home_limits(home.replace('class="lead"', 'class="other"'))
-    with pytest.raises(Unreadable, match="no '<section id=\"install\">'"):
-        home_limits(home.replace('id="install"', 'id="other"'))
+    with pytest.raises(Unreadable, match="no the heading"):
+        home_limits(home.replace("<h1>", "<h2>").replace("</h1>", "</h2>"))
 
 
 @pytest.fixture(scope="module")
@@ -371,6 +391,25 @@ BANNER = """(() => {
 GOOGLE = ["*googletagmanager.com*", "*google-analytics.com*", "*analytics.google.com*"]
 
 
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, format: str, *args: object) -> None:
+        pass
+
+
+@contextlib.contextmanager
+def serving(directory: Path) -> Iterator[str]:
+    """`directory` served on 127.0.0.1 at a free port, and the address it answers at: a browser
+    records what a served page requests, and nothing of a `file://` one."""
+    server = http.server.ThreadingHTTPServer(
+        ("127.0.0.1", 0), functools.partial(Quiet, directory=str(directory)))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        yield f"127.0.0.1:{server.server_port}"
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
 @pytest.fixture(scope="module")
 def measured(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
     """The real site built with a property id and served on 127.0.0.1, which that copy names as
@@ -384,17 +423,8 @@ def measured(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
         text = f.read_text()
         assert 'data-host="scryai.net"' in text
         f.write_text(text.replace('data-host="scryai.net"', 'data-host="127.0.0.1"'))
-
-    class Quiet(http.server.SimpleHTTPRequestHandler):
-        def log_message(self, format: str, *args: object) -> None:
-            pass
-
-    server = http.server.ThreadingHTTPServer(
-        ("127.0.0.1", 0), functools.partial(Quiet, directory=str(out)))
-    threading.Thread(target=server.serve_forever, daemon=True).start()
-    yield f"127.0.0.1:{server.server_port}"
-    server.shutdown()
-    server.server_close()
+    with serving(out) as host:
+        yield host
 
 
 def fresh(chrome: Chrome, url: str, width: int = 1440) -> None:
@@ -599,3 +629,288 @@ def test_a_choice_changed_in_another_tab_reaches_a_tab_already_measuring(
     assert chrome.answer(OFF) is True
     assert chrome.answer(JAR) == ["keep"]
     assert chrome.answer("document.getElementById('consent').hidden") is True
+
+
+# ---- the gateway's carousel and the knowledge switch, in a real browser ----------------------
+
+def settle(chrome: Chrome, ms: int = 600) -> None:
+    """The page's scripts, a frame and the crossfade's duration, done."""
+    chrome.answer(f"new Promise(r => setTimeout(() => requestAnimationFrame("
+                  f"() => requestAnimationFrame(() => r(true))), {ms}))")
+
+
+def click_at(chrome: Chrome, selector: str) -> None:
+    """A real pointer click, so the browser grants the user activation a sound control needs."""
+    chrome.answer(f"document.querySelector({json.dumps(selector)}).scrollIntoView("
+                  "{block: 'center'})")
+    settle(chrome, 50)
+    x, y = chrome.answer(
+        "(sel => { const r = document.querySelector(sel).getBoundingClientRect();"
+        " return [r.x + r.width / 2, r.y + r.height / 2]; })"
+        f"({json.dumps(selector)})")
+    for kind in ("mousePressed", "mouseReleased"):
+        chrome.ws.call("Input.dispatchMouseEvent", type=kind, x=x, y=y, button="left",
+                       clickCount=1)
+
+
+SONG = """(() => {
+  const b = document.querySelector("[data-carousel-sound]");
+  const s = document.querySelector(".slide.is-active");
+  const v = s.querySelector(".crt video");
+  return [s.getAttribute("aria-label"), b.getAttribute("aria-pressed"),
+          b.getAttribute("aria-label"), b.disabled, v ? v.muted : null,
+          v ? !v.paused : null, Math.round(b.getBoundingClientRect().width)];
+})()"""
+
+
+def test_the_carousels_sound_icon_opens_the_active_clip_and_keeps_the_choice(
+        real_site: Path, chrome: Chrome) -> None:
+    chrome.load((real_site / "index.html").as_uri(), 1440, 900)
+    settle(chrome)
+    assert chrome.answer(SONG) == ["1 of 10: Minesweeper, DOSBox-X", "false",
+                                   "Turn the sound on", False, True, True, 44]
+    click_at(chrome, "[data-carousel-sound]")
+    settle(chrome, 100)
+    assert chrome.answer(SONG) == ["1 of 10: Minesweeper, DOSBox-X", "true",
+                                   "Turn the sound off", False, False, True, 44]
+    # the reader's choice follows to the next clip, which starts unmuted while it is on
+    click_at(chrome, "[data-carousel-next]")
+    settle(chrome, 900)
+    assert chrome.answer(SONG) == ["2 of 10: LineUp, MAME", "true", "Turn the sound off", False,
+                                   False, True, 44]
+    assert chrome.answer("(() => { const v = [...document.querySelectorAll('[data-slide]')][0]"
+                         ".querySelector('video'); return [v.muted, v.hasAttribute('src')]; })()"
+                         ) == [True, False]
+    # a slide with no clip has nothing to open: the control says so and is disabled
+    click_at(chrome, '[data-pick="4"]')
+    settle(chrome, 900)
+    assert chrome.answer(SONG) == ["5 of 10: Deluxe Paint, DOSBox-X", "false",
+                                   "This clip has no sound", True, None, None, 44]
+
+
+def away(chrome: Chrome) -> None:
+    """The pointer off the carousel, where a hover would hold its clock."""
+    chrome.ws.call("Input.dispatchMouseEvent", type="mouseMoved", x=1, y=1)
+
+
+#: How long until the active slide is the one named: `[elapsed ms, its aria-label]`, and a
+#: negative elapsed when the limit passes first.
+UNTIL = """(name => limit => new Promise(resolve => {
+  const start = performance.now();
+  const label = () => document.querySelector('.slide.is-active').getAttribute('aria-label');
+  const step = () => {
+    if (label().startsWith(name)) resolve([performance.now() - start, label()]);
+    else if (performance.now() - start > limit) resolve([-1, label()]);
+    else requestAnimationFrame(step);
+  };
+  step();
+}))"""
+
+
+def within(chrome: Chrome, name: str, limit: int) -> tuple[float, str]:
+    """The milliseconds the page took to reach slide `name`, read from the page's own clock."""
+    got = chrome.answer(f"{UNTIL}({json.dumps(name)})({limit})")
+    return float(got[0]), str(got[1])
+
+
+def test_a_slide_stays_its_clips_own_length_and_the_last_returns_to_the_first(
+        real_site: Path, chrome: Chrome) -> None:
+    """With motion on, a slide lasts exactly the clip's own milliseconds and then advances, and
+    the last goes back to the first. The clock is read from the page while the pointer is off
+    the carousel, so no hover holds it."""
+    chrome.load((real_site / "index.html").as_uri(), 1200, 900)
+    settle(chrome)
+    # the deck's buttons step it and come back to where they were
+    click_at(chrome, "[data-carousel-next]")
+    away(chrome)
+    settle(chrome, 100)
+    assert chrome.answer("document.querySelector('.slide.is-active')"
+                         ".getAttribute('aria-label')").startswith("2 of 10")
+    click_at(chrome, "[data-carousel-prev]")
+    away(chrome)
+    settle(chrome, 100)
+    assert chrome.answer("document.querySelector('.slide.is-active')"
+                         ".getAttribute('aria-label')").startswith("1 of 10")
+    # a pause holds the slide still past its clip's end, and the bar says so
+    click_at(chrome, '[data-pick="4"]')
+    away(chrome)
+    settle(chrome, 100)
+    clip = chrome.answer("Number(document.querySelector('.slide.is-active').dataset.clipms)")
+    assert chrome.answer("document.querySelector('[data-carousel-time]').textContent") == \
+        f"Next demo in {(clip + 999) // 1000} s", clip
+    click_at(chrome, "[data-carousel-play]")
+    away(chrome)
+    settle(chrome, 100)
+    said = chrome.answer("document.querySelector('[data-carousel-time]').textContent")
+    assert said.startswith("Paused, "), said
+    settle(chrome, 2000)
+    assert chrome.answer("document.querySelector('[data-carousel-time]').textContent") == said, (
+        "a paused carousel's clock moved")
+    assert chrome.answer("document.querySelector('.slide.is-active')"
+                         ".getAttribute('aria-label')").startswith("5 of 10"), "a pause advanced"
+    # resumed, the slide ends at its clip's own time, not at a rest added after it
+    click_at(chrome, "[data-carousel-play]")
+    away(chrome)
+    taken, label = within(chrome, "6 of 10", 9000)
+    assert label.startswith("6 of 10"), f"the slide never advanced: {label}"
+    assert abs(taken - clip) <= 900, (
+        f"the slide advanced {taken:.0f} ms after the clock resumed and its clip lasts {clip} ms")
+    # from the last slide the carousel goes to the first, at that clip's end too
+    click_at(chrome, '[data-pick="9"]')
+    away(chrome)
+    settle(chrome, 100)
+    last = chrome.answer("Number(document.querySelector('.slide.is-active').dataset.clipms)")
+    taken, label = within(chrome, "1 of 10", 14000)
+    assert label.startswith("1 of 10"), f"the last slide never returned to the first: {label}"
+    assert abs(taken - last) <= 1000, (
+        f"the last slide advanced after {taken:.0f} ms and its clip lasts {last} ms")
+
+
+def test_reduced_motion_keeps_the_stills_and_hides_the_clock(real_site: Path,
+                                                             chrome: Chrome) -> None:
+    chrome.ws.call("Emulation.setEmulatedMedia",
+                   features=[{"name": "prefers-reduced-motion", "value": "reduce"}])
+    try:
+        chrome.load((real_site / "index.html").as_uri(), 1200, 900)
+        settle(chrome)
+        assert chrome.answer(
+            "(() => { const v = document.querySelector('.slide.is-active video');"
+            " return [v.hasAttribute('src'), v.paused,"
+            " document.querySelector('[data-carousel-progress]').hidden,"
+            " document.querySelector('[data-carousel-sound]').disabled]; })()") \
+            == [False, True, True, True]
+    finally:
+        chrome.ws.call("Emulation.setEmulatedMedia", features=[])
+
+
+#: The files the page fetched, as its own resource timing saw them.
+FETCHED = "[...new Set(performance.getEntriesByType('resource')" \
+          ".map(e => new URL(e.name).pathname))]"
+
+
+def test_a_webp_slide_arriving_fetches_its_clip_unless_motion_is_reduced(
+        real_site: Path, chrome: Chrome) -> None:
+    """A slide change takes the still under reduced motion and nothing else: the animated WebP is
+    never fetched, while the same change with motion allowed does fetch it. The page is served,
+    because a browser records no resource timing for a `file://` page."""
+    with serving(real_site) as host:
+        url = f"http://{host}/index.html"
+        chrome.load(url, 1200, 900)
+        settle(chrome)
+        click_at(chrome, '[data-pick="4"]')
+        settle(chrome, 900)
+        assert "/dosbox-x/demos/dpaint/loop.webp" in [
+            f for f in chrome.answer(FETCHED) if f.endswith(".webp")]
+        chrome.ws.call("Emulation.setEmulatedMedia",
+                       features=[{"name": "prefers-reduced-motion", "value": "reduce"}])
+        try:
+            # The reload must find the setting already in force, not applied behind its back
+            # once the new document has chosen its sources, and the cache empty: a clip served
+            # from the first visit's cache is no request, and would read as one here.
+            assert chrome.answer("matchMedia('(prefers-reduced-motion: reduce)').matches")
+            chrome.ws.call("Network.enable")
+            chrome.ws.call("Network.clearBrowserCache")
+            chrome.load(url, 1200, 900)
+            settle(chrome)
+            click_at(chrome, '[data-pick="4"]')
+            settle(chrome, 900)
+            assert [f for f in chrome.answer(FETCHED) if f.endswith(".webp")] == [], (
+                "reduced motion fetched a clip: "
+                f"{[f for f in chrome.answer(FETCHED) if f.endswith('.webp')]}")
+            assert chrome.answer(
+                "(() => { const img = document.querySelector('.slide.is-active .crt img');"
+                " return [img.getAttribute('src'), new URL(img.currentSrc).pathname]; })()") \
+                == ["dosbox-x/demos/dpaint/screen.png", "/dosbox-x/demos/dpaint/screen.png"]
+        finally:
+            chrome.ws.call("Emulation.setEmulatedMedia", features=[])
+
+
+def test_save_data_keeps_the_stills_and_fetches_no_clip(real_site: Path,
+                                                        chrome: Chrome) -> None:
+    ident = chrome.ws.call(
+        "Page.addScriptToEvaluateOnNewDocument",
+        source="Object.defineProperty(navigator, 'connection', "
+               "{value: {saveData: true}, configurable: true});")["identifier"]
+    try:
+        chrome.load((real_site / "index.html").as_uri(), 1200, 900)
+        settle(chrome)
+        assert chrome.answer(
+            "(() => { const v = document.querySelector('.slide.is-active video');"
+            " return [v.hasAttribute('src'), v.paused,"
+            " document.querySelector('[data-carousel-sound]').disabled]; })()") \
+            == [False, True, True]
+    finally:
+        chrome.ws.call("Page.removeScriptToEvaluateOnNewDocument", identifier=ident)
+
+
+def test_the_knowledge_switch_shows_one_servers_entry_at_a_time(real_site: Path,
+                                                                chrome: Chrome) -> None:
+    chrome.load((real_site / "index.html").as_uri(), 1440, 1200)
+    panels = ("[document.querySelector('#kb-panel-mame').hidden,"
+              " document.querySelector('#kb-panel-dos').hidden,"
+              " document.querySelector('#kb-tab-mame').getAttribute('aria-selected'),"
+              " document.querySelector('#kb-tab-dos').getAttribute('aria-selected')]")
+    assert chrome.answer(panels) == [False, True, "true", "false"]
+    click_at(chrome, "#kb-tab-dos")
+    settle(chrome, 100)
+    assert chrome.answer(panels) == [True, False, "false", "true"]
+    assert chrome.answer("document.querySelector('#kb-panel-dos').textContent"
+                         ".includes('What DOSBox-X does')")
+
+
+def test_the_knowledge_sections_sell_paragraphs_hold_the_profiles_limits(
+        real_site: Path) -> None:
+    """Each paragraph the section sells the base with is at most three sentences and 60 words,
+    and each of its sentences at most 30, as every page of the site is."""
+    home = (real_site / "index.html").read_text()
+    section = home[home.index('<section id="knowledge">'):home.index('<section id="servers">')]
+    sell = re.findall(r'<p class="kb-sell">(.*?)</p>', section, re.S)
+    assert sell, "the knowledge section carries no paragraph to measure"
+    assert paragraph_limits("".join(f"<p>{text}</p>" for text in sell)) == []
+
+
+def test_the_paragraph_measure_counts_a_long_paragraph_a_long_sentence_and_nothing_at_all() -> \
+        None:
+    assert paragraph_limits("<p>" + "word " * 70 + "</p>")[0].startswith(
+        "a paragraph has 1 sentences and 70 words")
+    assert paragraph_limits("<p>One. " + "word " * 31 + ".</p>")[0].startswith(
+        "a sentence has 31 words")
+    assert paragraph_limits("<p>Two sentences. Seventy words.</p>") == []
+    with pytest.raises(Unreadable, match="no paragraph to measure"):
+        paragraph_limits("<pre>no paragraph here</pre>")
+
+
+def test_the_bar_shows_every_link_at_a_phone_a_tablet_and_a_desktop(real_site: Path,
+                                                                   chrome: Chrome) -> None:
+    """At 390 and 760 px the bar is two rows, the logo with the home's two server doors and then
+    the links in one row; at 1200 px it is one. Every link is whole and at least 44 px high,
+    and no width scrolls sideways."""
+    expected = {
+        "index.html": ["Demos", "Reference", "Knowledge base", "Install", "GitHub"],
+        "mame/demos/gridlee/index.html": ["Install", "Demos", "Reference", "GitHub"],
+    }
+    for width in (390, 760, 1200):
+        for page, links in expected.items():
+            chrome.load((real_site / page).as_uri(), width, 844)
+            found = chrome.answer(
+                "[...document.querySelectorAll('.menubar nav a')].map(a => {"
+                " const r = a.getBoundingClientRect(); return [a.textContent.trim(),"
+                " Math.round(r.width), Math.round(r.height), Math.round(r.top),"
+                " Math.round(r.left), Math.round(r.right), a.scrollWidth <= a.clientWidth]; })")
+            assert [f[0] for f in found] == links, (page, width)
+            assert all(w > 0 and h >= 44 for _, w, h, *_ in found), (page, width, found)
+            assert all(whole for *_, whole in found), ("a label is cut by its cell", page, width)
+            assert len({f[3] for f in found}) == 1, ("the links share a row", page, width, found)
+            assert all(left >= 0 and right <= width for *_, left, right in found), (page, width)
+            assert chrome.answer("document.documentElement.scrollWidth") == width, (page, width)
+            if page == "index.html":
+                doors = chrome.answer(
+                    "[...document.querySelectorAll('.bar-doors a')].map(a => {"
+                    " const r = a.getBoundingClientRect(); return [a.textContent.trim(),"
+                    " Math.round(r.width), Math.round(r.height), Math.round(r.top)]; })")
+                assert [d[0] for d in doors] == ["MAME", "DOSBox-X"], (width, doors)
+                assert all(w > 0 and h >= 44 for _, w, h, _ in doors), (width, doors)
+                brand = chrome.answer("Math.round(document.querySelector('.menubar .brand')"
+                                      ".getBoundingClientRect().bottom)")
+                assert brand <= found[0][3] if width < 960 else brand > found[0][3], (
+                    "the logo and the links share a row from 960 px only", width, brand, found)

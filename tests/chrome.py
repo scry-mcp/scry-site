@@ -159,9 +159,16 @@ class Chrome:
     def load(self, url: str, width: int, height: int) -> None:
         self.ws.call("Emulation.setDeviceMetricsOverride", width=width, height=height,
                      deviceScaleFactor=1, mobile=False)
-        self.ws.call("Page.navigate", url=url)
+        # A reload of the page already open, because a navigation to the URL it is on is not a
+        # new document in headless Chrome. The mark tells the old document from the new one: the
+        # old one answers at once, and reading it would measure the page before the change.
+        self.answer("window.__scryLoaded = 1")
+        if self.answer(f"location.href === {json.dumps(url)}"):
+            self.ws.call("Page.reload")
+        else:
+            self.ws.call("Page.navigate", url=url)
         for _ in range(400):
-            if self.answer("document.readyState==='complete' && "
+            if self.answer("window.__scryLoaded !== 1 && document.readyState==='complete' && "
                            "document.fonts.status==='loaded'"):
                 return
             time.sleep(0.025)

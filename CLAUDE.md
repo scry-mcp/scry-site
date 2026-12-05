@@ -50,6 +50,32 @@ which calls "Publish site" for every step and every AWS variable (`README.md`, *
 - Conventional Commits; the body says why.
 - A new test is seen failing first, by breaking the line it covers.
 - No new check, hook or CI step is added without the maintainers asking for it.
+- A design is prototyped and validated before the transformation.
+
+### Prototype first, then transform
+
+The owner validates each design before its content transformation.
+
+- **A prototype is a static page the owner opens on this machine.** It lives in a run directory
+  outside the repository and is served at a free local port:
+  `python3 -m http.server --directory <run>/prototype --bind 127.0.0.1 <port>`. The URL goes in
+  the reply and is opened with `open -g` so it takes no focus.
+- **Playwright is the objective channel.** A `claude-deepseek` session has the `playwright`
+  server by default; anywhere else, a disposable script in the run directory resolves
+  Playwright through `NODE_PATH` pointing at a sibling project's `node_modules` and drives
+  system Chrome (`channel: 'chrome'`). It works at 390x844 and 1200x900: a screenshot of each
+  page whole, a click on every door and the install selector, a closed `<details>` opened, the
+  logo back, and the console read. A screenshot asked for with a relative filename lands in the
+  session's working directory; pass none, or move it, so nothing lands in the repository. The
+  script is evidence, never a gate: the pytest battery and CI stay untouched.
+- **The prototype uses the site's own CSS and content copied from the current build or the
+  checkouts.** Nothing shipped is typed into it: the final pages are generated from the sources.
+- **The run directory is the session's scratchpad or `mktemp -d`**, never the repository; the
+  prototype in `<run>/prototype` and the walk script in `<run>/walk.mjs`. A green run removes it,
+  a failed one keeps its path in the reply.
+- **No transformation starts before the owner's verdict on the prototype.** A change asked for
+  iterates on the prototype only.
+- **The built site is the second look**, served the same way, at the close of the card.
 
 ## Rules
 

@@ -77,20 +77,21 @@ def tracked(repo: Repo) -> list[str]:
     return [path for stage, path in rows if not stage.startswith("120000 ")]
 
 
-_CREDITS = "Developed by Optimiza ([Marcos Hernández]({}))"
-CREDITS_LINKEDIN = _CREDITS.format("https://www.linkedin.com/in/optimiza/")
-CREDITS_GITHUB = _CREDITS.format("https://github.com/Optimiza")
+#: The credits line in a server's README names its author; the site's footer carries the
+#: organisation alone, linked to its GitHub, and drops the name.
+_CREDITS = re.compile(r"Developed by Optimiza \(\[([^\]]+)\]\(([^)]+)\)\)")
+CREDITS_SITE = "Developed by [Optimiza](https://github.com/Optimiza)"
 
 
 def read(repo: Repo, src: str) -> str:
     """A source's text, as every page, twin and `llms.txt` line of the site is made from it.
-    The credits line's link to the author is read as their GitHub; the build refuses any other
-    mention of LinkedIn in what it writes."""
+    The credits line loses the author's name and links Optimiza to its GitHub; the build refuses
+    any other mention of LinkedIn in what it writes."""
     try:
         text = (repo.root / src).read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError) as e:
         raise Invalid(f"cannot read {repo.name}/{src}: {e}") from e
-    return text.replace(CREDITS_LINKEDIN, CREDITS_GITHUB)
+    return _CREDITS.sub(CREDITS_SITE, text)
 
 
 _BLOCKS = MarkdownIt("commonmark")
@@ -249,26 +250,6 @@ def first_question(md: str, where: str) -> Question:
     return Question("\n\n".join(blocks[:i]), ask, "\n\n".join(blocks[i + 1:]))
 
 
-@dataclass(frozen=True)
-class Ask:
-    question: str
-    tools: tuple[str, ...]
-    says: str
-
-
-def asks(md: str, where: str) -> list[Ask]:
-    """The questions of `## What you can ask`, each with its tools and its sentence."""
-    items = re.split(r"^- ", section(md, "What you can ask", where).strip(), flags=re.M)[1:]
-    # an item is one paragraph: words after the list would join its last sentence
-    found = [None if "\n\n" in i.strip() else
-             re.fullmatch(r'\*\*"(.+?)"\*\* ((?:`\w+`, )*`\w+`)\. (.+)', " ".join(i.split()))
-             for i in items]
-    if not found or not all(found):
-        raise Invalid(f"{where}: 'What you can ask' is not a list of '**\"question\"** `tool`. "
-                      "sentence' items")
-    return [Ask(m[1], tuple(re.findall(r"`(\w+)`", m[2])), m[3]) for m in found if m]
-
-
 def demo_sentences(md: str, where: str) -> dict[str, str]:
     """The sentence `## See it run` gives each demo it lists."""
     body = section(md, "See it run", where)
@@ -280,28 +261,58 @@ def demo_sentences(md: str, where: str) -> dict[str, str]:
 
 
 @dataclass(frozen=True)
-class Lead:
-    """A front door's lead: its demo's picture and the exchange under it."""
+class DemoLead:
+    """A demo's own lead: the two rows the carousel shows and its picture's alt. The alt is empty
+    when the block carries no picture, and the moving picture's own alt stands in for it."""
 
-    demo: str
-    alt: str
     rows: tuple[tuple[str, str], ...]
+    alt: str
 
 
-LEAD_ROWS = ("You ask", "Your client calls", "SCRY answers")
+LEAD_ROWS = ("You ask", "SCRY")
+#: A demo's lead block, which its README carries for the gateway's carousel and the front door.
+_LEAD_BLOCK = re.compile(r"<!-- demo-lead:begin ([\w-]+) -->\n(.*?)<!-- demo-lead:end \1 -->\n?",
+                         re.S)
 
 
-def lead(md: str, where: str) -> Lead:
-    m = re.search(rf"<!-- demo-lead:begin ({NAME}) -->\n(.*?)<!-- demo-lead:end \1 -->", md, re.S)
+def demo_lead(md: str, demo: str, where: str) -> DemoLead:
+    """The demo's own `<!-- demo-lead:begin <demo> -->` block: its two rows in order, and its
+    picture's alt where it has one. Every other row is ignored: the block may say the call and
+    what the client learns as well."""
+    m = re.search(rf"<!-- demo-lead:begin {re.escape(demo)} -->\n(.*?)"
+                  rf"<!-- demo-lead:end {re.escape(demo)} -->", md, re.S)
     if not m:
-        raise Invalid(f"{where}: no '<!-- demo-lead:begin <demo> -->' ... 'end' block")
-    demo, body = m[1], m[2]
-    alt = re.search(rf'<img src="demos/{demo}/loop\.webp" alt="([^"]*)"', body)
-    rows = tuple(re.findall(r'<tr><th align="left">([^<]+)</th><td>(.*?)</td></tr>', body))
-    if not alt or tuple(r[0] for r in rows[:3]) != LEAD_ROWS:
-        raise Invalid(f"{where}: the lead of {demo} does not show its loop.webp and the rows "
-                      f"{', '.join(LEAD_ROWS)}")
-    return Lead(demo, html.unescape(alt[1]), rows[:3])
+        raise Invalid(f"{where}: no '<!-- demo-lead:begin {demo} -->' ... 'end' block")
+    body = m[1]
+    rows = tuple((html.unescape(label).strip(), cell.strip()) for label, cell in
+                 re.findall(r'<tr><th align="left">([^<]+)</th><td>(.*?)</td></tr>', body, re.S)
+                 if html.unescape(label).strip() in LEAD_ROWS)
+    if tuple(r[0] for r in rows) != LEAD_ROWS:
+        raise Invalid(f"{where}: the lead of {demo} does not carry the rows "
+                      f"{', '.join(LEAD_ROWS)} in that order, once each")
+    picture = re.search(r"<img\b[^>]*>", body)
+    alt = ""
+    if picture:
+        found = re.search(r'\balt="([^"]*)"', picture.group(0))
+        if not found:
+            raise Invalid(f"{where}: the lead of {demo} shows a picture with no alt")
+        alt = html.unescape(found[1])
+    return DemoLead(rows, alt)
+
+
+#: The picture and the exchange of a lead block. A demo's page shows its picture from the motion
+#: block, and the exchange is the carousel's, so neither belongs in the page's own text.
+_LEAD_PICTURE = re.compile(r'^<p align="center"><a\b.*?</a></p>\n?', re.M | re.S)
+_LEAD_TABLE = re.compile(r'^<table align="center">.*?</table>\n?', re.M | re.S)
+
+
+def without_lead(md: str) -> str:
+    """`md` without its demo-lead block's picture and exchange, the caption kept: the carousel
+    takes both, and the caption is the README's own sentence about the demo."""
+    def kept(m: re.Match[str]) -> str:
+        return _LEAD_TABLE.sub("", _LEAD_PICTURE.sub("", m[0]))
+
+    return _LEAD_BLOCK.sub(kept, md)
 
 
 @dataclass(frozen=True)
@@ -397,8 +408,8 @@ def collect(rs: list[Repo]) -> tuple[list[Page], list[Family], dict[str, set[str
             raise Invalid(f"{r.name}: demo directories named outside [a-z0-9_-]: {odd}")
         for i, d in enumerate(demo_order(readme, demos)):
             src = f"demos/{d}/README.md"
-            pages.append(Page(r, src, f"{r.key}/demos/{d}/index.html", "demos", read(r, src),
-                              order=i))
+            pages.append(Page(r, src, f"{r.key}/demos/{d}/index.html", "demos",
+                              without_lead(read(r, src)), order=i))
         if "CONTRIBUTING.md" in own:
             pages.append(Page(r, "CONTRIBUTING.md", f"{r.key}/contributing.html", "contributing",
                               read(r, "CONTRIBUTING.md"), label="Contributing"))

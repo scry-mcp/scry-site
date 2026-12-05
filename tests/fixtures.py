@@ -3,11 +3,18 @@
 from __future__ import annotations
 
 import json
+import sqlite3
 import struct
 import subprocess
+from contextlib import closing
 from pathlib import Path
 
-CREDITS = "Developed by Optimiza ([the author](https://example.org/a)), with [friends](https://example.org/b)."
+CREDITS = ("Developed by Optimiza ([the author](https://www.linkedin.com/in/the-author/)), with "
+           "[friends](https://example.org/b).")
+#: The demos each server's carousel adds beside its front-door one, in the order the carousel
+#: shows them. The gateway's own order names the same slugs across both servers.
+CAROUSEL_DEMOS = {"mame": ("lineup", "speedf", "starfire", "gridlee", "tekken"),
+                  "dosbox-x": ("mines", "dpaint", "bricks", "rechip")}
 CLIENTS = (("Claude Code", "sh", "claude mcp add --scope user {key} -- uv run --directory \"$PWD\" "
             "scry-{key}"),
            ("Cursor", "json", '{{\n  "mcpServers": {{\n    "{key}": {{"command": "uv"}}\n  }}\n}}'))
@@ -33,6 +40,9 @@ def install_block(key: str) -> str:
 
 
 def server_readme(key: str, label: str, demo: str) -> str:
+    listed = list(dict.fromkeys([demo, *CAROUSEL_DEMOS[key]]))
+    runs = "\n".join(f"- [`demos/{d}/`](demos/{d}/): the {d} demo, run\n  by its own script."
+                     for d in listed)
     return f"""<h1 align="center">
   <img src="docs/logo.png" alt="SCRY" width="240"><br>
   scry-{key}
@@ -83,8 +93,7 @@ Your client calls `start`.
 
 ## See it run
 
-- [`demos/{demo}/`](demos/{demo}/): the {demo} demo, run
-  by its own script.
+{runs}
 
 ## Platforms
 
@@ -102,8 +111,9 @@ REFERENCE = """# scry-{key}: reference
 
 <!-- scry-reference:begin index -->
 - [Session](docs/reference/session.md): Starting and ending a session. [`start`](docs/reference/session.md#start)
-- [Breakpoints](docs/reference/breakpoints.md): Breakpoints and watches. [`watch_add`](docs/reference/breakpoints.md#watch_add), [`scan`](docs/reference/breakpoints.md#scan)
-- [Names](docs/reference/names.md): Names and what they mean. [`disassemble`](docs/reference/names.md#disassemble), [`knowledge_find`](docs/reference/names.md#knowledge_find)
+- [Breakpoints](docs/reference/breakpoints.md): Breakpoints and watches. [`breakpoint_at`](docs/reference/breakpoints.md#breakpoint_at), [`watch_add`](docs/reference/breakpoints.md#watch_add), [`scan`](docs/reference/breakpoints.md#scan)
+- [Names](docs/reference/names.md): Names and what they mean. [`disassemble`](docs/reference/names.md#disassemble), [`knowledge_find`](docs/reference/names.md#knowledge_find), [`symbols_find`](docs/reference/names.md#symbols_find), [`read_memory`](docs/reference/names.md#read_memory)
+- [Machine](docs/reference/machine.md): The machine's screen and state. [`screen_view`](docs/reference/machine.md#screen_view), [`record`](docs/reference/machine.md#record), [`state_write`](docs/reference/machine.md#state_write), [`state_list`](docs/reference/machine.md#state_list), [`perform`](docs/reference/machine.md#perform), [`promote`](docs/reference/machine.md#promote)
 <!-- scry-reference:end index -->
 
 ## The session
@@ -123,9 +133,27 @@ BEHAVIOUR = ("The emulator ends the current program with the return code and han
 FOUND = ('{\n  "summary": "kind call key 0x21/0x4C: exit",\n  "status": "ok",\n'
          '  "entries_total": 1,\n'
          '  "entries": [{"id": "a:call:1", "kind": "call", "key": "0x21/0x4C", "name": "exit",\n'
-         '               "rows": [{"n": "1", "on": "is", "of": "doc",\n'
-         '                         "text": "Ends the program with return code AL."},\n'
-         f'                        {{"n": "2", "on": "is", "of": "doc", "text": "{BEHAVIOUR}"}}]}}],\n'
+         '               "rows": [\n'
+         '                 {"n": "1", "on": "is", "of": "doc",\n'
+         '                  "text": "Ends the program with return code AL.",\n'
+         '                  "cites": [{"document": "the manual", "lines": "1"}]},\n'
+         '                 {"n": "2", "on": "is", "of": "doc",\n'
+         f'                  "text": "{BEHAVIOUR}",\n'
+         '                  "cites": [{"document": "the manual", "lines": "2-3"}],\n'
+         '                  "verdicts": {"mame": "differs", "dosbox-x": "differs"}},\n'
+         '                 {"n": "3", "on": "does", "of": "mame", "vs": "differs", "row": "2",\n'
+         '                  "text": "MAME clears the flag and leaves the buffer.",\n'
+         '                  "cites": [{"file": "src/z80.cpp", "lines": "4-5"}]},\n'
+         '                 {"n": "4", "on": "does", "of": "dosbox-x", "vs": "differs",\n'
+         '                  "row": "2",\n'
+         '                  "text": "DOSBox-X returns to the parent before it closes anything.",\n'
+         '                  "cites": [{"file": "src/dos.cpp", "lines": "6-7"}]}\n'
+         '               ],\n'
+         '               "sources": [\n'
+         '                 {"where": "the manual", "url": "https://example.org/manual"},\n'
+         '                 {"where": "src/z80.cpp", "url": "https://example.org/z80"},\n'
+         '                 {"where": "src/dos.cpp", "url": "https://example.org/dos"}\n'
+         '               ]}],\n'
          '  "served": 3,\n  "held_back": 2\n}')
 
 
@@ -220,20 +248,37 @@ def family(title: str, *names: str) -> str:
               modes=n == "watch_add", second=n == "watch_add") for n in names)
 
 
-def demo_readme(demo: str) -> str:
+def demo_readme(demo: str, *, picture: bool = True) -> str:
+    """A demo's README: its motion block, its prose and the lead the carousel reads. A demo
+    whose lead carries no picture leaves the motion block's alt in its place."""
+    lead_picture = ""
+    if picture:
+        lead_picture = (
+            '<p align="center"><a href="./"><picture><source media="(prefers-reduced-motion: '
+            f'reduce)" srcset="screen.png"><img src="loop.webp" alt="The run of {demo}">'
+            f'</picture></a></p>\n<p align="center"><em>On {demo}: the run its own script '
+            'makes.</em></p>\n')
     return f"""# {demo.title()}: a demo of the game
 
 <!-- demo-motion:begin -->
 <p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="screen.png"><img src="loop.webp" alt="{demo} in play"></picture></p>
 
-1. `input` drops a coin.
-2. `state_write` loads the
-   saved state.
+1. The input drops a coin.
+2. The state is loaded
+   back.
 
 <!-- moments-ms: 1000,3000 -->
 <!-- demo-motion:end -->
 
 The {demo} demo drops a coin and reads it back.
+
+<!-- demo-lead:begin {demo} -->
+{lead_picture}
+<table align="center">
+<tr><th align="left">You ask</th><td>What is the {demo} score?</td></tr>
+<tr><th align="left">SCRY</th><td>It scans the game's score and reads it back.</td></tr>
+</table>
+<!-- demo-lead:end {demo} -->
 
 ## Run it
 
@@ -284,7 +329,7 @@ The scan holds every byte.
 
 
 def names_family() -> str:
-    return (family("Names", "disassemble", "knowledge_find")
+    return (family("Names", "disassemble", "knowledge_find", "symbols_find", "read_memory")
             .replace(entry("knowledge_find"),
                      entry("knowledge_find", whole=FOUND,
                            reads="One entry matches, so `entries` answers it whole. "
@@ -326,36 +371,52 @@ def core_files() -> dict[str, str | bytes]:
 #: standing in for the published `.db`, which the suite never builds. Like the real one, it
 #: refuses a package the file does not hold and serves every package when none is named.
 BASE_SOURCE = '''import json
-from dataclasses import dataclass
+import sqlite3
 
 from scry_core.knowledge.shared import PINS
 from scry_core.knowledge.sources import SCHEMES
 
 
-@dataclass(frozen=True)
 class Entry:
-    kind: str
-    ref: str
+    def __init__(self, entry_id, scope, key, kind, name, ref, payload):
+        self.id, self.scope, self.key, self.kind = entry_id, scope, key, kind
+        self.name, self.ref, self.payload = name, ref, payload
+
+
+class Found:
+    def __init__(self, entries, total, examined):
+        self.entries, self.total, self.examined = entries, total, examined
+        self.nearest = []
 
 
 class Base:
     def __init__(self, path, sources=()):
-        with open(path, encoding="utf-8") as f:
-            held = json.load(f)
+        self.db = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+        held = [name for name, in self.db.execute("select name from package")]
         missing = [p for p in sources if p not in held]
         if missing:
             raise ValueError(f"{path} holds no dictionary of {', '.join(missing)}")
-        self.kinds = [entry for package in sources or held
-                      for entry in held[package]["kinds"]]
+        self.packages = tuple(sources) or tuple(held)
 
     @classmethod
     def open(cls, path, sources=()):
         return cls(path, sources)
 
     def entries(self):
-        return [Entry(k, s + ":x") for k, s in self.kinds]
+        marks = ",".join("?" * len(self.packages))
+        return [Entry(*row) for row in self.db.execute(
+            "select entry_id, scope, key_ref, kind, name, ref, payload from entry "
+            f"where package in ({marks}) order by id", self.packages)]
+
+    def search(self, kind="", key="", words="", device="", scopes=(), limit=10):
+        pool = [e for e in self.entries() if (not kind or e.kind == kind)
+                and (not scopes or e.scope in scopes)]
+        found = [e for e in pool if not key or e.key == key]
+        return Found(found[:limit], len(found), len(pool))
 
     def whole(self, e):
+        if e.payload:
+            return json.loads(e.payload)
         scheme, locator = e.ref.split(":", 1)
         opens = SCHEMES[scheme].opens_at
         url = (opens.format(pin=PINS[scheme], path=locator)
@@ -366,7 +427,7 @@ class Base:
         return {"sources": [place]}
 
     def __len__(self):
-        return len(self.kinds)
+        return len(self.entries())
 '''
 
 #: The package each server's half of the base holds; both halves also read `scry_core`'s.
@@ -378,8 +439,120 @@ SOURCES_CODE = {key: f'{SOURCES_NAME[key]} = ("{package}", "{SHARED}")\n'
                 for key, package in PACKAGES.items()}
 #: The fixture's file name, which the build's checkout fallback looks for.
 DB_FILE = "scry-kb-fixture.sqlite"
-#: The entries each server serves until a test says otherwise.
-ENTRIES = (("call", "rbil61"), ("call", "dosbox-x"), ("error", "rbil61"))
+#: The entries each server serves until a test says otherwise, repeated so the rounded
+#: figures the home prints are not zero.
+ENTRIES = (("call", "rbil61"), ("call", "dosbox-x"), ("error", "rbil61")) * 4
+SCHEMA = """
+create table if not exists package(name text primary key);
+create table if not exists entry(id integer primary key, package text, kind text, ref text,
+    entry_id text not null default '', scope text not null default '',
+    key_ref text not null default '', name text not null default '',
+    payload text not null default '');
+create table if not exists row(id integer primary key, entry_id integer, text text);
+create table if not exists document(id integer primary key, name text);
+"""
+#: The entries the fixture's file answers whole, by their own data: the register the home shows
+#: on MAME's half, and one of another chip the section sells, for the fallback. A base with no
+#: register where MAME differs is a case of its own.
+ENTRY_DATA: dict[tuple[str, str, str], dict[str, object]] = {
+    ("scry_mame", "register", "ym2608"): {
+        "id": "ym2608:register:0x100",
+        "scope": "ym2608",
+        "key_ref": "0x100",
+        "name": "ADPCM-B control",
+        "entry": {
+            "id": "ym2608:register:0x100",
+            "kind": "register",
+            "key": "0x100",
+            "name": "ADPCM-B control",
+            "scope": "ym2608",
+            "rows": [
+                {"n": "1", "on": "is", "of": "doc",
+                 "text": "The ADPCM part is controlled by the registers $00 to $10.",
+                 "cites": [{"document": "the manual", "lines": "40"}]},
+                {"n": "2", "on": "is", "of": "doc",
+                 "text": "Register $00 holds the reset and the start.",
+                 "cites": [{"document": "the manual", "lines": "41"}],
+                 "verdicts": {"mame": "as documented"}},
+                {"n": "3", "on": "does", "of": "doc",
+                 "text": "A reset returns synthesis to its initial state.",
+                 "cites": [{"document": "the manual", "lines": "42"}],
+                 "verdicts": {"mame": "differs"}},
+                {"n": "101", "on": "does", "of": "mame", "vs": "differs", "row": "3",
+                 "text": "MAME clears its flags and leaves the buffer alone.",
+                 "cites": [{"file": "3rdparty/ymfm/src/ymfm_adpcm.cpp", "lines": "44-45"}]},
+            ],
+            "sources": [
+                {"where": "the manual", "url": "https://example.org/manual"},
+                {"where": "3rdparty/ymfm/src/ymfm_adpcm.cpp",
+                 "url": "https://example.org/mame/ymfm_adpcm.cpp"},
+            ],
+        },
+    },
+    ("scry_dosbox_x", "call", "rbil61"): {
+        "id": "ibm-pc:call:0x21/0x4C",
+        "scope": "ibm-pc",
+        "key_ref": "0x21/0x4C",
+        "name": "terminate with code",
+        "entry": {
+            "id": "ibm-pc:call:0x21/0x4C",
+            "kind": "call",
+            "key": "0x21/0x4C",
+            "name": "terminate with code",
+            "scope": "ibm-pc",
+            "rows": [
+                {"n": "1", "on": "is", "of": "doc",
+                 "text": "Terminate with a return code, a DOS 2+ call (EXIT).",
+                 "cites": [{"document": "the manual", "lines": "1"}]},
+                {"n": "2", "on": "is", "of": "doc",
+                 "text": "AL holds the return code.",
+                 "cites": [{"document": "the manual", "lines": "2"}],
+                 "verdicts": {"dosbox-x": "as documented"}},
+                {"n": "3", "on": "is", "of": "doc",
+                 "text": "The call never returns.",
+                 "cites": [{"document": "the manual", "lines": "3"}],
+                 "verdicts": {"dosbox-x": "differs"}},
+                {"n": "101", "on": "does", "of": "dosbox-x", "vs": "differs", "row": "3",
+                 "text": "A process that is its own parent returns before closing anything.",
+                 "cites": [{"file": "src/dos.cpp", "lines": "6-7"}]},
+            ],
+            "sources": [
+                {"where": "the manual", "url": "https://example.org/manual"},
+                {"where": "src/dos.cpp", "url": "https://example.org/dos"},
+            ],
+        },
+    },
+    ("scry_mame", "register", "ym2151"): {
+        "id": "ym2151:register:0x14",
+        "scope": "ym2151",
+        "key_ref": "0x14",
+        "name": "Timer control",
+        "entry": {
+            "id": "ym2151:register:0x14",
+            "kind": "register",
+            "key": "0x14",
+            "name": "Timer control",
+            "scope": "ym2151",
+            "rows": [
+                {"n": "1", "on": "is", "of": "doc",
+                 "text": "The timer control register holds the two timers.",
+                 "cites": [{"document": "the manual", "lines": "50"}]},
+                {"n": "2", "on": "does", "of": "doc",
+                 "text": "A timer reset clears both timers.",
+                 "cites": [{"document": "the manual", "lines": "51"}],
+                 "verdicts": {"mame": "differs"}},
+                {"n": "101", "on": "does", "of": "mame", "vs": "differs", "row": "2",
+                 "text": "MAME reloads the timers without clearing them.",
+                 "cites": [{"file": "3rdparty/ymfm/src/ymfm_opm.cpp", "lines": "54-55"}]},
+            ],
+            "sources": [
+                {"where": "the manual", "url": "https://example.org/manual"},
+                {"where": "3rdparty/ymfm/src/ymfm_opm.cpp",
+                 "url": "https://example.org/mame/ymfm_opm.cpp"},
+            ],
+        },
+    },
+}
 
 
 def published_file(base: Path) -> Path:
@@ -389,13 +562,33 @@ def published_file(base: Path) -> Path:
 
 def set_base(base: Path, key: str, *, entries: tuple[tuple[str, str], ...] = ENTRIES) -> None:
     """Write one server's half of the fixture's published base: `entries` are the `(kind,
-    source scheme)` of each entry it serves."""
+    source scheme)` of each entry it serves. Each non-empty half also holds the entry the home
+    shows for that server, so a page built from the fixture has one entry to show."""
     path = published_file(base)
-    held = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
-    held.setdefault(SHARED, {"kinds": []})
-    held[PACKAGES[key]] = {"kinds": [list(e) for e in entries]}
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(held), encoding="utf-8")
+    with closing(sqlite3.connect(path)) as db, db:
+        db.executescript(SCHEMA)
+        db.execute("insert or ignore into package(name) values(?)", (PACKAGES[key],))
+        db.execute("insert or ignore into package(name) values(?)", (SHARED,))
+        db.execute("delete from entry where package=?", (PACKAGES[key],))
+        for entry in entries:
+            _entry(db, PACKAGES[key], entry)
+        if key == "mame" and entries is ENTRIES:
+            _entry(db, PACKAGES[key], ("register", "ym2608"))
+        # The DOSBox-X half always holds the call the home shows, so a half of any other entries
+        # still has one entry there.
+        if key == "dosbox-x" and entries and ("call", "rbil61") not in entries:
+            _entry(db, PACKAGES[key], ("call", "rbil61"))
+
+
+def _entry(db: sqlite3.Connection, package: str, entry: tuple[str, str]) -> None:
+    kind, ref = entry
+    data = ENTRY_DATA.get((package, kind, ref), {})
+    db.execute("insert into entry(package, kind, ref, entry_id, scope, key_ref, name, payload) "
+               "values(?, ?, ?, ?, ?, ?, ?, ?)",
+               (package, kind, ref if ":" in ref else f"{ref}:x", data.get("id", ""),
+                data.get("scope", ""), data.get("key_ref", ""), data.get("name", ""),
+                json.dumps(data["entry"]) if data else ""))
 
 
 def base_module(key: str) -> dict[str, str | bytes]:
@@ -408,7 +601,7 @@ def base_module(key: str) -> dict[str, str | bytes]:
 
 
 def server(key: str, label: str, demo: str) -> dict[str, str | bytes]:
-    return {
+    files: dict[str, str | bytes] = {
         **base_module(key),
         "docs/reference/names.md": names_family(),
         "README.md": server_readme(key, label, demo),
@@ -417,11 +610,20 @@ def server(key: str, label: str, demo: str) -> dict[str, str | bytes]:
         "CONTRIBUTING.md": "# Contributing\n\nRun the checks.\n",
         "docs/logo.png": b"\x89PNG",
         "docs/reference/session.md": family("Session", "start"),
-        "docs/reference/breakpoints.md": family("Breakpoints", "watch_add", "scan"),
-        f"demos/{demo}/README.md": demo_readme(demo),
-        f"demos/{demo}/screen.png": b"\x89PNG",
-        f"demos/{demo}/loop.webp": webp(640, 400, (500, 500, 1000, 2000)),
+        "docs/reference/breakpoints.md": family("Breakpoints", "breakpoint_at", "watch_add",
+                                                "scan"),
+        "docs/reference/machine.md": family("Machine", "screen_view", "record", "state_write",
+                                            "state_list", "perform", "promote"),
     }
+    for name in (demo, *CAROUSEL_DEMOS[key]):
+        files[f"demos/{name}/README.md"] = demo_readme(
+            name, picture=name not in ("speedf", "starfire"))
+        files[f"demos/{name}/screen.png"] = b"\x89PNG"
+        files[f"demos/{name}/loop.webp"] = webp(640, 400, (500, 500, 1000, 2000))
+    # The carousel's first two slides carry the sound its control opens.
+    for name in {"mame": ("lineup",), "dosbox-x": ("mines",)}[key]:
+        files[f"demos/{name}/loop.webm"] = b"webm" * 8
+    return files
 
 
 def git_repo(root: Path, files: dict[str, str | bytes]) -> None:
