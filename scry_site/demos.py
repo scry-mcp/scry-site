@@ -54,7 +54,7 @@ def main(page: Page, m: Motion, c: motion.Clip, *, server: str, crumbs: str, mor
         f'{crumbs}<header class="cmd-head"><p class="tags"><span class="tag {tag}">'
         f"{html.escape(server)}</span></p><h1>{html.escape(page.title)}</h1></header>"
         '<div class="demo-top timed">'
-        f'<figure class="shot" style="max-width:{c.width}px">'
+        f'<figure class="shot" style="max-width:{motion.cap(c)}px">'
         f'{motion.picture("", c, m.alt, tape=True)}{motion.osd(name, c)}'
         "</figure>"
         f'<div class="intro">{block(intro)}</div>'

@@ -228,14 +228,13 @@ def _pair(s: Slide) -> str:
 
 
 def carousel(slides: list[Slide]) -> str:
-    """The demos of both servers, one at a time: its clip and its two blocks, with the deck that
+    """The demos of both servers, one at a time: its clip and its two blocks, with the row that
     steps them and the sound control that opens the active clip."""
     if not slides:
         raise Invalid("the carousel shows no demo")
     shown, picks = [], []
     count = len(slides)
     first = slides[0]
-    first_s = (first.clip.ms + 999) // 1000
     for n, s in enumerate(slides, 1):
         active = n == 1
         head = (f'<p class="slide-head"><span class="tag {s.tag}">'
@@ -248,10 +247,10 @@ def carousel(slides: list[Slide]) -> str:
             f'<div class="slide-copy">{head}{_pair(s)}</div></article>')
         picks.append(
             f'<li><button type="button" data-pick="{n - 1}" '
-            f'aria-current="{"true" if active else "false"}">'
-            f'<span class="n" aria-hidden="true">{n:02d}</span>'
-            f'<span class="name">{html.escape(s.name)}</span>'
-            f'<span class="tag {s.tag}">{html.escape(s.server)}</span></button></li>')
+            f'aria-current="{"true" if active else "false"}" '
+            f'aria-pressed="{"true" if active else "false"}" '
+            f'aria-label="{html.escape(s.name)}, {html.escape(s.server)}">'
+            f"{html.escape(s.name)}</button></li>")
     sound = (
         '<button type="button" class="sound-btn" data-carousel-sound aria-pressed="false" '
         f'aria-label="{"Turn the sound on" if first.video else "This clip has no sound"}" '
@@ -266,27 +265,13 @@ def carousel(slides: list[Slide]) -> str:
         '<div class="carousel" role="region" data-carousel aria-roledescription="carousel" '
         'aria-label="Demos of MAME and DOSBox-X">\n'
         '<div class="carousel-stage">\n' + sound + "\n" + "\n".join(shown) + "\n</div>\n"
-        '<div class="carousel-ctl">\n'
-        '<div class="carousel-deck">\n'
-        '<div class="carousel-buttons">\n'
+        '<div class="carousel-row" role="group" aria-label="Demos">\n'
         '<button type="button" class="c-btn" data-carousel-prev aria-label="Previous demo">'
-        '&#9664;&#xFE0E; Previous</button>\n'
-        '<button type="button" class="c-btn" data-carousel-play aria-label="Pause the carousel">'
-        '<span data-carousel-play-label>Pause</span></button>\n'
+        '&#9664;&#xFE0E;</button>\n'
+        '<ol class="carousel-picker">\n' + "\n".join(picks) + "\n</ol>\n"
         '<button type="button" class="c-btn" data-carousel-next aria-label="Next demo">'
-        'Next &#9654;&#xFE0E;</button>\n'
-        '</div>\n'
-        '<div class="carousel-meter">\n'
-        f'<span class="carousel-count"><b data-carousel-count>01</b> / {count:02d}</span>\n'
-        '<div class="carousel-progress" role="progressbar" aria-label="Time until the next demo" '
-        'aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" '
-        f'aria-valuetext="Next demo in {first_s} s" data-carousel-progress><span></span></div>\n'
-        f'<span class="carousel-time" data-carousel-time>Next demo in {first_s} s</span>\n'
-        '</div>\n</div>\n'
-        '<div>\n'
-        '<p class="pick-head" id="pick-label">Choose a demo</p>\n'
-        '<ol class="carousel-picker" aria-labelledby="pick-label">\n' + "\n".join(picks) +
-        "\n</ol>\n</div>\n</div>\n</div>")
+        '&#9654;&#xFE0E;</button>\n'
+        '</div>\n</div>')
 
 
 def slots(servers: list[Server], slides: list[Slide], *, demos: str, knowledge_html: str

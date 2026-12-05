@@ -7,10 +7,9 @@ for (const a of document.querySelectorAll(".door a[data-srv]")) a.addEventListen
   if (r) r.checked = true;
 });
 
-/* The hero's carousel: each slide stays its clip's own length, a crossfade joins it to the
-   next, and a pointer, the focus or a reduced-motion setting stops it. The bar says the active
-   clip's time, and a stop is named, so a bar that holds still reads as a pause and never as a
-   fault. */
+/* The hero's carousel: each slide stays its clip's own length and a crossfade joins it to the
+   next. A pointer, the focus or a reduced-motion setting holds it, and a reader who picks a demo
+   keeps it. */
 (() => {
   const root = document.querySelector("[data-carousel]");
   if (!root) return;
@@ -18,18 +17,12 @@ for (const a of document.querySelectorAll(".door a[data-srv]")) a.addEventListen
   const picks = [...root.querySelectorAll("[data-pick]")];
   const prev = root.querySelector("[data-carousel-prev]");
   const next = root.querySelector("[data-carousel-next]");
-  const play = root.querySelector("[data-carousel-play]");
-  const playLabel = root.querySelector("[data-carousel-play-label]");
-  const progress = root.querySelector("[data-carousel-progress]");
-  const fill = progress.querySelector("span");
-  const count = root.querySelector("[data-carousel-count]");
-  const time = root.querySelector("[data-carousel-time]");
-  const stage = root.querySelector(".carousel-stage");
+  const strip = root.querySelector(".carousel-picker");
   const sound = root.querySelector("[data-carousel-sound]");
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
   const saveData = !!(navigator.connection && navigator.connection.saveData);
-  let at = 0, paused = false, hovered = false, focused = false, visible = true;
-  let elapsed = 0, last = 0, shown = "";
+  let at = 0, chosen = false, hovered = false, focused = false, visible = true;
+  let elapsed = 0, last = 0;
   /* The reader's choice for the sound, not the clip's: once turned on it follows every clip that
      plays, and only the reader turns it off. The page still opens muted, which is what lets the
      clips start by themselves. */
@@ -42,32 +35,12 @@ for (const a of document.querySelectorAll(".door a[data-srv]")) a.addEventListen
     const own = video && Number.isFinite(video.duration) ? video.duration * 1000 : 0;
     return own || Number(slides[at].dataset.clipms) || 0;
   }
-  const halted = () => paused || hovered || focused || reduce.matches || !visible;
+  const halted = () => chosen || hovered || focused || reduce.matches || !visible;
   const videoIn = slide => slide.querySelector(".crt video");
   const activeVideo = () => videoIn(slides[at]);
   /* Reduced motion and Save-Data both take the still: no clip is fetched and nothing plays by
      itself, so the sound control has nothing to open. */
   const stillOnly = () => reduce.matches || saveData;
-
-  /* The bar, the seconds it stands for, and the stop said out loud, all from the same elapsed
-     time, so the label can never count a number the bar is not showing. */
-  function paint() {
-    const max = total();
-    const p = Math.min(100, 100 * elapsed / max);
-    progress.setAttribute("aria-valuenow", String(Math.round(p)));
-    fill.style.width = p + "%";
-    root.classList.toggle("is-paused", halted());
-    let said = "";
-    if (!reduce.matches) {
-      const s = Math.max(0, Math.ceil((max - elapsed) / 1000));
-      said = halted() ? "Paused, " + s + " s left" : "Next demo in " + s + " s";
-    }
-    if (said !== shown) {
-      shown = said;
-      time.textContent = said;
-      progress.setAttribute("aria-valuetext", said || "Auto-advance off");
-    }
-  }
 
   /* An animated picture runs from the moment it is in the document, so a clip loaded out of
      sight is already mid-loop when its slide is shown. Each activation builds a fresh <img>
@@ -173,13 +146,6 @@ for (const a of document.querySelectorAll(".door a[data-srv]")) a.addEventListen
     document.head.append(link);
   }
 
-  /* The stage is the active slide's own height, so the deck sits directly under the words and no
-     slide leaves a band of empty stage under it. The height eases on the crossfade's duration;
-     a slide that grows after it is shown (a font, a late still) is followed by the observer. */
-  function fitStage() {
-    stage.style.height = Math.ceil(slides[at].getBoundingClientRect().height) + "px";
-  }
-
   function show(j) {
     const was = at;
     at = (j + slides.length) % slides.length;
@@ -187,8 +153,11 @@ for (const a of document.querySelectorAll(".door a[data-srv]")) a.addEventListen
       s.classList.toggle("is-active", k === at);
       s.setAttribute("aria-hidden", k === at ? "false" : "true");
     });
-    picks.forEach((b, k) => b.setAttribute("aria-current", k === at ? "true" : "false"));
-    count.textContent = String(at + 1).padStart(2, "0");
+    picks.forEach((b, k) => {
+      b.setAttribute("aria-current", k === at ? "true" : "false");
+      b.setAttribute("aria-pressed", k === at ? "true" : "false");
+    });
+    reveal(picks[at]);
     const leaving = videoIn(slides[was]);
     if (leaving) leaving.muted = true;
     startClip(slides[at]);
@@ -201,15 +170,14 @@ for (const a of document.querySelectorAll(".door a[data-srv]")) a.addEventListen
         if (!slides[was].classList.contains("is-active")) toStill(slides[was]);
       }, 600);
     }
-    fitStage();
     elapsed = 0;
     last = performance.now();
-    paint();
   }
 
-  function label() {
-    play.setAttribute("aria-label", paused ? "Resume the carousel" : "Pause the carousel");
-    playLabel.textContent = paused ? "Resume" : "Pause";
+  /* The strip scrolls by itself to the active tab; the page never moves for it. */
+  function reveal(tab) {
+    const left = tab.parentElement.offsetLeft - (strip.clientWidth - tab.offsetWidth) / 2;
+    strip.scrollTo({ left, behavior: reduce.matches ? "auto" : "smooth" });
   }
 
   function tick(t) {
@@ -220,32 +188,23 @@ for (const a of document.querySelectorAll(".door a[data-srv]")) a.addEventListen
       last = t;
       if (elapsed >= total()) show(at + 1);
     }
-    paint();
     requestAnimationFrame(tick);
   }
 
   let reduced = reduce.matches;
   function reduceChanged() {
     const on = reduce.matches;
-    play.hidden = on;
-    progress.hidden = on;
-    time.hidden = on;
     if (on) toStill(slides[at]);
     else if (reduced) startClip(slides[at]);
     reduced = on;
     paintSound();
     elapsed = 0;
-    paint();
   }
 
-  prev.addEventListener("click", () => show(at - 1));
-  next.addEventListener("click", () => show(at + 1));
-  play.addEventListener("click", () => {
-    paused = !paused;
-    if (!paused) { hovered = false; focused = false; }
-    label();
-  });
-  picks.forEach((b, k) => b.addEventListener("click", () => show(k)));
+  const pick = k => { chosen = true; show(k); };
+  prev.addEventListener("click", () => pick(at - 1));
+  next.addEventListener("click", () => pick(at + 1));
+  picks.forEach((b, k) => b.addEventListener("click", () => pick(k)));
   sound.addEventListener("click", () => {
     const video = activeVideo();
     if (!video || sound.disabled) return;
@@ -261,8 +220,8 @@ for (const a of document.querySelectorAll(".door a[data-srv]")) a.addEventListen
   root.addEventListener("focusout", () => { focused = false; });
   root.addEventListener("keydown", e => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
-    if (e.key === "ArrowRight") { e.preventDefault(); show(at + 1); }
-    else if (e.key === "ArrowLeft") { e.preventDefault(); show(at - 1); }
+    if (e.key === "ArrowRight") { e.preventDefault(); pick(at + 1); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); pick(at - 1); }
   });
   /* A reader who has scrolled past the hero is not watching it change, and a slide that changes
      under them moves the page they are reading: the clock stops while no part of the carousel is
@@ -270,22 +229,46 @@ for (const a of document.querySelectorAll(".door a[data-srv]")) a.addEventListen
   if ("IntersectionObserver" in window) {
     new IntersectionObserver(entries => {
       visible = entries[entries.length - 1].isIntersecting;
-      paint();
     }, { threshold: 0 }).observe(root);
   }
-  if ("ResizeObserver" in window) {
-    const ro = new ResizeObserver(fitStage);
-    slides.forEach(s => ro.observe(s));
-  }
-  window.addEventListener("resize", fitStage);
-  window.addEventListener("load", fitStage);
-  if (document.fonts) document.fonts.ready.then(fitStage);
   reduce.addEventListener("change", reduceChanged);
   reduceChanged();
-  fitStage();
   show(0);
   requestAnimationFrame(tick);
 })();
+
+/* The demos' shelves: arrows beside each server's tag, there only when its row holds more than
+   fits. Without the script the row scrolls with its own bar. */
+for (const column of document.querySelectorAll(".demo-servers > div")) {
+  const list = column.querySelector(".shots"), title = column.querySelector("h3");
+  const head = document.createElement("div"), nav = document.createElement("div");
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  head.className = "shelf-head";
+  nav.className = "shelf-nav";
+  title.replaceWith(head);
+  head.append(title, nav);
+  column.classList.add("shelf");
+  const arrows = [["\u25C0\uFE0E", "Earlier demos", -1], ["\u25B6\uFE0E", "Later demos", 1]]
+    .map(([mark, label, way]) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "c-btn";
+      b.textContent = mark;
+      b.setAttribute("aria-label", label);
+      b.addEventListener("click", () => list.scrollBy(
+        { left: way * list.clientWidth * 0.8, behavior: calm.matches ? "auto" : "smooth" }));
+      nav.append(b);
+      return b;
+    });
+  const paint = () => {
+    nav.hidden = list.scrollWidth <= list.clientWidth + 1;
+    arrows[0].disabled = list.scrollLeft <= 1;
+    arrows[1].disabled = list.scrollLeft + list.clientWidth >= list.scrollWidth - 1;
+  };
+  list.addEventListener("scroll", paint, { passive: true });
+  if ("ResizeObserver" in window) new ResizeObserver(paint).observe(list);
+  paint();
+}
 
 /* The knowledge base's switch: one server's entry at a time, arrows between the tabs. */
 (() => {

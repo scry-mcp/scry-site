@@ -302,7 +302,7 @@ def demo_lead(md: str, demo: str, where: str) -> DemoLead:
 
 #: The picture and the exchange of a lead block. A demo's page shows its picture from the motion
 #: block, and the exchange is the carousel's, so neither belongs in the page's own text.
-_LEAD_PICTURE = re.compile(r'^<p align="center"><a\b.*?</a></p>\n?', re.M | re.S)
+_LEAD_PICTURE = re.compile(r'^<p align="center"><(?:a|picture)\b.*?</p>\n?', re.M | re.S)
 _LEAD_TABLE = re.compile(r'^<table align="center">.*?</table>\n?', re.M | re.S)
 
 

@@ -23,7 +23,7 @@ paths:
 
 | layer | where it is made | audience | character |
 |---|---|---|---|
-| home | `scry_site/templates/landing.html`, its words written there and its sections filled by `scry_site/build.py` and `scry_site/home.py` | a stranger deciding in a minute whether SCRY is worth installing | one screen says what SCRY does for them, with the carousel of the demos moving and one real question answered by each; then the install per client; then what one can ask, the demos, the knowledge base, the two servers |
+| home | `scry_site/templates/landing.html`, its words written there and its sections filled by `scry_site/build.py` and `scry_site/home.py` | a stranger deciding in a minute whether SCRY is worth installing | one screen says what SCRY does for them, with the carousel of the demos moving and one real question answered by each; then the install per client; then what it can do, the demos, the knowledge base, the two servers |
 | command page | generated, one page per tool, from the servers' reference | somebody using a server who wants one tool: what to ask, what to send, what comes back | the example first, the contract after; read on a phone |
 | family page and reference index | generated from each server's `REFERENCE.md` and `docs/reference/*.md` | somebody looking for the tool that does a thing | a list: each tool's name and its one sentence, linked |
 | demo page | generated from each `demos/*/README.md` | somebody who wants to watch one investigation and try a step of it | the moving picture and its moments, what it shows, the one command, steps to try, the tools it uses, more demos |
@@ -56,7 +56,7 @@ Language: English, every layer. This line is the declaration.
 | home | every section opens with its number, its title and one lead of at most 25 words |
 | home | install: three numbered steps; one emulator switch and one client strip; one block showing per step |
 | home | "What you can ask": at most 6 cards, each a question of at most 12 words, the tools, and one sentence of at most 20 words |
-| home | demos: at most 10, each a moving picture, a name and one sentence of at most 20 words |
+| home | demos: each a moving picture, a name and one sentence of at most 20 words |
 | every page | a paragraph is at most 3 sentences and 60 words; a sentence at most 30 words |
 | every page | a table has at most 3 columns and 12 rows; wider data is a definition list |
 | every page | a visible code block has at most 12 lines; longer output sits in a closed `<details>` |
@@ -72,10 +72,12 @@ Language: English, every layer. This line is the declaration.
   its own page.
 - A slide stays for exactly its clip's length: the video's own duration, or the animated WebP's
   total of frames. When that ends the carousel moves on, and from the last slide it goes back to
-  the first. The progress bar and the countdown read the active clip's time.
-- A pointer on the hero, the focus inside it, a reduced-motion setting or the Pause button holds
-  the carousel where it is; Previous and Next step it, the picker chooses any demo by name, and
-  the clock stops while no part of the carousel is in view.
+  the first.
+- Under the slides, one row: an arrow, every demo's name as a tab, an arrow. The tabs scroll
+  inside the row, and the active one is lit and kept in view.
+- The carousel is as tall as its tallest slide, so the row never moves.
+- A pointer on the carousel, the focus inside it or a reduced-motion setting holds it where it
+  is, a demo picked by the reader stays, and the clock stops while no part of it is in view.
 - "The machine" is the emulated one, in the heading and everywhere else. The reply is SCRY's,
   and MAME and DOSBox-X are "the two emulators", never "machines".
 
@@ -138,9 +140,6 @@ transcript), never typed. An example has at most two calls.
   keyframes a moment; the page's script starts the picture again from its first frame and the
   keyframes with it, on load and whenever the tab comes back. Without the script, or under
   reduced motion, every moment reads plain and none is lit.
-- The home's motion is the carousel's ten clips, and together they stay under 10 MB: a slide
-  loads its clip when it is reached, and a clip that does not belong fails the limit. This is the
-  current limit; a later phase of the work may revisit it.
 
 ## The design system
 
@@ -327,7 +326,7 @@ page's moments lit and a tube under the pointer. Nothing else.
   the reader taps it or its corner link; on a desktop it stands open beside it. A page never
   opens on its navigation.
 - A pane wraps its lines at every width; a shell line that wraps hangs under its command, not
-  under its prompt, and never breaks between the two hyphens of a `--flag`. Nothing a reader needs
+  under its prompt, and never breaks between the two hyphens of a `--flag`. Nothing a pane holds
   is reached by scrolling sideways.
 - The home's sections are 64 px apart on a phone and 96 px from 960 px.
 - A control sits beside what it changes: the emulator switch above the three steps, the client
@@ -335,8 +334,10 @@ page's moments lit and a tube under the pointer. Nothing else.
   columns on a phone and five from 640 px.
 - On a phone a step's numeral sits beside its heading and the step takes the full width; from
   640 px the steps hang from one line, their numerals in its margin.
-- The demos are a row each on a phone (the picture at 42%, the name and the sentence beside
-  it), two cards a row from 640 px and four from 1100 px.
+- The home's demos are a list on a phone (the picture at 42%, the name and the sentence beside
+  it). From 640 px each server's demos are one shelf that scrolls, with its arrows beside the
+  server's tag and the next card showing past the edge, however many there are.
+- A demo's picture is drawn up to its file's width, never capped under 640 px nor over 960 px.
 - On a phone a demo page reads: what it is, the picture, its moments right under it. From
   960 px the moments stand beside the picture.
 - The foot holds, in this order: the key bar, the small logo with one line naming the three

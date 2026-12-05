@@ -14,6 +14,9 @@ STILL, LOOP = "screen.png", "loop.webp"
 #: A full screen is shown 4:3, as on the monitor it was made for. A picture wider than a 16:10
 #: screen is a band cut from one, and keeps that screen's pixel shape: 320 x 144 out of 320 x 200.
 FULL, WIDEST = 4 / 3, 16 / 10
+#: The narrowest and widest a picture is capped at, whatever its file: a small capture is still
+#: read, drawn large and pixelated.
+NARROWEST_CAP, WIDEST_CAP = 640, 960
 
 
 @dataclass(frozen=True)
@@ -33,6 +36,11 @@ class Clip:
     def length(self) -> str:
         s = round(self.ms / 1000)
         return f"{s // 60}:{s % 60:02d}"
+
+
+def cap(c: Clip) -> int:
+    """The widest a clip's picture is drawn, in CSS pixels."""
+    return min(max(c.width, NARROWEST_CAP), WIDEST_CAP)
 
 
 def clip(path: Path, where: str) -> Clip:
@@ -61,11 +69,10 @@ def clip(path: Path, where: str) -> Clip:
 
 
 def picture(base: str, c: Clip, alt: str, *, tape: bool = False, lazy: bool = False) -> str:
-    """The clip in its tube, its still in its place for a reader who asks for less motion. The
-    tube never grows past the file's own width."""
+    """The clip in its tube, its still in its place for a reader who asks for less motion."""
     cls = "crt tape" if tape else "crt"
     pad = (0.75 - 1 / c.aspect) / 2 * 100
-    style = f"--ar:{c.aspect:.4f};--pad:{pad:.2f}%;max-width:{c.width}px"
+    style = f"--ar:{c.aspect:.4f};--pad:{pad:.2f}%;max-width:{cap(c)}px"
     load = ' loading="lazy"' if lazy else ""
     return (f'<div class="{cls}" style="{style}"><picture>'
             f'<source media="(prefers-reduced-motion: reduce)" srcset="{base}{STILL}">'

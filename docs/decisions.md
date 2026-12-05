@@ -64,3 +64,14 @@ The pane is the shape of the reply; the `<details>` is the reply. A reader who o
 what comes back reads the pane, and one who wants a particular row opens the whole and finds it
 there. The pane carries how many fields it shows of how many the reply has, so the two are never
 mistaken for each other.
+
+## 2026-12-05: the home's controls never move, and no count of demos shapes its layout
+
+The carousel is as tall as its tallest slide and its controls are one row under it. A stage that
+followed each slide's height moved the controls under the reader's pointer. There is no pause
+button: the pointer and the focus hold the carousel, and a demo the reader picks stays.
+
+Each server's demos are one shelf that scrolls, so no number of demos leaves one alone on a line.
+The page says what the tools do before it shows the demos, because the hero already moves.
+
+A demo's motion has no weight limit: one made the pictures smaller than they can be read.

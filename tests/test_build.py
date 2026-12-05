@@ -178,7 +178,7 @@ def test_two_readmes_listing_different_clients_are_invalid(repos: Path, tmp_path
 def test_the_home_sections_are_the_validated_order(repos: Path, tmp_path: Path) -> None:
     home = built(repos, tmp_path, "index.html")
     order = [home.index(f'id="{i}"') for i in
-             ("demos", "capabilities", "knowledge", "servers", "install")]
+             ("capabilities", "demos", "knowledge", "servers", "install")]
     assert order == sorted(order)
     assert 'id="ask"' not in home and 'id="emulators"' not in home
     assert "symbols_load" not in home
@@ -196,7 +196,7 @@ def test_the_hero_carries_the_carousel_and_no_section_heading(repos: Path,
     # the demos section is below the hero and opens with its number and title
     below = home[home.index('<section id="demos">'):]
     below = below[:below.index("</section>")]
-    assert ('<div class="section-h"><span class="n" aria-hidden="true">01</span>'
+    assert ('<div class="section-h"><span class="n" aria-hidden="true">02</span>'
             "<h2>See it in action</h2></div>") in below
     assert home.index('class="carousel"') < home.index('id="demos"')
 
@@ -255,7 +255,6 @@ def test_no_built_page_carries_the_banned_phrases(repos: Path, tmp_path: Path) -
 def test_the_carousel_shows_each_demo_once_with_its_clip_and_its_two_blocks(
         repos: Path, tmp_path: Path) -> None:
     home = built(repos, tmp_path, "index.html")
-    assert home.index('id="demos"') < home.index('id="capabilities"')
     assert home.count("data-slide ") == 10
     assert home.count('class="sound-btn"') == 1
     assert home.count('data-pick="') == 10
@@ -287,13 +286,52 @@ def test_the_carousel_shows_each_demo_once_with_its_clip_and_its_two_blocks(
 
 def test_each_slide_lasts_its_own_clip_with_no_rest_after_it(repos: Path,
                                                             tmp_path: Path) -> None:
-    """A slide's time is its clip's own: the markup carries that clip's milliseconds and the
-    countdown says the same, with nothing added after the picture ends."""
+    """A slide's time is its clip's own: the markup carries that clip's milliseconds."""
     home = built(repos, tmp_path, "index.html")
     clips = [int(ms) for ms in re.findall(r'data-clipms="(\d+)"', home)]
     assert clips == [4000] * 10
-    assert "Next demo in 4 s" in home
-    assert "Next demo in 14 s" not in home
+
+
+def test_the_carousels_controls_are_one_row_of_two_arrows_and_the_demos(repos: Path,
+                                                                        tmp_path: Path) -> None:
+    home = built(repos, tmp_path, "index.html")
+    assert home.count('<div class="carousel-row" role="group" aria-label="Demos">') == 1
+    row = home[home.index('<div class="carousel-row"'):]
+    row = row[:row.index("</section>")]
+    assert row.count("data-carousel-prev") == 1 and row.count("data-carousel-next") == 1
+    assert row.count("data-pick=") == 10
+    assert ('<button type="button" data-pick="0" aria-current="true" aria-pressed="true" '
+            'aria-label="Mines, DOSBox-X">Mines</button>') in row
+    for gone in ("data-carousel-play", "data-carousel-progress", "data-carousel-time",
+                 "data-carousel-count", "Choose a demo"):
+        assert gone not in home, gone
+
+
+@pytest.mark.parametrize(("width", "shown"), [(160, 640), (400, 640), (640, 640), (960, 960),
+                                              (1280, 960)])
+def test_a_pictures_cap_follows_its_file_between_two_bounds(width: int, shown: int) -> None:
+    tube = motion.picture("", motion.Clip(width, width * 3 // 4, (1000,)), "a run")
+    assert f'max-width:{shown}px"' in tube
+    assert f'width="{width}" height="{width * 3 // 4}"' in tube
+
+
+def test_a_small_clip_is_not_shown_small_on_its_page_or_its_card(repos: Path,
+                                                                 tmp_path: Path) -> None:
+    track(repos / "scry-mame", "demos/gridlee/loop.webp",
+          webp(160, 120, (500, 500, 1000, 2000)))
+    page = built(repos, tmp_path, "mame/demos/gridlee/index.html")
+    assert '<figure class="shot" style="max-width:640px">' in page
+    assert "max-width:160px" not in page
+    assert "max-width:160px" not in (tmp_path / "site/index.html").read_text()
+
+
+def test_a_lead_picture_with_no_link_stays_off_the_demos_text(repos: Path,
+                                                              tmp_path: Path) -> None:
+    replace(repos / "scry-mame/demos/gridlee/README.md",
+            '<!-- demo-lead:begin gridlee -->\n',
+            '<!-- demo-lead:begin gridlee -->\n<p align="center"><picture>'
+            '<img src="loop.webp" alt="a second copy"></picture></p>\n')
+    assert "a second copy" not in built(repos, tmp_path, "mame/demos/gridlee/index.html")
 
 
 def test_a_slide_whose_moments_are_not_its_clip_is_invalid(repos: Path,

@@ -94,23 +94,13 @@ def test_a_section_lead_over_its_words_is_counted(real_site: Path) -> None:
     assert "words, over 25:" in found[0]
 
 
-#: The carousel's ten clips, each named once with its slide; the owner authorised this epic's
-#: motion to exceed the page's old budget. Only the active and next clip load (phase 2b measures
-#: that), and this ceiling fails a clip that does not belong.
-HOME_MOTION_BUDGET = 10_000_000
-
-
-def test_the_home_names_one_clip_a_slide_inside_the_carousels_budget(real_site: Path) -> None:
+def test_the_home_names_one_clip_a_slide(real_site: Path) -> None:
     home = (real_site / "index.html").read_text()
     start = home.index('<section class="hero wrap"')
     hero = home[start:home.index("</section>", start)]
     loaded = motion(hero, real_site)
     assert len(loaded) == 10, (
         "the carousel names one motion file a slide: " + ", ".join(ref for ref, _ in loaded))
-    total = sum(size for _, size in loaded)
-    assert total <= HOME_MOTION_BUDGET, (
-        f"{total} bytes of demo motion, over the carousel's {HOME_MOTION_BUDGET}: "
-        + ", ".join(f"{ref} {size}" for ref, size in loaded))
 
 
 def test_the_home_mosaic_is_ten_cards_with_a_short_sentence_each(real_site: Path) -> None:
@@ -713,60 +703,128 @@ def within(chrome: Chrome, name: str, limit: int) -> tuple[float, str]:
     return float(got[0]), str(got[1])
 
 
+#: The page's clock run this many times faster, so a whole turn of the carousel fits a test.
+FAST = 8
+FASTER = f"""(() => {{
+  const now = performance.now.bind(performance), frame = requestAnimationFrame.bind(window);
+  performance.now = () => now() * {FAST};
+  window.requestAnimationFrame = f => frame(t => f(t * {FAST}));
+}})();"""
+#: Every slide change until the first slide is back: `[page ms, slide number, its clip's ms]`.
+TURN = """new Promise(resolve => {
+  const slides = [...document.querySelectorAll('[data-slide]')], seen = [];
+  const limit = performance.now() + 400000;
+  let at = -1;
+  const step = () => {
+    const k = slides.findIndex(s => s.classList.contains('is-active'));
+    if (k !== at) { at = k; seen.push([performance.now(), k, Number(slides[k].dataset.clipms)]); }
+    if ((k === 0 && seen.length > 1) || performance.now() > limit) resolve(seen);
+    else requestAnimationFrame(step);
+  };
+  step();
+})"""
+ACTIVE = "document.querySelector('.slide.is-active').getAttribute('aria-label')"
+
+
 def test_a_slide_stays_its_clips_own_length_and_the_last_returns_to_the_first(
         real_site: Path, chrome: Chrome) -> None:
-    """With motion on, a slide lasts exactly the clip's own milliseconds and then advances, and
-    the last goes back to the first. The clock is read from the page while the pointer is off
-    the carousel, so no hover holds it."""
+    ident = chrome.ws.call("Page.addScriptToEvaluateOnNewDocument", source=FASTER)["identifier"]
+    try:
+        chrome.load((real_site / "index.html").as_uri(), 1200, 900)
+        away(chrome)
+        seen = chrome.answer(TURN)
+    finally:
+        chrome.ws.call("Page.removeScriptToEvaluateOnNewDocument", identifier=ident)
+    assert [k for _, k, _ in seen] == [*range(10), 0], seen
+    # the first slide was already running when the watch began
+    for (start, k, clip), (end, _, _) in zip(seen[1:], seen[2:], strict=False):
+        assert abs(end - start - clip) <= 1500, f"slide {k + 1}: {end - start:.0f} ms of {clip}"
+
+
+@pytest.mark.parametrize("hold", ["hover", "focus", "choice"])
+def test_a_reader_holds_the_carousel(real_site: Path, chrome: Chrome, hold: str) -> None:
+    """A pointer on it, the keyboard's focus in it or a demo chosen: the slide stays past its
+    clip's end, and the chosen one stays after the pointer has left."""
+    ident = chrome.ws.call("Page.addScriptToEvaluateOnNewDocument", source=FASTER)["identifier"]
+    try:
+        chrome.load((real_site / "index.html").as_uri(), 1200, 900)
+        away(chrome)
+        # a reload keeps the last page's scroll, which would leave the pointer off the slide
+        chrome.answer("scrollTo({top: 0, behavior: 'instant'})")
+        settle(chrome, 50)
+        if hold == "hover":
+            x, y = chrome.answer("(() => { const r = document.querySelector('.slide.is-active')"
+                                 ".getBoundingClientRect(); return [r.x + 60, r.y + 60]; })()")
+            chrome.ws.call("Input.dispatchMouseEvent", type="mouseMoved", x=x, y=y)
+        elif hold == "focus":
+            chrome.answer("document.querySelector('[data-pick=\"0\"]')"
+                          ".focus({focusVisible: true})")
+        else:
+            click_at(chrome, '[data-pick="4"]')
+            away(chrome)
+            chrome.answer("document.activeElement.blur()")
+        before = chrome.answer(ACTIVE)
+        clip = chrome.answer("Number(document.querySelector('.slide.is-active').dataset.clipms)")
+        settle(chrome, (clip + 3000) // FAST)
+        assert chrome.answer(ACTIVE) == before
+    finally:
+        chrome.ws.call("Page.removeScriptToEvaluateOnNewDocument", identifier=ident)
+
+
+ROW_TOP = "document.querySelector('.carousel-row').getBoundingClientRect().top + scrollY"
+
+
+@pytest.mark.parametrize("width", [390, 1200])
+def test_the_controls_stay_put_and_the_active_tab_follows_the_slide(
+        real_site: Path, chrome: Chrome, width: int) -> None:
+    chrome.load((real_site / "index.html").as_uri(), width, 900)
+    settle(chrome)
+    tops = set()
+    for k in range(10):
+        chrome.answer(f"document.querySelector('[data-pick=\"{k}\"]').click()")
+        settle(chrome, 700)
+        tops.add(chrome.answer(ROW_TOP))
+        assert chrome.answer(
+            "(() => { const s = document.querySelector('.carousel-picker');"
+            " const on = [...s.querySelectorAll('[aria-pressed=true][aria-current=true]')];"
+            " const a = on[0].getBoundingClientRect(), b = s.getBoundingClientRect();"
+            " return [on.length, on[0].dataset.pick,"
+            " a.left >= b.left - 1 && a.right <= b.right + 1]; })()") == [1, str(k), True]
+    assert len(tops) == 1, f"the row moved: {tops}"
+    assert chrome.answer("document.querySelector('.carousel-row').offsetHeight") <= 46
+
+
+SHELVES = """[...document.querySelectorAll('.demo-servers > div')].map(c => {
+  const list = c.querySelector('.shots'), nav = c.querySelector('.shelf-nav');
+  return [new Set([...list.children].map(li => li.offsetTop)).size,
+          !!nav && nav.getClientRects().length > 0, Math.round(list.scrollLeft)];
+})"""
+
+
+def test_each_servers_demos_are_one_shelf_on_a_wide_screen_and_a_list_on_a_phone(
+        real_site: Path, chrome: Chrome) -> None:
     chrome.load((real_site / "index.html").as_uri(), 1200, 900)
     settle(chrome)
-    # the deck's buttons step it and come back to where they were
-    click_at(chrome, "[data-carousel-next]")
-    away(chrome)
-    settle(chrome, 100)
-    assert chrome.answer("document.querySelector('.slide.is-active')"
-                         ".getAttribute('aria-label')").startswith("2 of 10")
-    click_at(chrome, "[data-carousel-prev]")
-    away(chrome)
-    settle(chrome, 100)
-    assert chrome.answer("document.querySelector('.slide.is-active')"
-                         ".getAttribute('aria-label')").startswith("1 of 10")
-    # a pause holds the slide still past its clip's end, and the bar says so
-    click_at(chrome, '[data-pick="4"]')
-    away(chrome)
-    settle(chrome, 100)
-    clip = chrome.answer("Number(document.querySelector('.slide.is-active').dataset.clipms)")
-    assert chrome.answer("document.querySelector('[data-carousel-time]').textContent") == \
-        f"Next demo in {(clip + 999) // 1000} s", clip
-    click_at(chrome, "[data-carousel-play]")
-    away(chrome)
-    settle(chrome, 100)
-    said = chrome.answer("document.querySelector('[data-carousel-time]').textContent")
-    assert said.startswith("Paused, "), said
-    settle(chrome, 2000)
-    assert chrome.answer("document.querySelector('[data-carousel-time]').textContent") == said, (
-        "a paused carousel's clock moved")
-    assert chrome.answer("document.querySelector('.slide.is-active')"
-                         ".getAttribute('aria-label')").startswith("5 of 10"), "a pause advanced"
-    # resumed, the slide ends at its clip's own time, not at a rest added after it
-    click_at(chrome, "[data-carousel-play]")
-    away(chrome)
-    taken, label = within(chrome, "6 of 10", 9000)
-    assert label.startswith("6 of 10"), f"the slide never advanced: {label}"
-    assert abs(taken - clip) <= 900, (
-        f"the slide advanced {taken:.0f} ms after the clock resumed and its clip lasts {clip} ms")
-    # from the last slide the carousel goes to the first, at that clip's end too
-    click_at(chrome, '[data-pick="9"]')
-    away(chrome)
-    settle(chrome, 100)
-    last = chrome.answer("Number(document.querySelector('.slide.is-active').dataset.clipms)")
-    taken, label = within(chrome, "1 of 10", 14000)
-    assert label.startswith("1 of 10"), f"the last slide never returned to the first: {label}"
-    assert abs(taken - last) <= 1000, (
-        f"the last slide advanced after {taken:.0f} ms and its clip lasts {last} ms")
+    assert chrome.answer(SHELVES) == [[1, True, 0], [1, True, 0]]
+    click_at(chrome, ".shelf-nav button:last-child")
+    settle(chrome, 900)
+    first, second = chrome.answer(SHELVES)
+    assert first[2] > 0 and second[2] == 0
+    chrome.load((real_site / "index.html").as_uri(), 390, 900)
+    settle(chrome)
+    assert chrome.answer(SHELVES) == [[5, False, 0], [5, False, 0]]
 
 
-def test_reduced_motion_keeps_the_stills_and_hides_the_clock(real_site: Path,
+def test_the_smallest_clips_page_shows_it_across_its_column(real_site: Path,
+                                                           chrome: Chrome) -> None:
+    chrome.load((real_site / "mame/demos/tekken/index.html").as_uri(), 1200, 900)
+    settle(chrome)
+    assert chrome.answer("document.querySelector('.demo-top figure img')"
+                         ".getBoundingClientRect().width") > 500
+    assert chrome.answer("document.querySelectorAll('.demo-top img').length") == 1
+
+
+def test_reduced_motion_keeps_the_stills(real_site: Path,
                                                              chrome: Chrome) -> None:
     chrome.ws.call("Emulation.setEmulatedMedia",
                    features=[{"name": "prefers-reduced-motion", "value": "reduce"}])
@@ -776,9 +834,8 @@ def test_reduced_motion_keeps_the_stills_and_hides_the_clock(real_site: Path,
         assert chrome.answer(
             "(() => { const v = document.querySelector('.slide.is-active video');"
             " return [v.hasAttribute('src'), v.paused,"
-            " document.querySelector('[data-carousel-progress]').hidden,"
             " document.querySelector('[data-carousel-sound]').disabled]; })()") \
-            == [False, True, True, True]
+            == [False, True, True]
     finally:
         chrome.ws.call("Emulation.setEmulatedMedia", features=[])
 

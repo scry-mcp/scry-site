@@ -446,16 +446,16 @@ tbody tr:last-child td{border-bottom:1px solid var(--line)}
 /* The gateway: the demos' carousel in the hero, the capability cards, the knowledge switch. One
    measure for every paragraph: the column's width, with no section overriding it. */
 .carousel{border:1px solid var(--line);background:var(--surface);margin:0;min-width:0}
-/* The stage is the active slide's own height: the deck sits directly under the words, and the
-   height changes on the crossfade's own duration. */
-.carousel-stage{position:relative;display:grid;min-width:0;overflow:hidden;transition:height .5s ease}
+/* Every slide lies in one grid cell, so the stage is as tall as the tallest and the row under
+   it never moves. */
+.carousel-stage{position:relative;display:grid;min-width:0;overflow:hidden}
 .slide{grid-area:1/1;align-self:start;display:flex;flex-direction:column;margin:0;opacity:0;visibility:hidden;
   transition:opacity .5s ease,visibility 0s linear .5s}
 .slide.is-active{opacity:1;visibility:visible;z-index:1;transition:opacity .5s ease}
 .slide .crt{border-width:7px;border-radius:10px;margin:var(--s4) var(--s4) 0;max-width:none;box-shadow:none}
 .slide .crt video{display:block;width:100%;height:100%;object-fit:fill;background:#000}
 /* The sound control sits on the picture, at the clip's top corner, where the eye already is:
-   one icon, always the active clip's, above the scan lines. Its shape is the deck's control and
+   one icon, always the active clip's, above the scan lines. Its shape is the row's arrow and
    the icon inside it is half that, so the picture keeps its room. */
 .carousel-stage .sound-btn{position:absolute;z-index:3;top:calc(var(--s4) + 9px);right:calc(var(--s4) + 9px);
   appearance:none;display:inline-flex;align-items:center;justify-content:center;
@@ -478,52 +478,43 @@ tbody tr:last-child td{border-bottom:1px solid var(--line)}
 .slide-exchange{margin:var(--s2) 0 0;background:var(--bg)}
 .slide-exchange li{grid-template-columns:8.5em minmax(0,1fr);padding:var(--s2) var(--s3);font-size:.9375rem}
 @media (max-width:639px){.slide-exchange li{grid-template-columns:7em minmax(0,1fr)}}
-/* The deck under the slide: the transport and its progress, then the demos to choose from. */
-.carousel-ctl{border-top:1px solid var(--edge);background:var(--surface2);
-  padding:var(--s5) var(--s4) var(--s4);display:grid;gap:var(--s5);min-width:0}
-.carousel-deck{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s4)}
-.carousel-buttons{display:flex;border:1px solid var(--edge)}
-.c-btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:.45em;
-  min-height:44px;min-width:44px;padding:0 14px;background:var(--bg);border:0;border-left:1px solid var(--edge);
-  color:var(--fg);font:600 .8125rem/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
-.carousel-buttons .c-btn:first-child{border-left:0}
-.carousel-buttons [data-carousel-play]{min-width:96px}
+/* The demos' one row: an arrow at each end, the tabs scrolling between them. */
+.carousel-row{display:flex;align-items:stretch;border-top:1px solid var(--edge);background:var(--surface2);min-width:0}
+.c-btn{appearance:none;flex:0 0 44px;display:inline-flex;align-items:center;justify-content:center;
+  min-height:44px;padding:0;background:var(--bg);border:0;color:var(--fg);font:600 .8125rem/1 var(--mono);cursor:pointer}
+.c-btn[data-carousel-prev]{border-right:1px solid var(--edge)}
+.c-btn[data-carousel-next]{border-left:1px solid var(--edge)}
 .c-btn:hover,.c-btn:focus-visible{background:var(--btn);color:var(--onbtn)}
 .c-btn:active{transform:translateY(1px)}
-.c-btn:disabled{cursor:default;color:var(--edge);background:var(--bg)}
-.c-btn:disabled:hover{background:var(--bg);color:var(--edge)}
-.c-btn[hidden],.carousel-progress[hidden],.carousel-time[hidden]{display:none}
-.carousel-meter{display:flex;align-items:center;gap:var(--s3);flex:1 1 260px;min-width:0}
-.carousel-count{font:400 1.125rem/1 var(--pixel);letter-spacing:.08em;color:var(--muted);white-space:nowrap}
-.carousel-count b{font-weight:400;color:var(--red)}
-.carousel-progress{flex:1;min-width:48px;height:8px;background:var(--bg);border:1px solid var(--line);
-  overflow:hidden;transition:opacity .25s ease}
-.carousel-progress span{display:block;height:100%;width:0;background:var(--red);box-shadow:0 0 8px rgba(var(--glow),.8)}
-/* What the bar measures, in a person's words, and the stop said out loud: a frozen bar is a pause. */
-.carousel-time{flex:0 0 auto;font:400 .8125rem/1.15 var(--sans);color:var(--muted);white-space:nowrap;
-  font-variant-numeric:tabular-nums}
-.carousel.is-paused .carousel-time{color:var(--fg)}
-.carousel.is-paused .carousel-progress{opacity:.3}
-.pick-head{margin:0 0 var(--s3);font:600 .8125rem/1 var(--mono);letter-spacing:.08em;
-  text-transform:uppercase;color:var(--muted)}
-.carousel-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s3);
-  margin:0;padding:0;list-style:none}
-@media (min-width:560px){.carousel-picker{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.carousel-picker li{display:flex}
-.carousel-picker button{flex:1;min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr);
-  grid-template-rows:auto auto;align-content:center;column-gap:var(--s2);row-gap:2px;
-  min-height:56px;padding:var(--s2) var(--s3);text-align:left;background:var(--bg);
-  border:1px solid var(--line);color:var(--muted);cursor:pointer}
-.carousel-picker .n{grid-row:1/3;align-self:center;font:400 1rem/1 var(--pixel);color:var(--edge)}
-.carousel-picker .name{font:600 .875rem/1.2 var(--sans);color:var(--fg);
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.carousel-picker .tag{justify-self:start;font-size:.8125rem;padding:3px 5px 2px}
-.carousel-picker button:hover{border-color:var(--edge)}
-.carousel-picker button[aria-current="true"]{background:var(--btn);border-color:var(--btn);
-  box-shadow:0 0 14px rgba(var(--glow),.4)}
-.carousel-picker button[aria-current="true"] .name{color:var(--onbtn)}
-.carousel-picker button[aria-current="true"] .n{color:var(--onbtn);opacity:.75}
-.carousel-picker button[aria-current="true"] .tag{background:rgba(0,0,0,.28);color:var(--onbtn);box-shadow:none}
+.c-btn:disabled,.c-btn:disabled:hover{cursor:default;background:var(--bg);color:var(--edge)}
+.carousel-picker{position:relative;flex:1;min-width:0;display:flex;margin:0;padding:0;list-style:none;
+  overflow-x:auto;scrollbar-width:none}
+.carousel-picker::-webkit-scrollbar{display:none}
+.carousel-picker li{flex:0 0 auto;display:flex;margin:0}
+.carousel-picker button{appearance:none;min-width:44px;min-height:44px;padding:0 var(--s4);background:transparent;
+  border:0;border-bottom:2px solid transparent;color:var(--muted);font:600 .875rem/1.2 var(--sans);
+  white-space:nowrap;cursor:pointer}
+.carousel-picker button:hover{color:var(--fg)}
+.carousel-picker button:focus-visible{outline-offset:-2px}
+.carousel-picker button[aria-current="true"]{color:var(--fg);border-bottom-color:var(--red);
+  box-shadow:inset 0 -10px 14px -10px rgba(var(--glow),.9)}
+
+/* The demos' shelves: from two columns up, each server's cards are one row that scrolls, the
+   next card showing past the edge, so no count of demos leaves one alone on a line. */
+.demo-servers>div{min-width:0}
+.shelf-head{display:flex;align-items:center;justify-content:space-between;gap:var(--s4);margin:0 0 var(--s3)}
+.shelf-head h3{margin:0}
+.shelf-nav{display:flex;border:1px solid var(--edge)}
+.shelf-nav[hidden]{display:none}
+.shelf-nav .c-btn{height:44px}
+.shelf-nav .c-btn+.c-btn{border-left:1px solid var(--edge)}
+@media (max-width:639.98px){.shelf-nav{display:none}}
+@media (min-width:640px){
+  .demo-servers .shots{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding:var(--s3) 0}
+  .demo-servers .shots li{flex:0 0 calc((100% - 2 * var(--s5)) / 2.3);scroll-snap-align:start;margin:0}
+  .demo-servers .shelf .shots{scrollbar-width:none}
+  .demo-servers .shelf .shots::-webkit-scrollbar{display:none}}
+@media (min-width:1100px){.demo-servers .shots li{flex-basis:calc((100% - 3 * var(--s5)) / 3.4)}}
 
 /* The knowledge base: one server's entry at a time. */
 .kb-tabs{display:flex;flex-wrap:wrap;margin:0 0 var(--s5);border-bottom:1px solid var(--line)}
@@ -541,7 +532,7 @@ tbody tr:last-child td{border-bottom:1px solid var(--line)}
 .kb-list code{overflow-wrap:anywhere}
 @media (max-width:639px){.kb-list div{grid-template-columns:1fr;gap:var(--s1)}}
 @media (prefers-reduced-motion: reduce){
-  .carousel-stage,.slide{transition:none}
+  .slide{transition:none}
 }
 .caps li{display:flex;flex-direction:column}
 .caps h3{margin:0 0 var(--s2);font:700 1.125rem/1.35 var(--sans);color:var(--fg)}
