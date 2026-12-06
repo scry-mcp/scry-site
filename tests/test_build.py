@@ -271,9 +271,9 @@ def test_the_carousel_shows_each_demo_once_with_its_clip_and_its_two_blocks(
     assert 'class="takes' not in first
     assert first.count("<li><b>") == 2
     assert "Your client calls" not in first and "SCRY answers" not in first
-    # the lead's caption is the README's own text: it reads on the demo's page, not here
+    # the lead's caption is the README's own sentence: neither page shows it
     assert "On mines: the run its own script makes." not in home
-    assert "On mines: the run its own script makes." in (
+    assert "On mines: the run its own script makes." not in (
         tmp_path / "site/dosbox-x/demos/mines/index.html").read_text()
     # a demo whose lead has no picture takes its motion block's alt
     speedf = home[home.index("aria-label=\"4 of 10: Speedf, MAME\""):]
@@ -435,18 +435,14 @@ def test_a_demo_the_carousel_names_and_the_checkout_lacks_is_invalid(
      "<!-- moments-ms: 4000 -->", "names 2 moments and times 1"),
     ("scry-mame/demos/gridlee/README.md", "<!-- demo-motion:begin -->", "",
      "no '<!-- demo-motion:begin -->'"),
-    ("scry-mame/demos/gridlee/README.md", "### 1. Find the credits", "### Find the credits",
-     "not a list of '### N. Title' steps"),
-    ("scry-mame/demos/gridlee/README.md", "Ask:\n\n> Find", "Ask:\n\nFind", "the example is not"),
-    ("scry-mame/demos/gridlee/README.md", "Reply, 1 of 4 fields:", "Answer:", "the example is not"),
-    ("scry-mame/demos/gridlee/README.md", "```text\nscan(", "```json\nscan(",
-     "a ```text block was expected"),
-    ("scry-mame/demos/gridlee/README.md", "<details><summary>The whole reply", "<div><summary>",
-     "the example is not"),
     ("scry-mame/demos/gridlee/README.md", '<img src="loop.webp"', '<img src="other.webp"',
      "the motion block has no"),
-    ("scry-mame/demos/gridlee/README.md", "<!-- demo-transcript:end -->",
-     "<!-- demo-transcript:end -->\n<!-- demo-transcript:end -->", "no single"),
+    ("scry-mame/demos/gridlee/README.md", "SCRY read the score.\n", "",
+     "'## What SCRY did' is empty"),
+    ("scry-mame/demos/gridlee/README.md", "<!-- demo-try:end -->", "",
+     "no '<!-- demo-try:begin -->'"),
+    ("scry-mame/demos/gridlee/README.md", "<!-- demo-try:end -->",
+     "<!-- demo-try:end -->\n<!-- demo-try:end -->", "not one 'demo-try' block"),
     ("scry-mame/docs/reference/session.md", "### Try it", "Words.\n\n### Try it",
      "holds text before its first '### '"),
     ("scry-mame/docs/reference/session.md", "### What it refuses",
@@ -645,20 +641,76 @@ def test_two_entries_of_one_tool_are_invalid(repos: Path, tmp_path: Path) -> Non
 # ---- a demo's page -------------------------------------------------------------------------
 
 
-def test_a_demo_page_moves_with_its_moments_and_its_steps_are_examples(repos: Path,
-                                                                      tmp_path: Path) -> None:
+def test_a_demo_page_moves_with_its_moments_and_tells_what_was_asked_and_done(
+        repos: Path, tmp_path: Path) -> None:
     page = built(repos, tmp_path, "mame/demos/gridlee/index.html")
     assert '<source media="(prefers-reduced-motion: reduce)" srcset="screen.png">' in page
     assert '<img src="loop.webp" width="640" height="400" alt="gridlee in play">' in page
     assert '<div class="crt tape" style="--ar:1.3333;--pad:0.00%;max-width:640px">' in page
+    assert ('<h2 id="your-request">You ask</h2><p class="requested">&ldquo;What is the gridlee '
+            "score?&rdquo;</p>") in page
     assert "<li><span>The state is loaded back.</span></li>" in page
-    assert "<b>1</b><strong>Find the credits</strong>" in page
-    assert '<span class="tag">Ask</span><p>Find the credits.</p>' in page
-    assert '<p class="reads">The scan holds every byte.</p>' in page
-    assert 'href="../../index.html#install"' in page
+    assert '<div class="two"><section><h2 id="what-scry-did">What SCRY did</h2>' in page
+    assert "<p>SCRY read the score.</p>" in page
+    assert '<h2 id="try-it-yourself">Try it yourself</h2><p>Fetch the ' in page
     assert 'href="../../reference/breakpoints/index.html"' in page
     assert "@keyframes take-1{0%{color:var(--fg)}0.00%{color:var(--fg)}25.00%" in page
-    assert "<!-- demo-transcript" not in page
+    main = page[page.index("<main"):page.index('<h2 id="more-demos">')]
+    for gone in ("PLAY", "demo-transcript", "Run it", "uv run", "Find the credits",
+                 "Tools this demo", "drops a coin and reads"):
+        assert gone not in main
+
+
+@pytest.mark.parametrize(("heading", "cut"), [
+    ("Try it yourself", r"<!-- demo-try:begin -->.*?<!-- demo-try:end -->\n"),
+    ("What SCRY did", r"## What SCRY did\n.*?(?=## Try it yourself)"),
+])
+def test_a_demo_page_with_one_of_the_two_parts_is_one_column(
+        repos: Path, tmp_path: Path, heading: str, cut: str) -> None:
+    f = repos / "scry-mame/demos/gridlee/README.md"
+    text, n = re.subn(cut, "", f.read_text(), flags=re.S)
+    assert n == 1
+    f.write_text(text)
+    page = built(repos, tmp_path, "mame/demos/gridlee/index.html")
+    assert '<div class="two one">' in page
+    assert f">{heading}</h2>" not in page
+
+
+def test_a_demo_with_no_lead_asks_what_its_own_section_says(repos: Path,
+                                                           tmp_path: Path) -> None:
+    track(repos / "scry-mame", "demos/extra/README.md", re.sub(
+        r"<!-- demo-lead:begin extra -->.*?<!-- demo-lead:end extra -->\n",
+        "## You ask\n\nMix an\norange.\n", demo_readme("extra"), flags=re.S))
+    track(repos / "scry-mame", "demos/extra/screen.png", b"\x89PNG")
+    track(repos / "scry-mame", "demos/extra/loop.webp", webp(640, 400, (4000,)))
+    replace(repos / "scry-mame/README.md", "- [`demos/gridlee/`]",
+            "- [`demos/extra/`](demos/extra/): the extra demo, run.\n- [`demos/gridlee/`]")
+    page = built(repos, tmp_path, "mame/demos/extra/index.html")
+    assert '<p class="requested">&ldquo;Mix an orange.&rdquo;</p>' in page
+
+
+def test_a_demo_with_a_video_offers_its_sound_and_one_without_it_does_not(
+        repos: Path, tmp_path: Path) -> None:
+    build.build(repos, tmp_path / "site")
+    site = tmp_path / "site/mame/demos"
+    heard = (site / "lineup/index.html").read_text()
+    assert '<button type="button" class="sound-btn" hidden aria-pressed="false"' in heard
+    assert '<script defer src="../../../demo.js"></script>' in heard
+    assert (tmp_path / "site/demo.js").is_file()
+    silent = (site / "gridlee/index.html").read_text()
+    assert "sound-btn" not in silent and "demo.js" not in silent
+
+
+def test_a_demos_video_the_carousel_does_not_show_is_copied_for_its_page(
+        repos: Path, tmp_path: Path) -> None:
+    replace(repos / "scry-mame/README.md", "- [`demos/gridlee/`]",
+            "- [`demos/extra/`](demos/extra/): the extra demo, run.\n- [`demos/gridlee/`]")
+    track(repos / "scry-mame", "demos/extra/README.md", demo_readme("extra"))
+    track(repos / "scry-mame", "demos/extra/screen.png", b"\x89PNG")
+    track(repos / "scry-mame", "demos/extra/loop.webp", webp(640, 400, (4000,)))
+    track(repos / "scry-mame", "demos/extra/loop.webm", b"extra")
+    build.build(repos, tmp_path / "site")
+    assert (tmp_path / "site/mame/demos/extra/loop.webm").read_bytes() == b"extra"
 
 
 def test_a_picture_that_is_not_an_animated_webp_is_invalid(repos: Path, tmp_path: Path) -> None:
@@ -703,21 +755,10 @@ def test_a_demo_whose_files_cannot_be_shown_is_invalid(repos: Path, tmp_path: Pa
         (gridlee / "screen.png").chmod(0o644)
 
 
-def test_a_guide_with_no_section_under_its_picture_is_invalid(repos: Path,
-                                                             tmp_path: Path) -> None:
-    f = repos / "scry-mame/demos/gridlee/README.md"
-    f.write_text(f.read_text().replace("\n## ", "\n### "))
-    with pytest.raises(Invalid, match="nothing under the motion block is a '## ' section"):
-        build.build(repos, tmp_path / "site")
-
-
-@pytest.mark.parametrize(("old", "new"), [
-    ("<!-- demo-motion:begin -->", "Words before the picture.\n\n<!-- demo-motion:begin -->"),
-    ("<!-- moments-ms:", "Words inside the motion block.\n\n<!-- moments-ms:"),
-])
-def test_a_guide_s_text_the_page_would_not_show_is_invalid(repos: Path, tmp_path: Path,
-                                                          old: str, new: str) -> None:
-    replace(repos / "scry-mame/demos/gridlee/README.md", old, new)
+def test_a_guide_s_text_inside_its_motion_block_is_invalid(repos: Path,
+                                                          tmp_path: Path) -> None:
+    replace(repos / "scry-mame/demos/gridlee/README.md", "<!-- moments-ms:",
+            "Words inside the motion block.\n\n<!-- moments-ms:")
     with pytest.raises(Invalid, match="the page shows only"):
         build.build(repos, tmp_path / "site")
 
@@ -748,17 +789,17 @@ def test_a_demo_folder_named_outside_the_site_s_names_is_invalid(repos: Path,
 
 def test_an_example_of_three_calls_is_invalid() -> None:
     pair = 'Call:\n\n```text\nresume()\n```\n\nReply:\n\n```json\n{"a": 1}\n```\n\n'
-    md = (f"Ask:\n\n> Run it.\n\n{pair}Then:\n\n{pair}Then:\n\n{pair}"
+    md = (f"Here.\n\nAsk:\n\n> Run it.\n\n{pair}Then:\n\n{pair}Then:\n\n{pair}"
           "It ran.\n\n<details><summary>All</summary>\n\nx\n\n</details>\n")
     with pytest.raises(Invalid, match="one or two 'Call:'"):
-        example.parse(md, "x", located=False)
+        example.parse(md, "x")
     two = md.replace(f"Then:\n\n{pair}", "", 1)
-    assert len(example.parse(two, "x", located=False).calls) == 2
+    assert len(example.parse(two, "x").calls) == 2
 
 
 def test_an_example_with_nothing_in_it_is_invalid() -> None:
     with pytest.raises(Invalid, match="the example is not where, 'Ask:'"):
-        example.parse("", "x", located=True)
+        example.parse("", "x")
 
 
 def test_a_reply_value_and_a_line_that_is_no_call_keep_their_colours() -> None:
@@ -781,7 +822,7 @@ def test_a_clip_is_read_from_its_chunks(tmp_path: Path) -> None:
     f = tmp_path / "a.webp"
     f.write_bytes(webp(960, 432, (40, 60, 4608)))
     c = motion.clip(f, "a.webp")
-    assert (c.width, c.height, c.ms, c.length()) == (960, 432, 4708, "0:05")
+    assert (c.width, c.height, c.ms) == (960, 432, 4708)
 
 
 # ---- sources, links, twins ------------------------------------------------------------------
@@ -975,8 +1016,8 @@ def test_a_template_key_inside_a_page_is_left_alone(repos: Path, tmp_path: Path)
 
 def test_a_wav_a_page_links_is_copied_so_the_site_plays_it(repos: Path,
                                                           tmp_path: Path) -> None:
-    replace(repos / "scry-mame/demos/gridlee/README.md", "## Run it",
-            "Held to [music.wav](music.wav).\n\n## Run it")
+    replace(repos / "scry-mame/demos/gridlee/README.md", "SCRY read the score.",
+            "Held to [music.wav](music.wav).")
     track(repos / "scry-mame", "demos/gridlee/music.wav", b"RIFF")
     build.build(repos, tmp_path / "site")
     page = (tmp_path / "site/mame/demos/gridlee/index.html").read_text()

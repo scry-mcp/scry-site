@@ -315,6 +315,38 @@ def without_lead(md: str) -> str:
     return _LEAD_BLOCK.sub(kept, md)
 
 
+def demo_ask(md: str, demo: str, where: str) -> str:
+    """What the reader asks, as markdown: the lead block's "You ask" cell, else the guide's
+    `## You ask` section."""
+    if f"<!-- demo-lead:begin {demo} -->" in md:
+        return demo_lead(md, demo, where).rows[0][1]
+    return " ".join(section(md, "You ask", where).split())
+
+
+@dataclass(frozen=True)
+class Guide:
+    """What a demo's page says under its picture, as markdown; either part may be empty."""
+
+    story: str
+    try_it: str
+
+
+def demo_guide(md: str, where: str) -> Guide:
+    """The guide's `## What SCRY did` section and its `<!-- demo-try:begin -->` block."""
+    hidden = masked(md)
+    story = ""
+    if re.search(r"^## What SCRY did$", hidden, re.M):
+        story = section(md, "What SCRY did", where).strip()
+        if not story:
+            raise Invalid(f"{where}: '## What SCRY did' is empty")
+    try_it = ""
+    if "<!-- demo-try:" in hidden:
+        try_it = marked(md, "demo-try", "", where).strip()
+        if not try_it or hidden.count("<!-- demo-try:") != 2:
+            raise Invalid(f"{where}: not one 'demo-try' block with its sentence")
+    return Guide(story, try_it)
+
+
 @dataclass(frozen=True)
 class Motion:
     """A demo guide's moving picture: its alt text, its moments and how long each lasts."""

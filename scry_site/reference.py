@@ -132,7 +132,7 @@ def main(t: Tool, *, server: str, server_key: str, crumbs: str,
     for title, md in t.sections:
         parts.append(f'<h2 id="{slug(title)}">{html.escape(title)}</h2>')
         if title == "Try it":
-            ex = example.parse(md, where, located=True)
+            ex = example.parse(md, where)
             parts.append(example.render(ex, caption=inline(ex.where), inline=inline, block=block))
         elif title == "Arguments":
             dl, rest = _definitions(md, _ARGUMENT, where, inline)

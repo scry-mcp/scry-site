@@ -251,16 +251,10 @@ def carousel(slides: list[Slide]) -> str:
             f'aria-pressed="{"true" if active else "false"}" '
             f'aria-label="{html.escape(s.name)}, {html.escape(s.server)}">'
             f"{html.escape(s.name)}</button></li>")
-    sound = (
-        '<button type="button" class="sound-btn" data-carousel-sound aria-pressed="false" '
-        f'aria-label="{"Turn the sound on" if first.video else "This clip has no sound"}" '
-        f'title="{"Turn the sound on" if first.video else "This clip has no sound"}"'
-        f'{" disabled" if not first.video else ""}>'
-        '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">'
-        '<path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/>'
-        '<g stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none">'
-        '<path class="on-waves" d="M15.5 9a4.2 4.2 0 0 1 0 6M18.5 6.5a8.4 8.4 0 0 1 0 11"/>'
-        '<path class="off-slash" d="M16 9.5l5 5M21 9.5l-5 5"/></g></svg></button>')
+    label = "Turn the sound on" if first.video else "This clip has no sound"
+    sound = motion.sound_button(
+        f'data-carousel-sound aria-pressed="false" aria-label="{label}" title="{label}"'
+        f'{" disabled" if not first.video else ""}')
     return (
         '<div class="carousel" role="region" data-carousel aria-roledescription="carousel" '
         'aria-label="Demos of MAME and DOSBox-X">\n'

@@ -75,3 +75,23 @@ Each server's demos are one shelf that scrolls, so no number of demos leaves one
 The page says what the tools do before it shows the demos, because the hero already moves.
 
 A demo's motion has no weight limit: one made the pictures smaller than they can be read.
+
+## 2026-12-05: a demo's page tells what was done, and running text is larger
+
+A demo's page was its README: the ROM, the command to run it, every call with its reply and a
+table of tools. A person could not read it. The page now holds the title, the clip with what was
+asked and its moments, the story of what SCRY did beside where to try it, and more demos. The
+rest stays in the README, where somebody running the demo is. The line under the clip with its
+name and length is gone.
+
+The story and the sentence that says where to try are written in each server's README, so the
+words about a server stay the server's.
+
+Running text is larger on every page and has one measure, set once in `site.css`: the columns
+alone let a line run too long to read at that size.
+
+## 2026-12-05: a demo's page opens its clip's sound
+
+The sound was only on the home, so whoever came to watch one demo found it silent. A demo with a
+video plays it muted on its page, with the same control as the carousel. It starts muted because
+a browser starts a clip by itself only that way.

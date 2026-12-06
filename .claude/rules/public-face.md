@@ -26,7 +26,7 @@ paths:
 | home | `scry_site/templates/landing.html`, its words written there and its sections filled by `scry_site/build.py` and `scry_site/home.py` | a stranger deciding in a minute whether SCRY is worth installing | one screen says what SCRY does for them, with the carousel of the demos moving and one real question answered by each; then the install per client; then what it can do, the demos, the knowledge base, the two servers |
 | command page | generated, one page per tool, from the servers' reference | somebody using a server who wants one tool: what to ask, what to send, what comes back | the example first, the contract after; read on a phone |
 | family page and reference index | generated from each server's `REFERENCE.md` and `docs/reference/*.md` | somebody looking for the tool that does a thing | a list: each tool's name and its one sentence, linked |
-| demo page | generated from each `demos/*/README.md` | somebody who wants to watch one investigation and try a step of it | the moving picture and its moments, what it shows, the one command, steps to try, the tools it uses, more demos |
+| demo page | generated from each `demos/*/README.md` | somebody who wants to watch one investigation and know what the server did in it | the title, the moving picture, what was asked and its moments, the story beside where to try it, more demos |
 | knowledge base page | `scry_site/knowledge.py`, its column texts included | a reader who wants to know what a number in a reply is, and where it was read | one half per server: what its base names, what each entry is checked against, one entry asked of it with its call explained, and where to read on; a count is the base's own, never typed |
 | document page | generated from every other public markdown (front doors, contributing, scry-core's docs) | that document's own reader | the document as written, in the site's type |
 | privacy and cookies pages | `scry_site/analytics.py` | a visitor deciding whether to accept measurement | who runs the site, what is collected and the cookies it sets, how to change the choice; each at most one screen, in plain words |
@@ -61,7 +61,7 @@ Language: English, every layer. This line is the declaration.
 | every page | a table has at most 3 columns and 12 rows; wider data is a definition list |
 | every page | a visible code block has at most 12 lines; longer output sits in a closed `<details>` |
 | every page | no horizontal scroll at 390 px: `document.documentElement.scrollWidth` equals the viewport |
-| every page | no text under 13 px; running text 16 px or more |
+| every page | no text under 13 px; running text 17 px or more on a phone and 18 px from 960 px |
 | knowledge base page | a server's half: what its base names and what it is checked against; one example of one entry, its visible pane holding the name and at most two rows, the whole entry under a closed `<details>` |
 
 ## The home's hero
@@ -107,7 +107,7 @@ colour with a glow.
 
 ## An example: its shape
 
-One shape on every page that shows a call: the home, a command page, a demo page.
+One shape on every page that shows a call: the home and a command page.
 
 1. **Ask**: what a person would type to their client, at most 25 words, one request, with a
    copy button: it is what a reader pastes into their client.
@@ -135,6 +135,14 @@ transcript), never typed. An example has at most two calls.
   `width` and `height` set, and `loading="lazy"` below the first screen.
 - Where a program leaves the foot of its screen black, the page may cut the tube to the picture.
   The file stays whole.
+- A demo's page holds, in this order: the title; the clip, with `You ask` and the moments; then
+  `What SCRY did` and `Try it yourself`, each from its README (the story and the `demo-try`
+  block) and each absent when the README has none; then `More demos`. It shows no way to run
+  the demo, no calls and no transcript: those are the README's.
+- A demo with a video (`loop.webm`) shows it on its page in the picture's place, muted and
+  looping, with the carousel's sound control on its top corner; the moments follow the video's
+  clock. A demo with no video shows no control. Under reduced motion or Save-Data, and without
+  scripts, the page keeps the picture and shows no control.
 - Under a demo page's picture, the moments are listed, numbered, and the page lights each one
   while it plays. The builder reads the frames' durations out of the file and writes one pair of
   keyframes a moment; the page's script starts the picture again from its first frame and the
@@ -256,19 +264,20 @@ and spaced wide, it carries the mood without copying any title's lettering. It i
 | page title (`h1`) | IBM Plex Sans 700 | 28 px | 40 px |
 | a tool's name | IBM Plex Mono 600 | 28 px | 40 px |
 | section (`h2`) | IBM Plex Sans 700 | 22 px | 26 px |
-| subsection (`h3`) | IBM Plex Sans 700 | 18 px | 20 px |
-| lead, the sentence under a title | IBM Plex Sans 400 | 19 px | 19 px |
-| running text | IBM Plex Sans 400 | 16 px | 17 px |
-| secondary text, captions | IBM Plex Sans 400 | 14 to 15 px | 15 px |
-| code in a pane | IBM Plex Mono 400 | 14 px | 14.4 px |
+| subsection (`h3`) | IBM Plex Sans 700 | 19 px | 21 px |
+| lead, the sentence under a title | IBM Plex Sans 400 | 19 px | 21 px |
+| running text | IBM Plex Sans 400 | 17 px | 18 px |
+| secondary text, captions | IBM Plex Sans 400 | 15 px | 15 px |
+| code in a pane | IBM Plex Mono 400 | 14 px | 15 px |
 | labels in capitals (tags, pane headers, the bar) | IBM Plex Mono 600 | 13 px | 13 to 14 px |
 
 - Line height 1.6 for running text, 1.55 in a pane, 1.2 for headings, 1.04 for the display face.
-  A line of prose is at most 68 characters wide.
+  Running text is at most 34 em wide: one rule in `site.css`, and no section sets its own. A
+  demo page with only one of its two parts is the exception: it takes the page's width.
 - Fraunces is for the home's heading and its section titles only: never a sentence, a tool's
   name, a page title of a document or a control.
 - VT323 is never under 22 px and never a sentence.
-- Inline code is 0.9 em and never under 13 px, on `--surface2`, with no border.
+- Inline code is 0.9 em and never under 14 px, on `--surface2`, with no border.
 
 ### Light and texture
 
@@ -338,8 +347,9 @@ page's moments lit and a tube under the pointer. Nothing else.
   it). From 640 px each server's demos are one shelf that scrolls, with its arrows beside the
   server's tag and the next card showing past the edge, however many there are.
 - A demo's picture is drawn up to its file's width, never capped under 640 px nor over 960 px.
-- On a phone a demo page reads: what it is, the picture, its moments right under it. From
-  960 px the moments stand beside the picture.
+- On a phone a demo page reads: its title, what was asked, the picture, its moments right under
+  it. From 960 px the request and the moments stand beside the picture, and the story and where
+  to try it stand in two columns on the same grid.
 - The foot holds, in this order: the key bar, the small logo with one line naming the three
   repositories and the links to the privacy and cookies pages, the credits line, and the tape's
   end. The links share the logo's row, so the foot is no taller for them.
@@ -352,13 +362,13 @@ page's moments lit and a tube under the pointer. Nothing else.
 | motif | from | where | made of |
 |---|---|---|---|
 | the neon sign | a title card of the 1980s | the logo, the home's heading and section titles | SCRY's own logo and Fraunces in capitals, in red with a glow, a thin red rule fading to the right under a section title |
-| the tape | a rented VHS | under the hero's picture and a demo page's; the foot of every page | one line in VT323: `▶ PLAY` in red, the demo's name and its length; the tape band over the tube. `▶` before "See it run". At the foot of every page `■ STOP` and `◀◀ REWIND`, which is the link back to the top |
+| the tape | a rented VHS | over the hero's picture and a demo page's; the foot of every page | the tape band over the tube, with no line under it. `▶` before "See it run". At the foot of every page `■ STOP` and `◀◀ REWIND`, which is the link back to the top |
 | the CRT | an arcade monitor, a PC's monitor | every demo's picture | a dark bezel with round corners, scan lines and a vignette; the picture fills a 4:3 tube, as it did on the monitor it was made for |
 | the pane | a debugger's window | every call, reply and shell line | a dark title strip with a red lamp and a capital label, a near-black screen, the sixteen-colour text palette for its syntax |
 | the key bar | a DOS file manager's function-key line | the foot of every page | `F1` to `F5` in red on black, a label beside each, each a real link; on a phone the keys grow to fill their two rows |
 | the MAME box | MAME's in-emulator menu | the MAME server's card | a slate box with a white rule and round corners, a centred pixel title, a marker beside the item under the pointer |
 | the DOS screen | the DOS prompt | the DOSBox-X server's card | black, light grey text, a double grey rule, `C:\>` before the name, a `C:\SCRY>` line with a blinking cursor, the item under the pointer in inverse video |
-| the numerals | a terminal | section numbers, the install's steps, a picture's moments, a demo's steps to try | VT323: `01` to `04` in `--muted` for a section, red in a red frame for an install step, red for a moment and a step to try |
+| the numerals | a terminal | section numbers, the install's steps, a picture's moments | VT323: `01` to `04` in `--muted` for a section, red in a red frame for an install step, red for a moment |
 
 A motif is decoration around the content, never over it. The logo is SCRY's own
 (`scry-logo.png`): small in the bar, large and lit in the home's hero.

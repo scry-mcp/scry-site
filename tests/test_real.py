@@ -819,9 +819,9 @@ def test_the_smallest_clips_page_shows_it_across_its_column(real_site: Path,
                                                            chrome: Chrome) -> None:
     chrome.load((real_site / "mame/demos/tekken/index.html").as_uri(), 1200, 900)
     settle(chrome)
-    assert chrome.answer("document.querySelector('.demo-top figure img')"
+    assert chrome.answer("document.querySelector('.demo-top figure video')"
                          ".getBoundingClientRect().width") > 500
-    assert chrome.answer("document.querySelectorAll('.demo-top img').length") == 1
+    assert chrome.answer("document.querySelectorAll('.demo-top video, .demo-top img').length") == 1
 
 
 def test_reduced_motion_keeps_the_stills(real_site: Path,

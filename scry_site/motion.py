@@ -11,6 +11,8 @@ from pathlib import Path
 from scry_site.sources import Invalid
 
 STILL, LOOP = "screen.png", "loop.webp"
+#: The clip with the run's own sound, beside the silent one, where a demo has it.
+VIDEO = "loop.webm"
 #: A full screen is shown 4:3, as on the monitor it was made for. A picture wider than a 16:10
 #: screen is a band cut from one, and keeps that screen's pixel shape: 320 x 144 out of 320 x 200.
 FULL, WIDEST = 4 / 3, 16 / 10
@@ -32,10 +34,6 @@ class Clip:
     @property
     def aspect(self) -> float:
         return max(FULL, self.width / self.height * FULL / WIDEST)
-
-    def length(self) -> str:
-        s = round(self.ms / 1000)
-        return f"{s // 60}:{s % 60:02d}"
 
 
 def cap(c: Clip) -> int:
@@ -80,9 +78,14 @@ def picture(base: str, c: Clip, alt: str, *, tape: bool = False, lazy: bool = Fa
             f'alt="{html.escape(alt)}"></picture></div>')
 
 
-def osd(name: str, c: Clip) -> str:
-    return (f'<p class="osd" aria-hidden="true"><span class="rec">&#9654; PLAY</span>'
-            f"<span>{html.escape(name.upper())} {c.length()}</span></p>")
+def sound_button(attrs: str) -> str:
+    """The control that opens a clip's sound: an icon, its state and its name in `attrs`."""
+    return (f'<button type="button" class="sound-btn" {attrs}>'
+            '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">'
+            '<path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/>'
+            '<g stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none">'
+            '<path class="on-waves" d="M15.5 9a4.2 4.2 0 0 1 0 6M18.5 6.5a8.4 8.4 0 0 1 0 11"/>'
+            '<path class="off-slash" d="M16 9.5l5 5M21 9.5l-5 5"/></g></svg></button>')
 
 
 def keyframes(c: Clip, ms: tuple[int, ...], where: str) -> str:

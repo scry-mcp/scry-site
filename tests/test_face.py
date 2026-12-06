@@ -31,8 +31,7 @@ def site_css() -> str:
 
 
 def paragraph_caps(css: str) -> list[str]:
-    """Every selector that caps a paragraph's width, whichever rule or media query holds it: the
-    columns set the width, and no paragraph measure stands anywhere."""
+    """Every selector that caps a paragraph's width, whichever rule or media query holds it."""
     css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
     found = []
     for selectors, body in _RULE.findall(css):
@@ -59,11 +58,12 @@ def profile_table() -> list[tuple[str, str, str, str, str, str]]:
 
 
 def test_prose_has_one_width_rule_and_no_section_caps_its_own() -> None:
-    """The columns set the width: no paragraph measure, no section's own cap, and no `--measure`
-    token a second place could drift from."""
+    """Running text has one measure: no section's own cap, and no `--measure` token a second
+    place could drift from."""
     css = site_css()
     assert "--measure" not in css
-    assert paragraph_caps(css) == []
+    assert paragraph_caps(css) == ["p"]
+    assert "p,dd,.doc>ul:not([class])>li,.doc>ol>li{max-width:34em}" in css
 
 
 @pytest.mark.parametrize("rule", [
@@ -76,12 +76,12 @@ def test_prose_has_one_width_rule_and_no_section_caps_its_own() -> None:
 def test_the_width_rule_catches_a_rule_that_caps_a_paragraph(rule: str) -> None:
     """A paragraph cap is caught wherever it stands: a class above it, a media query around it,
     or a combinator before it, none of which the section list alone ever saw."""
-    assert paragraph_caps(site_css() + "\n" + rule) != []
+    assert paragraph_caps(site_css() + "\n" + rule) != ["p"]
 
 
 def test_the_width_rule_leaves_a_paragraph_that_caps_nothing_alone() -> None:
-    assert paragraph_caps(site_css() + "\n.foot p{max-width:none}") == []
-    assert paragraph_caps(site_css() + "\npre{max-width:60ch}") == []
+    assert paragraph_caps(site_css() + "\n.foot p{max-width:none}") == ["p"]
+    assert paragraph_caps(site_css() + "\npre{max-width:60ch}") == ["p"]
 
 
 def test_the_inline_script_stays_inside_the_profiles_budget() -> None:

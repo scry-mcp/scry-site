@@ -453,8 +453,14 @@ class Site:
         more = "".join(cards)
         trail = [(server, f"{p.repo.key}/index.html"),
                  ("Demos", f"{p.repo.key}/index.html#see-it-run"), (p.label, p.out)]
-        body, keys = demos.main(p, sources.motion(p.markdown, where), self.clip(p), server=server,
-                                crumbs=crumbs(p.out, trail), more=more, inline=one, block=many)
+        slug = posixpath.basename(posixpath.dirname(p.src))
+        video = posixpath.join(posixpath.dirname(p.src), motion.VIDEO) in self.files[p.repo.key]
+        body, keys = demos.main(
+            p, sources.motion(p.markdown, where), self.clip(p),
+            sources.demo_guide(p.markdown, where),
+            sources.demo_ask(read(p.repo, p.src), slug, where),
+            script=posixpath.relpath("demo.js", here) if video else "", server=server,
+            crumbs=crumbs(p.out, trail), more=more, inline=one, block=many)
         self.put(p.out, f"{p.label} · SCRY for {server}", describe(p), solo(body), head=keys,
                  nav="demos")
 
@@ -579,7 +585,10 @@ def render_site(rs: list[Repo], into: Path) -> dict[str, int]:
     roots = {r.key: r.root for r in rs}
     media = {(p.repo.key, posixpath.join(posixpath.dirname(p.src), name)):
              posixpath.join(posixpath.dirname(p.out), name)
-             for p in site.pages if p.group == "demos" for name in (motion.STILL, motion.LOOP)}
+             for p in site.pages if p.group == "demos"
+             for name in (motion.STILL, motion.LOOP, motion.VIDEO)
+             if name != motion.VIDEO
+             or posixpath.join(posixpath.dirname(p.src), name) in site.files[p.repo.key]}
     # The carousel plays each slide's own sound beside its silent loop. This exemption is
     # temporary: the servers' new recordings sit untracked in their checkouts until the phase that
     # commits them, and it lets the build copy one that is there and not yet tracked, so the

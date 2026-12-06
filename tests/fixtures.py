@@ -286,7 +286,15 @@ The {demo} demo drops a coin and reads it back.
 uv run python demos/{demo}/demo.py
 ```
 
+## What SCRY did
+
+SCRY read the score.
+
 ## Try it yourself
+
+<!-- demo-try:begin -->
+Fetch the {demo} ROM and [add a breakpoint](../../docs/reference/breakpoints.md).
+<!-- demo-try:end -->
 
 [Add the server](../../README.md#install) and ask it these.
 

@@ -31,23 +31,25 @@
 /* ---- base -------------------------------------------------------------------------------- */
 *{box-sizing:border-box}
 html{scroll-padding-top:136px;-webkit-text-size-adjust:100%;background:var(--bg);scrollbar-color:var(--line) var(--bg)}
-body{margin:0;background:var(--bg);color:var(--fg);font:400 1rem/1.6 var(--sans);-webkit-font-smoothing:antialiased;position:relative;isolation:isolate}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 1.0625rem/1.6 var(--sans);-webkit-font-smoothing:antialiased;position:relative;isolation:isolate}
 /* film grain, under everything: it never lies over a letter */
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.07;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .7 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
-@media (min-width:960px){body{font-size:1.0625rem}}
+@media (min-width:960px){body{font-size:1.125rem}}
 ::selection{background:var(--btn);color:var(--onbtn)}
 a{color:var(--link);text-decoration-color:var(--red);text-underline-offset:.18em}
 a:hover{text-decoration-thickness:2px}
 :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 img,video{max-width:100%;height:auto}
 p{margin:0 0 var(--s4);text-wrap:pretty}
+/* the one measure of running text; a block that is not prose says max-width:none */
+p,dd,.doc>ul:not([class])>li,.doc>ol>li{max-width:34em}
 h1,h2,h3{margin:0;line-height:1.2;font-family:var(--sans);font-weight:700;text-wrap:balance}
 h1{font-size:clamp(1.75rem,1.2rem + 2.2vw,2.5rem)}
 h2{font-size:clamp(1.375rem,1.2rem + .8vw,1.625rem);margin:var(--s7) 0 var(--s4)}
-h3{font-size:clamp(1.125rem,1.05rem + .3vw,1.25rem);margin:var(--s6) 0 var(--s3)}
+h3{font-size:clamp(1.1875rem,1.1rem + .35vw,1.3125rem);margin:var(--s6) 0 var(--s3)}
 code,kbd,pre{font-family:var(--mono)}
-:not(pre)>code{font-size:max(.9em,.8125rem);background:var(--surface2);padding:.08em .35em;border-radius:3px;overflow-wrap:break-word}
+:not(pre)>code{font-size:max(.9em,.875rem);background:var(--surface2);padding:.08em .35em;border-radius:3px;overflow-wrap:break-word}
 small code{font-size:1em}
 .skip{position:absolute;left:-9999px;top:8px;z-index:20;padding:12px;min-height:44px;background:var(--btn);color:var(--onbtn)}
 .skip:focus{left:8px}
@@ -84,7 +86,7 @@ small code{font-size:1em}
   html{scroll-padding-top:72px}}
 
 /* ---- the foot: the key bar, what the site is, the credits, the tape's end ----------------- */
-.foot{margin-top:var(--s9);border-top:1px solid var(--line);padding:var(--s5) 0 var(--s5);color:var(--muted);font-size:.875rem}
+.foot{margin-top:var(--s9);border-top:1px solid var(--line);padding:var(--s5) 0 var(--s5);color:var(--muted);font-size:.9375rem}
 .keybar{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 var(--s5);padding:0;list-style:none;font:600 .875rem/1 var(--mono)}
 .keybar li{flex:1 1 auto}
 .keybar a{display:flex;text-decoration:none;min-height:44px;align-items:stretch;border:1px solid var(--line)}
@@ -124,7 +126,7 @@ button.btn{cursor:pointer}
 .pane-h::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--blood);box-shadow:0 0 8px rgba(var(--glow),.8);margin-right:var(--s2);flex:none}
 .pane-h small{font:400 .8125rem/1 var(--mono);text-transform:none;letter-spacing:0;margin-left:auto}
 pre{margin:0;padding:var(--s3) var(--s4);color:var(--screenfg);background:var(--screen);font:400 .875rem/1.55 var(--mono);overflow-x:auto;tab-size:2}
-@media (min-width:960px){pre{font-size:.9rem}}
+@media (min-width:960px){pre{font-size:.9375rem}}
 /* a pane wraps its lines at every width: nothing in it is reached by scrolling sideways */
 .pane pre,pre.wrapping{white-space:pre-wrap;overflow-wrap:anywhere}
 /* a shell line that wraps hangs under its command, not under its prompt */
@@ -193,9 +195,8 @@ details.whole[open]>summary{margin-bottom:var(--s2)}
 .crt:hover::after,a:hover .crt::after,a:focus-visible .crt::after{animation:roll .45s linear infinite}
 @keyframes bloom{from{filter:brightness(1.9) saturate(.6)}}
 @keyframes roll{to{background-position:0 3px,0 0}}
-figure.shot{margin:0}
-.osd{display:flex;justify-content:space-between;gap:var(--s4);margin:var(--s2) 0 0;max-width:none;font:400 1.375rem/1 var(--pixel);letter-spacing:.06em;color:var(--fg);text-shadow:0 0 8px rgba(255,255,255,.35)}
-.osd .rec{color:var(--red);text-shadow:0 0 10px rgba(var(--glow),.8)}
+figure.shot{margin:0;position:relative}
+.shot .crt video{display:block;width:100%;height:100%;object-fit:fill;image-rendering:pixelated;background:#000}
 figure.shot figcaption{margin-top:var(--s3);font-size:.9375rem;color:var(--muted)}
 /* what the picture shows, moment by moment; the one on screen is lit while it plays */
 .takes{counter-reset:take;list-style:none;margin:0;padding:0;display:grid;gap:var(--s2) var(--s4);color:var(--fg)}
@@ -337,7 +338,7 @@ figure.shot figcaption{margin-top:var(--s3);font-size:.9375rem;color:var(--muted
 .side .grp{margin:0;padding:var(--s3) var(--s4) var(--s1);font:600 .8125rem/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .side-d{display:none;border:1px solid var(--line);background:var(--surface)}
 .side-d>p:first-child{margin:0;padding:var(--s3) var(--s4) var(--s1);font:600 .8125rem/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--fg)}
-.side .about{margin:0;padding:0 var(--s4) var(--s3);color:var(--muted);font-size:.875rem;line-height:1.45}
+.side .about{margin:0;padding:0 var(--s4) var(--s3);color:var(--muted);font-size:.9375rem;line-height:1.45}
 /* a tool's list opens on the way up to its server's reference, outside the list's own scroll */
 .side .up{display:flex;align-items:center;gap:var(--s2);min-height:44px;padding:0 var(--s4);font:600 .8125rem/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--fg);text-decoration:none;border-bottom:1px solid var(--line)}
 .side .up span{color:var(--red)}
@@ -391,15 +392,16 @@ html:has(.tolist){scroll-padding-bottom:var(--s8)}
 .cmd-head .tags{display:flex;flex-wrap:wrap;gap:var(--s2);margin:0 0 var(--s3)}
 .cmd-name{font:600 clamp(1.75rem,1.3rem + 1.8vw,2.5rem)/1.1 var(--mono);margin:0 0 var(--s3);overflow-wrap:anywhere}
 .cmd-what{font-size:1.1875rem;line-height:1.5;margin:0 0 var(--s4)}
+@media (min-width:960px){.lead,.cmd-what{font-size:1.3125rem}}
 .sig{font:400 .9375rem/1.5 var(--mono);color:var(--muted);margin:0;padding:var(--s3) var(--s4);border-left:3px solid var(--line);background:var(--surface);overflow-wrap:anywhere;max-width:none}
 dl.args{margin:0;padding:0;max-width:none;border-bottom:1px solid var(--line)}
 dl.args>div{padding:var(--s3) 0;border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s1) var(--s4)}
 @media (min-width:640px){dl.args>div{grid-template-columns:13rem minmax(0,1fr)}}
 dl.args dt{font:600 1rem/1.5 var(--mono)}
 dl.args dt small{display:block;font:400 .875rem/1.4 var(--mono);color:var(--muted)}
-dl.args dd{margin:0}
+dl.args dd{margin:0;line-height:1.6;color:var(--fg)}
 .req{color:var(--red);font:600 .8125rem/1 var(--mono);letter-spacing:.04em;text-transform:uppercase}
-table{border-collapse:collapse;width:100%;font-size:.9375rem}
+table{border-collapse:collapse;width:100%;font-size:1rem}
 th,td{text-align:left;vertical-align:top;padding:var(--s2) var(--s3) var(--s2) 0;border-top:1px solid var(--line)}
 th{font:600 .8125rem/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-top:0}
 /* a long value (a digest) breaks anywhere; a name in the first column breaks only at a space */
@@ -423,6 +425,14 @@ tbody tr:last-child td{border-bottom:1px solid var(--line)}
 .demo-top .takes li{grid-template-columns:2.2rem minmax(0,1fr);gap:var(--s3);padding:var(--s3) 0;border-top:1px solid var(--line)}
 .demo-top .takes li::before{font-size:1.75rem}
 .demo-top .takes li:last-child{border-bottom:1px solid var(--line)}
+.demo-top .requested{font-size:1.1875rem}
+/* what SCRY did and how to try it, side by side on the grid of the top of the page; a page with
+   only one of them is a single column across the page */
+@media (min-width:960px){.two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);column-gap:var(--s7);align-items:start}}
+.two>section>h2{border-top:1px solid var(--line);padding-top:var(--s5);margin-top:var(--s7)}
+.two>section>h2::before{content:"";display:inline-block;width:.5em;height:.5em;margin-right:.5em;background:var(--blood);box-shadow:0 0 10px rgba(var(--glow),.7);vertical-align:.08em}
+.two.one{display:block}
+.two.one p{max-width:none}
 
 @media (prefers-reduced-motion:reduce){
   .hero .logo,.prompt .cur{animation:none}
@@ -457,21 +467,23 @@ tbody tr:last-child td{border-bottom:1px solid var(--line)}
 /* The sound control sits on the picture, at the clip's top corner, where the eye already is:
    one icon, always the active clip's, above the scan lines. Its shape is the row's arrow and
    the icon inside it is half that, so the picture keeps its room. */
-.carousel-stage .sound-btn{position:absolute;z-index:3;top:calc(var(--s4) + 9px);right:calc(var(--s4) + 9px);
+.sound-btn{position:absolute;z-index:3;top:19px;right:19px;
   appearance:none;display:inline-flex;align-items:center;justify-content:center;
   width:44px;height:44px;padding:0;background:rgba(10,10,13,.86);color:var(--fg);
   border:1px solid var(--edge);border-radius:4px;box-shadow:0 2px 10px rgba(0,0,0,.55),
   inset 0 0 0 1px rgba(255,255,255,.06);backdrop-filter:blur(4px);cursor:pointer}
-.carousel-stage .sound-btn:hover{background:var(--btn);color:var(--onbtn);border-color:var(--btn)}
-.carousel-stage .sound-btn:focus-visible{outline:2px solid var(--red);outline-offset:2px}
-.carousel-stage .sound-btn:active{transform:translateY(1px)}
-.carousel-stage .sound-btn:disabled{cursor:default;color:var(--muted);background:rgba(10,10,13,.72);border-color:var(--line)}
-.carousel-stage .sound-btn:disabled:hover{background:rgba(10,10,13,.72);color:var(--muted);border-color:var(--line)}
-.carousel-stage .sound-btn .ico{display:block;width:22px;height:22px;flex:0 0 auto}
-.carousel-stage .sound-btn .off-slash{display:inline}
-.carousel-stage .sound-btn .on-waves{display:none}
-.carousel-stage .sound-btn[aria-pressed="true"] .off-slash{display:none}
-.carousel-stage .sound-btn[aria-pressed="true"] .on-waves{display:inline}
+.carousel-stage .sound-btn{top:calc(var(--s4) + 9px);right:calc(var(--s4) + 9px)}
+.sound-btn[hidden]{display:none}
+.sound-btn:hover{background:var(--btn);color:var(--onbtn);border-color:var(--btn)}
+.sound-btn:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.sound-btn:active{transform:translateY(1px)}
+.sound-btn:disabled{cursor:default;color:var(--muted);background:rgba(10,10,13,.72);border-color:var(--line)}
+.sound-btn:disabled:hover{background:rgba(10,10,13,.72);color:var(--muted);border-color:var(--line)}
+.sound-btn .ico{display:block;width:22px;height:22px;flex:0 0 auto}
+.sound-btn .off-slash{display:inline}
+.sound-btn .on-waves{display:none}
+.sound-btn[aria-pressed="true"] .off-slash{display:none}
+.sound-btn[aria-pressed="true"] .on-waves{display:inline}
 .slide-copy{padding:var(--s3) var(--s4) var(--s4)}
 .slide-head{display:flex;align-items:center;flex-wrap:wrap;gap:var(--s2);margin:0 0 var(--s3);font-size:1.0625rem}
 .slide-head b{font-size:1.0625rem}

@@ -9,7 +9,7 @@ The site's own words live in its templates (`scry_site/templates/`) and in the m
 write them: the home's in `home.py`, the knowledge base page's in `knowledge.py`, the privacy
 and cookies pages' in `analytics.py`, and the page titles, the family page's tool count, the
 reference index's lead and the 404 body in `build.py`. `demos.py` and `reference.py` fill pages
-whose text comes from a server.
+whose text, headings aside, comes from a server.
 
 ## Build it
 
@@ -59,7 +59,8 @@ In a demo's `README.md`:
 - no motion block, or one whose moments disagree with their times or with the frames of
   `loop.webp`;
 - a `loop.webp` that is not an animated WebP, or a `loop.webp` or `screen.png` not tracked;
-- no single transcript block of numbered steps;
+- neither a `demo-lead` block's "You ask" row nor a `## You ask` section;
+- an empty `## What SCRY did`, or a `demo-try` block that is empty, repeated or unclosed;
 - a demo folder named outside lowercase letters, digits, `_` and `-`.
 
 In a server's half of the knowledge base, which the build opens from the published file (the
@@ -70,7 +71,7 @@ packages the server's own module names (`scry_site/knowledge.py`):
 - a `knowledge_find` example whose whole reply is not one named entry, which is what the home
   and the knowledge base page show it by.
 
-An example is on a tool's page or a demo's. It must be the request, its quote, one or two calls
+An example is on a tool's page. It must be the request, its quote, one or two calls
 each with its reply, a sentence reading the reply, and the whole reply folded.
 
 A build also stops on a page without a title, and on scry-core's `## Credits` not being the one
@@ -92,7 +93,8 @@ It lists every one of these:
 - `scry_site/example.py` draws every example in one shape and every code block in a framed box.
 - `scry_site/motion.py` reads a demo's `loop.webp`: its size, which sets the screen frame it
   plays in, and its frame times, which light each moment while it plays.
-- `scry_site/home.py` and `scry_site/demos.py` fill the home and each demo's page.
+- `scry_site/home.py` and `scry_site/demos.py` fill the home and each demo's page. A demo with a
+  tracked `loop.webm` gets a sound control on its page, run by `static/demo.js`.
 - `scry_site/knowledge.py` asks the published base what each server serves, and draws
   the home's knowledge base section, the page of its own and the reference index's sentence.
   The counts are never typed. The base is opened in a process of its own, narrowed to each

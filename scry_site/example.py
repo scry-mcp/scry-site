@@ -102,21 +102,17 @@ def _fenced(block: str, language: str, where: str) -> str:
     return m[1]
 
 
-def parse(md: str, where: str, *, located: bool) -> Example:
-    """An example as the reference and the demo guides write it: (a sentence saying where it can
-    be tried, when `located`), `Ask:` and its quote, then one or two `Call:` and `Reply, N of M
+def parse(md: str, where: str) -> Example:
+    """An example as the reference writes it: a sentence saying where it can be tried, `Ask:`
+    and its quote, then one or two `Call:` and `Reply, N of M
     fields:` pairs, the second introduced by one line, then the sentence that reads the reply
     and the whole reply folded."""
     blocks = _whole_details(paragraphs(md))
-    shape = "where, " if located else ""
-    fail = Invalid(f"{where}: the example is not {shape}'Ask:', a quote, one or two 'Call:' and "
-                   "'Reply...' pairs, a reading sentence and a '<details>'")
-    at = 0
-    place = ""
-    if located:
-        if not blocks:
-            raise fail
-        place, at = blocks[0], 1
+    fail = Invalid(f"{where}: the example is not where, 'Ask:', a quote, one or two "
+                   "'Call:' and 'Reply...' pairs, a reading sentence and a '<details>'")
+    if not blocks:
+        raise fail
+    place, at = blocks[0], 1
     if blocks[at:at + 1] != ["Ask:"] or len(blocks) < at + 2 or not blocks[at + 1].startswith(">"):
         raise fail
     ask = " ".join(line.removeprefix(">").strip() for line in blocks[at + 1].split("\n"))
