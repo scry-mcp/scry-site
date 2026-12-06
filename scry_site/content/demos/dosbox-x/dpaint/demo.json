@@ -6,16 +6,24 @@
   "alt": "Deluxe Paint painting a sunset by itself",
   "moments": [
     {
-      "text": "Each `perform` picks a tool and a colour by name and drags: the sky, then the sun.",
-      "ms": 2283
+      "text": "SCRY picks a colour from the palette by its name, using the screen map, and paints the sky.",
+      "ms": 1489
     },
     {
-      "text": "Two more `perform` calls paint the sea and the boat's hull.",
-      "ms": 1926
+      "text": "Then the sun, a yellow circle.",
+      "ms": 1702
     },
     {
-      "text": "The text tool, a click and `send_keys`: SCRY, typed into the picture.",
-      "ms": 1784
+      "text": "Then the sea, across the bottom.",
+      "ms": 1659
+    },
+    {
+      "text": "The boat comes next: its hull, then the mast and the sail.",
+      "ms": 2723
+    },
+    {
+      "text": "Last, it picks the text tool and types SCRY into the picture.",
+      "ms": 1787
     }
   ],
   "story": "SCRY **painted a sunset in Deluxe Paint**, the sea and a boat included, and signed it with its\nname.\n\nIt painted the way you would: **pick a colour, pick a tool, drag the mouse**. For that it used\nSCRY's **screen map**, which gives a name to each button on the screen:\n[`screen_map_write`](../../docs/reference/read.md#screen_map_write) loads the map and\n[`screen_map_find`](../../docs/reference/read.md#screen_map_find) recognises the screen. From\nthen on, [`send_mouse`](../../docs/reference/input.md#send_mouse) only needs the name.\n\nThe strokes went one after another with\n[`perform`](../../docs/reference/sequences.md#perform), and at the end it picked up the keyboard\nand **typed its name** with [`send_keys`](../../docs/reference/input.md#send_keys).",
