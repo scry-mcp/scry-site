@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import sqlite3
 import struct
 import subprocess
@@ -246,94 +247,6 @@ def family(title: str, *names: str) -> str:
             "## What each state means\n\n`armed` is set.\n\n") + "\n".join(
         entry(n, related="\n- [`watch_add`](#watch_add)" if "watch_add" in names else "",
               modes=n == "watch_add", second=n == "watch_add") for n in names)
-
-
-def demo_readme(demo: str, *, picture: bool = True) -> str:
-    """A demo's README: its motion block, its prose and the lead the carousel reads. A demo
-    whose lead carries no picture leaves the motion block's alt in its place."""
-    lead_picture = ""
-    if picture:
-        lead_picture = (
-            '<p align="center"><a href="./"><picture><source media="(prefers-reduced-motion: '
-            f'reduce)" srcset="screen.png"><img src="loop.webp" alt="The run of {demo}">'
-            f'</picture></a></p>\n<p align="center"><em>On {demo}: the run its own script '
-            'makes.</em></p>\n')
-    return f"""# {demo.title()}: a demo of the game
-
-<!-- demo-motion:begin -->
-<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="screen.png"><img src="loop.webp" alt="{demo} in play"></picture></p>
-
-1. The input drops a coin.
-2. The state is loaded
-   back.
-
-<!-- moments-ms: 1000,3000 -->
-<!-- demo-motion:end -->
-
-The {demo} demo drops a coin and reads it back.
-
-<!-- demo-lead:begin {demo} -->
-{lead_picture}
-<table align="center">
-<tr><th align="left">You ask</th><td>What is the {demo} score?</td></tr>
-<tr><th align="left">SCRY</th><td>It scans the game's score and reads it back.</td></tr>
-</table>
-<!-- demo-lead:end {demo} -->
-
-## Run it
-
-```sh
-uv run python demos/{demo}/demo.py
-```
-
-## What SCRY did
-
-SCRY read the score.
-
-## Try it yourself
-
-<!-- demo-try:begin -->
-Fetch the {demo} ROM and [add a breakpoint](../../docs/reference/breakpoints.md).
-<!-- demo-try:end -->
-
-[Add the server](../../README.md#install) and ask it these.
-
-<!-- demo-transcript:begin -->
-### 1. Find the credits
-
-Ask:
-
-> Find the credits.
-
-Call:
-
-```text
-scan(method="start")
-```
-
-Reply, 1 of 4 fields:
-
-```json
-{{"summary": "scan start: 64 KB"}}
-```
-
-The scan holds every byte.
-
-<details><summary>The whole reply</summary>
-
-```json
-{{"summary": "scan start: 64 KB", "status": "ok"}}
-```
-
-</details>
-<!-- demo-transcript:end -->
-
-## Tools this demo uses
-
-| Group | Tools |
-|---|---|
-| [Breakpoints](../../docs/reference/breakpoints.md) | `watch_add` |
-"""
 
 
 def names_family() -> str:
@@ -623,14 +536,9 @@ def server(key: str, label: str, demo: str) -> dict[str, str | bytes]:
         "docs/reference/machine.md": family("Machine", "screen_view", "record", "state_write",
                                             "state_list", "perform", "promote"),
     }
-    for name in (demo, *CAROUSEL_DEMOS[key]):
-        files[f"demos/{name}/README.md"] = demo_readme(
-            name, picture=name not in ("speedf", "starfire"))
-        files[f"demos/{name}/screen.png"] = b"\x89PNG"
-        files[f"demos/{name}/loop.webp"] = webp(640, 400, (500, 500, 1000, 2000))
-    # The carousel's first two slides carry the sound its control opens.
-    for name in {"mame": ("lineup",), "dosbox-x": ("mines",)}[key]:
-        files[f"demos/{name}/loop.webm"] = b"webm" * 8
+    # The front page's own lead shows the front demo's picture from the repository.
+    files[f"demos/{demo}/screen.png"] = b"\x89PNG"
+    files[f"demos/{demo}/loop.webp"] = webp(640, 400, (500, 500, 1000, 2000))
     return files
 
 
@@ -664,3 +572,67 @@ def make(base: Path) -> Path:
     for key in PACKAGES:
         set_base(base, key)
     return base
+
+
+def demo_data(demo: str, *, scry: bool = True) -> dict[str, object]:
+    """What a demo's `demo.json` holds: two moments, a story and a try-it sentence."""
+    data: dict[str, object] = {
+        "title": f"{demo.title()}: a demo of the game",
+        "description": f"The {demo} demo drops a coin and reads it back.",
+        "sentence": f"the {demo} demo, run by its own script.",
+        "ask": f"What is the {demo} score?",
+        "alt": f"{demo} in play",
+        "moments": [{"text": "The input drops a coin.", "ms": 1000},
+                    {"text": "The state is loaded back.", "ms": 3000}],
+        "story": "SCRY read the score.",
+        "try_it": f"Fetch the {demo} ROM and "
+                  "[add a breakpoint](../../docs/reference/breakpoints.md).",
+    }
+    if scry:
+        data["scry"] = "It scans the game's score and reads it back."
+    return data
+
+
+def write_demo(root: Path, key: str, name: str, *, video: bytes = b"", listed: bool = True) -> None:
+    """A demo's folder under `root`, with its media, listed last in its server's order."""
+    folder = root / key / name
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "demo.json").write_text(json.dumps(demo_data(name)), encoding="utf-8")
+    (folder / "screen.png").write_bytes(b"\x89PNG")
+    (folder / "loop.webp").write_bytes(webp(640, 400, (500, 500, 1000, 2000)))
+    if video:
+        (folder / "loop.webm").write_bytes(video)
+    index = root / key / "index.json"
+    order = json.loads(index.read_text())["order"] if index.is_file() else []
+    if listed and name not in order:
+        index.write_text(json.dumps({"order": [*order, name]}), encoding="utf-8")
+
+
+def edit_demo(root: Path, key: str, name: str, **changes: object) -> None:
+    """Set fields of a demo's `demo.json`; a value of None takes the field out."""
+    f = root / key / name / "demo.json"
+    data = json.loads(f.read_text())
+    for field, value in changes.items():
+        if value is None:
+            data.pop(field, None)
+        else:
+            data[field] = value
+    f.write_text(json.dumps(data), encoding="utf-8")
+
+
+def drop_demo(root: Path, key: str, name: str) -> None:
+    """Take a demo's folder and its place in the order away."""
+    shutil.rmtree(root / key / name)
+    index = root / key / "index.json"
+    order = [n for n in json.loads(index.read_text())["order"] if n != name]
+    index.write_text(json.dumps({"order": order}), encoding="utf-8")
+
+
+def make_content(root: Path) -> Path:
+    """The demos the fixture servers' fronts list, as the site holds them."""
+    for key in ("mame", "dosbox-x"):
+        front = "gridlee" if key == "mame" else "monkey"
+        for name in dict.fromkeys([front, *CAROUSEL_DEMOS[key]]):
+            video = b"webm" * 8 if name in ("lineup", "mines") else b""
+            write_demo(root, key, name, video=video)
+    return root

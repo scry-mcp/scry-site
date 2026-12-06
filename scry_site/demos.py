@@ -7,7 +7,8 @@ import html
 from collections.abc import Callable
 
 from scry_site import motion
-from scry_site.sources import Guide, Motion, Page
+from scry_site.content import Guide, Motion
+from scry_site.sources import Page
 
 
 def main(page: Page, m: Motion, c: motion.Clip, guide: Guide, ask: str, *, script: str,
@@ -15,7 +16,7 @@ def main(page: Page, m: Motion, c: motion.Clip, guide: Guide, ask: str, *, scrip
          block: Callable[[str], str]) -> tuple[str, str]:
     """The page, and the keyframes that light its moments. `script` is the address of the sound's
     script, empty for a demo with no video."""
-    where = f"{page.repo.name}/{page.src}"
+    where = f"content/demos/{page.repo.key}/{page.src.split('/')[1]}/demo.json"
     tag = "mame" if page.repo.key == "mame" else "dos"
     takes = "".join(f"<li><span>{inline(t)}</span></li>" for t in m.moments)
     parts = "".join(

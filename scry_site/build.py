@@ -22,6 +22,7 @@ from pathlib import Path
 
 from scry_site import (
     analytics,
+    content,
     demos,
     example,
     home,
@@ -282,9 +283,10 @@ def guard(base: Path, out: Path) -> None:
 class Site:
     """One build: the sources read, the pages rendered, the files to copy."""
 
-    def __init__(self, rs: list[Repo]) -> None:
+    def __init__(self, rs: list[Repo], demos: dict[str, list[content.Demo]]) -> None:
         self.rs = rs
-        self.pages, self.families, self.files = collect(rs)
+        self.demos = {(d.server, d.slug): d for found in demos.values() for d in found}
+        self.pages, self.families, self.files = collect(rs, demos)
         self.links = render.Links({(p.repo.key, p.src): p.out for p in self.pages}, self.files)
         self.tools: dict[str, list[reference.Tool]] = {}
         self.tool_pages: dict[tuple[str, str], str] = {}
@@ -327,12 +329,14 @@ class Site:
             raise Invalid(f"{self.repo(key).name}: no entry of `{name}` in its reference, which "
                           "the knowledge base page links") from None
 
+    def demo_of(self, page: Page) -> content.Demo:
+        return self.demos[(page.repo.key, posixpath.basename(posixpath.dirname(page.src)))]
+
     def clip(self, page: Page) -> motion.Clip:
-        src = posixpath.join(posixpath.dirname(page.src), motion.LOOP)
-        if src not in self.files[page.repo.key]:
-            raise Invalid(f"{page.repo.name}: {src} is not tracked, and every demo is shown moving")
+        d = self.demo_of(page)
         if page.out not in self.clips:
-            self.clips[page.out] = motion.clip(page.repo.root / src, f"{page.repo.name}/{src}")
+            self.clips[page.out] = motion.clip(
+                d.folder / motion.LOOP, f"content/demos/{d.server}/{d.slug}/{motion.LOOP}")
         return self.clips[page.out]
 
     def put(self, page_out: str, title: str, description: str, body: str, *, head: str = "",
@@ -343,8 +347,6 @@ class Site:
 
     def demo_list(self) -> list[home.Demo]:
         """Every demo once, by name: each server's own order, a demo both servers run once."""
-        said = {r.key: sources.demo_sentences(read(r, "README.md"), f"{r.name}/README.md")
-                for r in self.rs if r.key != "core"}
         server_order = {k: i for i, (k, _, _) in enumerate(sources.SERVERS)}
 
         def folder(p: Page) -> str:
@@ -356,11 +358,7 @@ class Site:
         found = []
         for name, ps in by_name.items():
             first = ps[0]
-            says = said[first.repo.key].get(name)
-            if says is None:
-                raise Invalid(f"{first.repo.name}/README.md: 'See it run' does not list "
-                              f"demos/{name}/")
-            text = inline(says)
+            text = inline(self.demo_of(first).sentence)
             text = text[:1].upper() + text[1:]
             found.append(home.Demo(name, first.label, text, tuple(ps), self.clip(first)))
         return found
@@ -378,26 +376,28 @@ class Site:
         return home.mosaic(groups)
 
     def slides(self) -> list[home.Slide]:
-        """The carousel's demos, in its order: each one's page, its motion block, its own lead
-        and the clip beside it. A demo the order names and the checkout does not hold stops the
-        build: the home shows every one of them."""
+        """The carousel's demos, in its order: each one's page, its two blocks and the clip
+        beside it. A demo the order names and the site does not hold stops the build: the home
+        shows every one of them."""
         found = []
         for key, slug in home.CAROUSEL:
             page = next((p for p in self.pages if p.repo.key == key and p.group == "demos"
                          and posixpath.basename(posixpath.dirname(p.src)) == slug), None)
             if page is None:
-                raise Invalid(f"{self.repo(key).name}: demos/{slug}/README.md is not tracked, "
-                              "and the carousel shows it")
-            where = f"{page.repo.name}/{page.src}"
-            led = sources.demo_lead(read(page.repo, page.src), slug, where)
-            m = sources.motion(page.markdown, where)
+                raise Invalid(f"content/demos/{key}/{slug}: the carousel shows it, and the site "
+                              "holds no such demo")
+            d = self.demo_of(page)
+            where = f"content/demos/{key}/{slug}/demo.json"
+            if not d.scry:
+                raise Invalid(f"{where}: the carousel shows it, and it has no 'scry' sentence")
             c = self.clip(page)
-            if sum(m.ms) != c.ms:
-                raise Invalid(f"{where}: the moments last {sum(m.ms)} ms and its clip {c.ms} ms")
-            src = posixpath.join(posixpath.dirname(page.src), "loop.webm")
+            if sum(d.motion.ms) != c.ms:
+                raise Invalid(f"{where}: the moments last {sum(d.motion.ms)} ms and its clip "
+                              f"{c.ms} ms")
             found.append(home.Slide(
                 page, page.label, page.repo.label, "mame" if key == "mame" else "dos", c,
-                led.alt or m.alt, led.rows, (page.repo.root / src).is_file()))
+                d.motion.alt, (("You ask", d.ask), ("SCRY", d.scry)),
+                motion.VIDEO in d.media))
         return found
 
     def render_pages(self, ds: list[home.Demo]) -> None:
@@ -439,7 +439,7 @@ class Site:
 
     def demo_page(self, p: Page, ds: list[home.Demo]) -> None:
         server = self.label(p.repo.key)
-        where = f"{p.repo.name}/{p.src}"
+        own = self.demo_of(p)
         one, many = self.writers(p)
         here = posixpath.dirname(p.out)
         cards = []
@@ -453,12 +453,9 @@ class Site:
         more = "".join(cards)
         trail = [(server, f"{p.repo.key}/index.html"),
                  ("Demos", f"{p.repo.key}/index.html#see-it-run"), (p.label, p.out)]
-        slug = posixpath.basename(posixpath.dirname(p.src))
-        video = posixpath.join(posixpath.dirname(p.src), motion.VIDEO) in self.files[p.repo.key]
+        video = motion.VIDEO in own.media
         body, keys = demos.main(
-            p, sources.motion(p.markdown, where), self.clip(p),
-            sources.demo_guide(p.markdown, where),
-            sources.demo_ask(read(p.repo, p.src), slug, where),
+            p, own.motion, self.clip(p), own.guide, own.ask,
             script=posixpath.relpath("demo.js", here) if video else "", server=server,
             crumbs=crumbs(p.out, trail), more=more, inline=one, block=many)
         self.put(p.out, f"{p.label} · SCRY for {server}", describe(p), solo(body), head=keys,
@@ -559,7 +556,7 @@ class Site:
 
 
 def render_site(rs: list[Repo], into: Path) -> dict[str, int]:
-    site = Site(rs)
+    site = Site(rs, content.load([r.key for r in rs if r.key != "core"]))
     ds = site.demo_list()
     slides = site.slides()
     site.render_pages(ds)
@@ -583,30 +580,21 @@ def render_site(rs: list[Repo], into: Path) -> dict[str, int]:
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_text(text, encoding="utf-8")
     roots = {r.key: r.root for r in rs}
-    media = {(p.repo.key, posixpath.join(posixpath.dirname(p.src), name)):
-             posixpath.join(posixpath.dirname(p.out), name)
-             for p in site.pages if p.group == "demos"
-             for name in (motion.STILL, motion.LOOP, motion.VIDEO)
-             if name != motion.VIDEO
-             or posixpath.join(posixpath.dirname(p.src), name) in site.files[p.repo.key]}
-    # The carousel plays each slide's own sound beside its silent loop. This exemption is
-    # temporary: the servers' new recordings sit untracked in their checkouts until the phase that
-    # commits them, and it lets the build copy one that is there and not yet tracked, so the
-    # carousel has its sound meanwhile. It goes when the servers carry the clips, and the site
-    # copies tracked media only.
-    clips = {(s.page.repo.key, posixpath.join(posixpath.dirname(s.page.src), "loop.webm")):
-             posixpath.join(posixpath.dirname(s.page.out), "loop.webm")
-             for s in slides if s.video}
-    copies = {**site.links.copies, **media, **clips}
-    for (key, src), dest_rel in copies.items():
-        if src not in site.files[key] and (key, src) not in clips:
-            raise Invalid(f"{key}: {src} is not tracked, and the site shows every demo's "
-                          "screen and plays its loop")
-        (into / dest_rel).parent.mkdir(parents=True, exist_ok=True)
+    for key, src in site.links.copies:
+        if src not in site.files[key]:
+            raise Invalid(f"{key}: {src} is not tracked, and a page links it")
+    copies = [(roots[key] / src, into / dest) for (key, src), dest in site.links.copies.items()]
+    for p in site.pages:
+        if p.group == "demos":
+            d = site.demo_of(p)
+            copies += [(d.folder / name, into / posixpath.dirname(p.out) / name)
+                       for name in d.media]
+    for source, dest in copies:
+        dest.parent.mkdir(parents=True, exist_ok=True)
         try:
-            shutil.copyfile(roots[key] / src, into / dest_rel)
+            shutil.copyfile(source, dest)
         except OSError as e:
-            raise Invalid(f"cannot copy {key}/{src}: {e}") from e
+            raise Invalid(f"cannot copy {source}: {e}") from e
     shutil.copytree(Path(str(resources.files("scry_site").joinpath("static"))), into,
                     dirs_exist_ok=True)
     (into / ".nojekyll").write_text("", encoding="utf-8")

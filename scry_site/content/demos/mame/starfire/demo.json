@@ -1,0 +1,28 @@
+{
+  "title": "Star Fire: flying the mission from the MCP",
+  "description": "Exidy's *Star Fire* (1979) is a space shooter on a Z80. This demo drops coins into it and finds\nthe byte that counts them with a value scan. A watch then stops the game on the instruction\nthat writes that byte, and a saved state takes a coin back. Its clip is one continuous flight,\nrecorded from a single state with the board's own sound: two coins, START, and the mission they\nbegin, the laser firing while the fuel gauge burns.",
+  "sentence": "Exidy's *Star Fire*, a free ROM, from a cold start to the instruction that counts its coins.",
+  "ask": "Drop a coin and send the ship into the mission.",
+  "alt": "Star Fire taking two coins, starting a mission and firing, its fuel gauge burning",
+  "moments": [
+    {
+      "text": "Two coins drop in and START begins the mission.",
+      "ms": 2507
+    },
+    {
+      "text": "The ship flies over the starfield, its fuel burning.",
+      "ms": 2507
+    },
+    {
+      "text": "Fire sends the laser out and the enemies answer.",
+      "ms": 2507
+    },
+    {
+      "text": "The mission goes on, the fuel reserve falling.",
+      "ms": 2507
+    }
+  ],
+  "story": "",
+  "try_it": "The Star Fire ROM is free to download from [mamedev.org](https://www.mamedev.org/roms/). Everything else is in the\n[repository](https://github.com/scry-mcp/scry-mame/tree/main/demos/starfire).",
+  "scry": "It drops a coin, starts the mission and flies the ship itself, firing at the enemies while the fuel burns."
+}

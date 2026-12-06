@@ -1,0 +1,32 @@
+{
+  "title": "Bricks: breakpoints by name, play with keyboard and mouse",
+  "description": "`BRICKS.COM` is a wall, a ball and a paddle, written in this folder to be debugged as much as\nplayed. This demo stops it by name where each brick falls, reads the score, takes the paddle\nwith keys and with the mouse, and undoes a move with a saved state.",
+  "sentence": "a breakout game this repository builds, stopped by name where each brick falls.",
+  "ask": "Set a breakpoint on the brick collision routine and play a game with the keyboard and the mouse.",
+  "alt": "Bricks on its DOS version: a breakpoint at a brick, the score, the paddle stepped by the keys, the pointer crossing the screen, and the lives frozen",
+  "moments": [
+    {
+      "text": "`resume` runs the game to the breakpoint on `brick_hit`, and the ball falls into the next brick.",
+      "ms": 1484
+    },
+    {
+      "text": "`read_memory` reads the score by its name: twenty points from the two bricks the ball broke.",
+      "ms": 1569
+    },
+    {
+      "text": "`send_keys` steps the paddle right, left and right; the game logs each key.",
+      "ms": 1569
+    },
+    {
+      "text": "With `lives` frozen, the same ball is lost and the status line still reads 3.",
+      "ms": 1569
+    },
+    {
+      "text": "The pointer crosses the screen and the paddle centres itself under it.",
+      "ms": 1726
+    }
+  ],
+  "story": "SCRY **played the game with the keyboard and the mouse**, moving the paddle with\n[`send_keys`](../../docs/reference/input.md#send_keys) and\n[`send_mouse`](../../docs/reference/input.md#send_mouse).\n\nIt followed what was going on through the game's **symbol map**, which lets it work with the\nprogram's own names. A **breakpoint** on the routine that breaks a brick, set with\n[`breakpoint_at`](../../docs/reference/breakpoints.md#breakpoint_at), **stopped the game at the\nhit**, and [`read_memory`](../../docs/reference/read.md#read_memory) read the score.\n\nFinally, it **saved the game** with [`state_write`](../../docs/reference/states.md#state_write),\nlost the ball, went back, and **froze the lives** with\n[`watch_add`](../../docs/reference/breakpoints.md#watch_add). The same ball was lost again, and\nthe game still showed three.",
+  "try_it": "We wrote this game as a demo to test SCRY with. You will find it\n[in the repository](https://github.com/scry-mcp/scry-dosbox-x/tree/main/demos/bricks), with its source code, ready to use.",
+  "scry": "It uses the symbol map to put the breakpoint on the right routine and plays a game with the keyboard and the mouse."
+}

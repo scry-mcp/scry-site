@@ -1,0 +1,28 @@
+{
+  "title": "Gridlee: the trackball walks the character onto the ball's shadow",
+  "description": "Videa's *Gridlee* (1983) runs on a 6809 and is played with a trackball: the character walks the\ngrid, and a bouncing ball is caught by standing where its shadow falls. This demo hands the\ntrackball to the MCP client. It reads the sprite list the game builds, finds the character's\nthree sprites and the ball's shadow, and drives the trackball until the character stands on the\nshadow's column. The game's own list says where the character is after every move, and the clip\nis one continuous film of the walk.",
+  "sentence": "Videa's *Gridlee*, a free ROM, played by the trackball the server drives, walking the character onto the bouncing ball's shadow.",
+  "ask": "Walk the character onto the bouncing ball's shadow with the game's own trackball.",
+  "alt": "Gridlee's character walking back onto the bouncing ball's shadow",
+  "moments": [
+    {
+      "text": "The trackball walks the character back across the grid.",
+      "ms": 2957
+    },
+    {
+      "text": "The character reaches the ball's shadow and stays on it.",
+      "ms": 2957
+    },
+    {
+      "text": "The character holds the shadow's column.",
+      "ms": 2957
+    },
+    {
+      "text": "The ball bounces above the character.",
+      "ms": 2957
+    }
+  ],
+  "story": "SCRY **wrote a Lua script that plays the character** for you.\n\nTo write it, it first **studied the running game** with\n[`read_memory`](../../docs/reference/read.md#read_memory) and found where the character and the\nball's shadow are kept. Then it **launched the script itself**, with\n[`lua`](../../docs/reference/lua.md#lua), inside MAME: from there on, the character follows the\nshadow on its own.",
+  "try_it": "The Gridlee ROM is free to download from [mamedev.org](https://www.mamedev.org/roms/). Everything else is in the\n[repository](https://github.com/scry-mcp/scry-mame/tree/main/demos/gridlee).",
+  "scry": "It reads the ball's shadow in the sprite list the game builds, drives the trackball until the character stands on that column, and holds it there while the ball bounces."
+}

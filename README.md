@@ -3,13 +3,14 @@
 This repository builds the SCRY site from the SCRY repositories' own documents. The site has a
 home, a page per tool of each server, a page per demo with its clip moving, a page on the
 knowledge base, and every other public document. Every word about a server is read from its
-repository at build time; what its knowledge base serves is read from the published file.
+repository at build time, except the demos: their pages are written here, in
+`scry_site/content/demos/`. What a knowledge base serves is read from the published file.
 
 The site's own words live in its templates (`scry_site/templates/`) and in the modules that
 write them: the home's in `home.py`, the knowledge base page's in `knowledge.py`, the privacy
 and cookies pages' in `analytics.py`, and the page titles, the family page's tool count, the
-reference index's lead and the 404 body in `build.py`. `demos.py` and `reference.py` fill pages
-whose text, headings aside, comes from a server.
+reference index's lead and the 404 body in `build.py`. `reference.py` fills pages whose text,
+headings aside, comes from a server; `demos.py` fills each demo's page from its own file.
 
 ## Build it
 
@@ -39,11 +40,7 @@ It stops at the first source that is not in the shape the site reads. In a serve
 - no install block (`<!-- scry-install:begin -->`), a client in it without its sentence and
   one fenced block, or two READMEs listing different clients;
 - a `### Your first question` without exactly one quoted prompt;
-- a `## What you can ask` item that is not a bold question, its tools and a sentence, or that
-  names a tool with no entry in the reference;
-- a `## See it run` that does not list each demo;
-- in scry-dosbox-x's, no `demo-lead` block with its picture and the rows "You ask", "Your
-  client calls" and "SCRY answers".
+- a tool the home names (`home.CAPABILITIES`) that a server's reference has no entry for;
 
 In the reference:
 
@@ -54,14 +51,19 @@ In the reference:
   back, What it refuses, Why it works this way, Related tools and Built on;
 - one tool with two entries.
 
-In a demo's `README.md`:
+In a demo's folder under `scry_site/content/demos/<server>/<name>/`:
 
-- no motion block, or one whose moments disagree with their times or with the frames of
-  `loop.webp`;
-- a `loop.webp` that is not an animated WebP, or a `loop.webp` or `screen.png` not tracked;
-- neither a `demo-lead` block's "You ask" row nor a `## You ask` section;
-- an empty `## What SCRY did`, or a `demo-try` block that is empty, repeated or unclosed;
-- a demo folder named outside lowercase letters, digits, `_` and `-`.
+- a `demo.json` that does not parse or is not one object, holds a field the page does not use or
+  one that is not text, or leaves its title, description, sentence, ask or alt empty;
+- no moments, a moment with no text or with no positive time in milliseconds, or moments whose
+  times disagree with the frames of `loop.webp`;
+- no `screen.png` or `loop.webp`, or a `loop.webp` that is not an animated WebP;
+- a demo the carousel shows with no `scry` sentence, or one `home.CAROUSEL` names that the
+  site does not hold;
+- a server's `index.json` that is missing, is not an object with an `order` list of names, lists
+  a demo twice, lists a name with no folder, or leaves a folder out;
+- a server with no demo;
+- a demo named outside lowercase letters, digits, `_` and `-`.
 
 In a server's half of the knowledge base, which the build opens from the published file (the
 installed `scry-kb-data`, else the `scry-kb` checkout beside the three) and narrows to the
@@ -91,10 +93,12 @@ It lists every one of these:
 - `scry_site/reference.py` cuts each family's page into one page per tool and the family's own
   page. A link to a tool's heading goes to that tool's page.
 - `scry_site/example.py` draws every example in one shape and every code block in a framed box.
+- `scry_site/content.py` reads each demo's `demo.json` and media, and the order of a server's
+  demos from its `index.json`. It also writes the markdown twin of a demo's page.
 - `scry_site/motion.py` reads a demo's `loop.webp`: its size, which sets the screen frame it
   plays in, and its frame times, which light each moment while it plays.
 - `scry_site/home.py` and `scry_site/demos.py` fill the home and each demo's page. A demo with a
-  tracked `loop.webm` gets a sound control on its page, run by `static/demo.js`.
+  `loop.webm` gets a sound control on its page, run by `static/demo.js`.
 - `scry_site/knowledge.py` asks the published base what each server serves, and draws
   the home's knowledge base section, the page of its own and the reference index's sentence.
   The counts are never typed. The base is opened in a process of its own, narrowed to each

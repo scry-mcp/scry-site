@@ -1,0 +1,24 @@
+{
+  "title": "Deluxe Paint: paint a sunset with the MCP's maps",
+  "description": "Electronic Arts' Deluxe Paint II, the 1988 PC version, paints a sunset here, every stroke sent\nby the server. Tools and colours are picked by the names of a screen map, a file that names\nthe program's controls. The picture is checked by reading video memory back, and a value scan\nfinds the byte that holds the current colour.",
+  "sentence": "Deluxe Paint II paints a sunset, and a scan finds the byte that holds its colour; it needs the program.",
+  "ask": "Paint a sunset, a boat at sea and the SCRY text.",
+  "alt": "Deluxe Paint painting a sunset by itself",
+  "moments": [
+    {
+      "text": "Each `perform` picks a tool and a colour by name and drags: the sky, then the sun.",
+      "ms": 2283
+    },
+    {
+      "text": "Two more `perform` calls paint the sea and the boat's hull.",
+      "ms": 1926
+    },
+    {
+      "text": "The text tool, a click and `send_keys`: SCRY, typed into the picture.",
+      "ms": 1784
+    }
+  ],
+  "story": "SCRY **painted a sunset in Deluxe Paint**, the sea and a boat included, and signed it with its\nname.\n\nIt painted the way you would: **pick a colour, pick a tool, drag the mouse**. For that it used\nSCRY's **screen map**, which gives a name to each button on the screen:\n[`screen_map_write`](../../docs/reference/read.md#screen_map_write) loads the map and\n[`screen_map_find`](../../docs/reference/read.md#screen_map_find) recognises the screen. From\nthen on, [`send_mouse`](../../docs/reference/input.md#send_mouse) only needs the name.\n\nThe strokes went one after another with\n[`perform`](../../docs/reference/sequences.md#perform), and at the end it picked up the keyboard\nand **typed its name** with [`send_keys`](../../docs/reference/input.md#send_keys).",
+  "try_it": "",
+  "scry": "It uses maps made from the application's own templates to move around its interface with ease, picks the tools and colours it needs and paints the scene, then types the text."
+}

@@ -15,24 +15,35 @@ import pytest
 from fixtures import (
     CREDITS,
     base_module,
-    demo_readme,
+    drop_demo,
+    edit_demo,
     entry,
     family,
     make,
+    make_content,
     published_file,
     set_base,
     track,
     webp,
+    write_demo,
 )
 from look import paragraph_limits, words
 
-from scry_site import build, example, knowledge, motion, render, seo, sources
+from scry_site import build, content, example, knowledge, motion, render, seo, sources
 from scry_site.check import check
 from scry_site.sources import Invalid
 
 
 @pytest.fixture()
-def repos(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+def demos_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """The site's own demos, small ones: the build reads these, never the package's."""
+    root = make_content(tmp_path / "content")
+    monkeypatch.setattr(content, "default_root", lambda: root)
+    return root
+
+
+@pytest.fixture()
+def repos(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, demos_root: Path) -> Path:
     """Small checkouts, and the published file beside them: the build opens the fixture's file,
     never the package the suite has installed."""
     base = make(tmp_path / "repos")
@@ -124,7 +135,7 @@ def test_the_site_drops_the_authors_name_and_links_optimiza_to_its_github(
 
 
 @pytest.mark.parametrize("source", [
-    "scry-mame/README.md", "scry-mame/CONTRIBUTING.md", "scry-mame/demos/gridlee/README.md",
+    "scry-mame/README.md", "scry-mame/CONTRIBUTING.md",
     "scry-mame/docs/reference/session.md", "scry-core/docs/file-names.md"])
 @pytest.mark.parametrize("link", [
     "[x](https://www.linkedin.com/in/someone-else/)",
@@ -135,6 +146,15 @@ def test_a_linkedin_link_outside_the_credits_line_is_invalid(
     with_real_credits(repos)
     f = repos / source
     f.write_text(f.read_text() + f"\n{link}\n")
+    with pytest.raises(Invalid, match="a mention of LinkedIn"):
+        build.build(repos, tmp_path / "site")
+
+
+def test_a_linkedin_link_in_a_demo_s_story_is_invalid(repos: Path, demos_root: Path,
+                                                      tmp_path: Path) -> None:
+    with_real_credits(repos)
+    edit_demo(demos_root, "mame", "gridlee",
+              story="Read at [x](https://www.linkedin.com/in/someone-else/).")
     with pytest.raises(Invalid, match="a mention of LinkedIn"):
         build.build(repos, tmp_path / "site")
 
@@ -224,17 +244,11 @@ def test_the_demos_section_lists_the_mosaic_of_cards(repos: Path,
             if words(" ".join(re.sub(r"<[^>]+>", " ", s).split())) > 20] == []
 
 
-def test_the_mosaic_is_the_carousels_ten_and_no_other_demo(repos: Path,
+def test_the_mosaic_is_the_carousels_ten_and_no_other_demo(repos: Path, demos_root: Path,
                                                              tmp_path: Path) -> None:
-    """A demo the carousel does not show is not a card either, however many a server lists."""
-    mame = repos / "scry-mame"
-    added = ""
+    """A demo the carousel does not show is not a card either, however many the site holds."""
     for name in ("extra1", "extra2", "extra3"):
-        track(mame, f"demos/{name}/README.md", demo_readme(name))
-        track(mame, f"demos/{name}/screen.png", b"\x89PNG")
-        track(mame, f"demos/{name}/loop.webp", webp(640, 400, (4000,)))
-        added += f"- [`demos/{name}/`](demos/{name}/): the {name} demo, run.\n"
-    replace(mame / "README.md", "## Platforms", f"{added}\n## Platforms")
+        write_demo(demos_root, "mame", name)
     home = built(repos, tmp_path, "index.html")
     below = home[home.index('<section id="demos">'):]
     below = below[:below.index("</section>")]
@@ -271,11 +285,7 @@ def test_the_carousel_shows_each_demo_once_with_its_clip_and_its_two_blocks(
     assert 'class="takes' not in first
     assert first.count("<li><b>") == 2
     assert "Your client calls" not in first and "SCRY answers" not in first
-    # the lead's caption is the README's own sentence: neither page shows it
-    assert "On mines: the run its own script makes." not in home
-    assert "On mines: the run its own script makes." not in (
-        tmp_path / "site/dosbox-x/demos/mines/index.html").read_text()
-    # a demo whose lead has no picture takes its motion block's alt
+    # a slide's picture takes the demo's own alt
     speedf = home[home.index("aria-label=\"4 of 10: Speedf, MAME\""):]
     speedf = speedf[:speedf.index("</article>")]
     assert 'alt="speedf in play"' in speedf
@@ -315,41 +325,34 @@ def test_a_pictures_cap_follows_its_file_between_two_bounds(width: int, shown: i
     assert f'width="{width}" height="{width * 3 // 4}"' in tube
 
 
-def test_a_small_clip_is_not_shown_small_on_its_page_or_its_card(repos: Path,
-                                                                 tmp_path: Path) -> None:
-    track(repos / "scry-mame", "demos/gridlee/loop.webp",
-          webp(160, 120, (500, 500, 1000, 2000)))
+def test_a_small_clip_is_not_shown_small_on_its_page_or_its_card(
+        repos: Path, demos_root: Path, tmp_path: Path) -> None:
+    (demos_root / "mame/gridlee/loop.webp").write_bytes(webp(160, 120, (500, 500, 1000, 2000)))
     page = built(repos, tmp_path, "mame/demos/gridlee/index.html")
     assert '<figure class="shot" style="max-width:640px">' in page
     assert "max-width:160px" not in page
     assert "max-width:160px" not in (tmp_path / "site/index.html").read_text()
 
 
-def test_a_lead_picture_with_no_link_stays_off_the_demos_text(repos: Path,
-                                                              tmp_path: Path) -> None:
-    replace(repos / "scry-mame/demos/gridlee/README.md",
-            '<!-- demo-lead:begin gridlee -->\n',
-            '<!-- demo-lead:begin gridlee -->\n<p align="center"><picture>'
-            '<img src="loop.webp" alt="a second copy"></picture></p>\n')
-    assert "a second copy" not in built(repos, tmp_path, "mame/demos/gridlee/index.html")
-
-
-def test_a_slide_whose_moments_are_not_its_clip_is_invalid(repos: Path,
-                                                           tmp_path: Path) -> None:
-    f = repos / "scry-mame/demos/lineup/README.md"
-    replace(f, "<!-- moments-ms: 1000,3000 -->", "<!-- moments-ms: 1000,2000 -->")
+def test_a_slide_whose_moments_are_not_its_clip_is_invalid(
+        repos: Path, demos_root: Path, tmp_path: Path) -> None:
+    edit_demo(demos_root, "mame", "lineup", moments=[{"text": "One.", "ms": 1000},
+                                                     {"text": "Two.", "ms": 2000}])
     with pytest.raises(Invalid, match="the moments last 3000 ms and its clip 4000 ms"):
         build.build(repos, tmp_path / "site")
 
 
+def test_a_demo_the_carousel_does_not_show_names_its_own_file_when_its_moments_miss_its_clip(
+        repos: Path, demos_root: Path, tmp_path: Path) -> None:
+    write_demo(demos_root, "mame", "extra")
+    edit_demo(demos_root, "mame", "extra", moments=[{"text": "One.", "ms": 1000}])
+    with pytest.raises(Invalid, match=r"content/demos/mame/extra/demo\.json: the moments last"):
+        build.build(repos, tmp_path / "site")
+
+
 def test_a_demo_both_servers_run_is_one_slide_of_the_server_the_carousel_names(
-        repos: Path, tmp_path: Path) -> None:
-    dx = repos / "scry-dosbox-x"
-    track(dx, "demos/lineup/README.md", demo_readme("lineup"))
-    track(dx, "demos/lineup/screen.png", b"\x89PNG")
-    track(dx, "demos/lineup/loop.webp", webp(640, 400, (500, 500, 1000, 2000)))
-    replace(dx / "README.md", "## Platforms",
-            "- [`demos/lineup/`](demos/lineup/): lineup, played.\n\n## Platforms")
+        repos: Path, demos_root: Path, tmp_path: Path) -> None:
+    write_demo(demos_root, "dosbox-x", "lineup")
     home = built(repos, tmp_path, "index.html")
     start = home.index('<section class="hero wrap"')
     hero = home[start:home.index("</section>", start)]
@@ -365,11 +368,10 @@ def test_a_demo_both_servers_run_is_one_slide_of_the_server_the_carousel_names(
     assert (tmp_path / "site/dosbox-x/demos/lineup/index.html").is_file()
 
 
-def test_a_demo_the_readme_does_not_list_is_invalid(repos: Path, tmp_path: Path) -> None:
-    track(repos / "scry-mame", "demos/extra/README.md", demo_readme("extra"))
-    track(repos / "scry-mame", "demos/extra/screen.png", b"\x89PNG")
-    track(repos / "scry-mame", "demos/extra/loop.webp", webp(640, 400, (4000,)))
-    with pytest.raises(Invalid, match="'See it run' does not list demos/extra/"):
+def test_a_demo_the_order_does_not_list_is_invalid(repos: Path, demos_root: Path,
+                                                   tmp_path: Path) -> None:
+    write_demo(demos_root, "mame", "extra", listed=False)
+    with pytest.raises(Invalid, match="the order lists .* and the folders are .*'extra'"):
         build.build(repos, tmp_path / "site")
 
 
@@ -380,32 +382,17 @@ def test_a_client_with_two_code_blocks_is_invalid(repos: Path, tmp_path: Path) -
         build.build(repos, tmp_path / "site")
 
 
-def test_a_slide_whose_demo_has_no_lead_is_invalid(repos: Path, tmp_path: Path) -> None:
-    f = repos / "scry-mame/demos/lineup/README.md"
-    f.write_text(re.sub(r"<!-- demo-lead:begin lineup -->.*?<!-- demo-lead:end lineup -->",
-                        "", f.read_text(), flags=re.S))
-    with pytest.raises(Invalid, match="no '<!-- demo-lead:begin lineup -->'"):
+def test_a_slide_whose_demo_has_no_scry_sentence_is_invalid(
+        repos: Path, demos_root: Path, tmp_path: Path) -> None:
+    edit_demo(demos_root, "mame", "lineup", scry=None)
+    with pytest.raises(Invalid, match="the carousel shows it, and it has no 'scry' sentence"):
         build.build(repos, tmp_path / "site")
 
 
-def test_a_slides_lead_must_carry_its_two_rows_and_its_pictures_alt(
-        repos: Path, tmp_path: Path) -> None:
-    f = repos / "scry-mame/demos/lineup/README.md"
-    replace(f, 'align="left">SCRY</th>', 'align="left">It does</th>')
-    with pytest.raises(Invalid, match="does not carry the rows You ask, SCRY"):
-        build.build(repos, tmp_path / "site")
-    f.write_text(f.read_text().replace("It does", "SCRY"))
-    replace(f, 'alt="The run of lineup"', "")
-    with pytest.raises(Invalid, match="shows a picture with no alt"):
-        build.build(repos, tmp_path / "site")
-
-
-def test_a_demo_the_carousel_names_and_the_checkout_lacks_is_invalid(
-        repos: Path, tmp_path: Path) -> None:
-    subprocess.run(["git", "-C", str(repos / "scry-mame"), "rm", "-q", "--cached",
-                    "demos/speedf/README.md"], check=True)
-    (repos / "scry-mame/demos/speedf/README.md").unlink()
-    with pytest.raises(Invalid, match="demos/speedf/README.md is not tracked"):
+def test_a_demo_the_carousel_names_and_the_site_lacks_is_invalid(
+        repos: Path, demos_root: Path, tmp_path: Path) -> None:
+    drop_demo(demos_root, "mame", "speedf")
+    with pytest.raises(Invalid, match="content/demos/mame/speedf: the carousel shows it"):
         build.build(repos, tmp_path / "site")
 
 
@@ -418,8 +405,6 @@ def test_a_demo_the_carousel_names_and_the_checkout_lacks_is_invalid(
     ("scry-mame/README.md", "### Your first question", "### First",
      "no section '### Your first question'"),
     ("scry-mame/README.md", "> Start", "Start", "holds 0 quoted prompts"),
-    ("scry-mame/README.md", "- [`demos/gridlee/`]", "- [gridlee]",
-     "does not list demos/gridlee/"),
     ("scry-mame/README.md", "<p align=\"center\"><b>", "<p><b>", "no bold opening sentence"),
     ("scry-mame/README.md", "<h1 align=\"center\">", "<div>", "no level-one heading"),
     ("scry-mame/README.md", "</details>\n<!-- scry-install:end", "\n<!-- scry-install:end",
@@ -429,20 +414,6 @@ def test_a_demo_the_carousel_names_and_the_checkout_lacks_is_invalid(
     ("scry-mame/CONTRIBUTING.md", "# Contributing", "Contributing", "no level-one heading"),
     ("scry-core/README.md", "## Credits", "## Thanks", "no section '## Credits'"),
     ("scry-core/README.md", "Developed by", "Made by", "must hold one line"),
-    ("scry-mame/demos/gridlee/README.md", "<!-- moments-ms: 1000,3000 -->",
-     "<!-- moments-ms: 1000,2000 -->", "the moments last 3000 ms and its clip 4000 ms"),
-    ("scry-mame/demos/gridlee/README.md", "<!-- moments-ms: 1000,3000 -->",
-     "<!-- moments-ms: 4000 -->", "names 2 moments and times 1"),
-    ("scry-mame/demos/gridlee/README.md", "<!-- demo-motion:begin -->", "",
-     "no '<!-- demo-motion:begin -->'"),
-    ("scry-mame/demos/gridlee/README.md", '<img src="loop.webp"', '<img src="other.webp"',
-     "the motion block has no"),
-    ("scry-mame/demos/gridlee/README.md", "SCRY read the score.\n", "",
-     "'## What SCRY did' is empty"),
-    ("scry-mame/demos/gridlee/README.md", "<!-- demo-try:end -->", "",
-     "no '<!-- demo-try:begin -->'"),
-    ("scry-mame/demos/gridlee/README.md", "<!-- demo-try:end -->",
-     "<!-- demo-try:end -->\n<!-- demo-try:end -->", "not one 'demo-try' block"),
     ("scry-mame/docs/reference/session.md", "### Try it", "Words.\n\n### Try it",
      "holds text before its first '### '"),
     ("scry-mame/docs/reference/session.md", "### What it refuses",
@@ -661,32 +632,14 @@ def test_a_demo_page_moves_with_its_moments_and_tells_what_was_asked_and_done(
         assert gone not in main
 
 
-@pytest.mark.parametrize(("heading", "cut"), [
-    ("Try it yourself", r"<!-- demo-try:begin -->.*?<!-- demo-try:end -->\n"),
-    ("What SCRY did", r"## What SCRY did\n.*?(?=## Try it yourself)"),
-])
+@pytest.mark.parametrize(("heading", "field"), [("Try it yourself", "try_it"),
+                                                ("What SCRY did", "story")])
 def test_a_demo_page_with_one_of_the_two_parts_is_one_column(
-        repos: Path, tmp_path: Path, heading: str, cut: str) -> None:
-    f = repos / "scry-mame/demos/gridlee/README.md"
-    text, n = re.subn(cut, "", f.read_text(), flags=re.S)
-    assert n == 1
-    f.write_text(text)
+        repos: Path, demos_root: Path, tmp_path: Path, heading: str, field: str) -> None:
+    edit_demo(demos_root, "mame", "gridlee", **{field: ""})
     page = built(repos, tmp_path, "mame/demos/gridlee/index.html")
     assert '<div class="two one">' in page
     assert f">{heading}</h2>" not in page
-
-
-def test_a_demo_with_no_lead_asks_what_its_own_section_says(repos: Path,
-                                                           tmp_path: Path) -> None:
-    track(repos / "scry-mame", "demos/extra/README.md", re.sub(
-        r"<!-- demo-lead:begin extra -->.*?<!-- demo-lead:end extra -->\n",
-        "## You ask\n\nMix an\norange.\n", demo_readme("extra"), flags=re.S))
-    track(repos / "scry-mame", "demos/extra/screen.png", b"\x89PNG")
-    track(repos / "scry-mame", "demos/extra/loop.webp", webp(640, 400, (4000,)))
-    replace(repos / "scry-mame/README.md", "- [`demos/gridlee/`]",
-            "- [`demos/extra/`](demos/extra/): the extra demo, run.\n- [`demos/gridlee/`]")
-    page = built(repos, tmp_path, "mame/demos/extra/index.html")
-    assert '<p class="requested">&ldquo;Mix an orange.&rdquo;</p>' in page
 
 
 def test_a_demo_with_a_video_offers_its_sound_and_one_without_it_does_not(
@@ -702,46 +655,30 @@ def test_a_demo_with_a_video_offers_its_sound_and_one_without_it_does_not(
 
 
 def test_a_demos_video_the_carousel_does_not_show_is_copied_for_its_page(
-        repos: Path, tmp_path: Path) -> None:
-    replace(repos / "scry-mame/README.md", "- [`demos/gridlee/`]",
-            "- [`demos/extra/`](demos/extra/): the extra demo, run.\n- [`demos/gridlee/`]")
-    track(repos / "scry-mame", "demos/extra/README.md", demo_readme("extra"))
-    track(repos / "scry-mame", "demos/extra/screen.png", b"\x89PNG")
-    track(repos / "scry-mame", "demos/extra/loop.webp", webp(640, 400, (4000,)))
-    track(repos / "scry-mame", "demos/extra/loop.webm", b"extra")
+        repos: Path, demos_root: Path, tmp_path: Path) -> None:
+    write_demo(demos_root, "mame", "extra", video=b"extra")
     build.build(repos, tmp_path / "site")
     assert (tmp_path / "site/mame/demos/extra/loop.webm").read_bytes() == b"extra"
 
 
-def test_a_picture_that_is_not_an_animated_webp_is_invalid(repos: Path, tmp_path: Path) -> None:
-    track(repos / "scry-mame", "demos/gridlee/loop.webp", b"RIFF\0\0\0\0WEBPVP8 ")
+def test_a_picture_that_is_not_an_animated_webp_is_invalid(
+        repos: Path, demos_root: Path, tmp_path: Path) -> None:
+    (demos_root / "mame/gridlee/loop.webp").write_bytes(b"RIFF\0\0\0\0WEBPVP8 ")
     with pytest.raises(Invalid, match="not an animated WebP: 0 frames"):
         build.build(repos, tmp_path / "site")
 
 
-def test_a_loop_that_is_not_tracked_is_invalid(repos: Path, tmp_path: Path) -> None:
-    subprocess.run(["git", "-C", str(repos / "scry-mame"), "rm", "-q", "--cached",
-                    "demos/gridlee/loop.webp"], check=True)
-    with pytest.raises(Invalid, match=r"scry-mame: demos/gridlee/loop\.webp is not tracked"):
-        build.build(repos, tmp_path / "site")
-    assert not (tmp_path / "site").exists()
-
-
 @pytest.mark.parametrize(("setup", "message"), [
-    ("still", r"mame: demos/gridlee/screen\.png is not tracked"),
-    ("unreadable", r"cannot copy mame/demos/gridlee/screen\.png"),
-    ("deleted", r"cannot read scry-mame/demos/gridlee/loop\.webp"),
-    ("not_webp", r"scry-mame/demos/gridlee/loop\.webp is not a WebP file"),
+    ("still", r"content/demos/mame/gridlee/demo\.json: the folder holds no screen\.png"),
+    ("unreadable", r"cannot copy .*gridlee/screen\.png"),
+    ("deleted", r"content/demos/mame/gridlee/demo\.json: the folder holds no loop\.webp"),
+    ("not_webp", r"content/demos/mame/gridlee/loop\.webp is not a WebP file"),
 ])
-def test_a_demo_whose_files_cannot_be_shown_is_invalid(repos: Path, tmp_path: Path, setup: str,
-                                                      message: str) -> None:
-    gridlee = repos / "scry-mame/demos/gridlee"
+def test_a_demo_whose_files_cannot_be_shown_is_invalid(
+        repos: Path, demos_root: Path, tmp_path: Path, setup: str, message: str) -> None:
+    gridlee = demos_root / "mame/gridlee"
     if setup == "still":
-        # the README's lead links the still, so that link goes first
-        f = repos / "scry-mame/README.md"
-        f.write_text(f.read_text().replace(' srcset="demos/gridlee/screen.png"', ""))
-        subprocess.run(["git", "-C", str(repos / "scry-mame"), "rm", "-q", "--cached",
-                        "demos/gridlee/screen.png"], check=True)
+        (gridlee / "screen.png").unlink()
     elif setup == "unreadable":
         (gridlee / "screen.png").chmod(0)
     elif setup == "deleted":
@@ -752,23 +689,8 @@ def test_a_demo_whose_files_cannot_be_shown_is_invalid(repos: Path, tmp_path: Pa
         with pytest.raises(Invalid, match=message):
             build.build(repos, tmp_path / "site")
     finally:
-        (gridlee / "screen.png").chmod(0o644)
-
-
-def test_a_guide_s_text_inside_its_motion_block_is_invalid(repos: Path,
-                                                          tmp_path: Path) -> None:
-    replace(repos / "scry-mame/demos/gridlee/README.md", "<!-- moments-ms:",
-            "Words inside the motion block.\n\n<!-- moments-ms:")
-    with pytest.raises(Invalid, match="the page shows only"):
-        build.build(repos, tmp_path / "site")
-
-
-def test_a_motion_block_closing_the_file_is_read(repos: Path, tmp_path: Path) -> None:
-    f = repos / "scry-mame/demos/lineup/README.md"
-    text = f.read_text()
-    f.write_text(text[:text.index("<!-- demo-motion:end -->")] + "<!-- demo-motion:end -->")
-    with pytest.raises(Invalid, match="no '<!-- demo-lead:begin lineup -->'"):
-        build.build(repos, tmp_path / "site")
+        if setup == "unreadable":
+            (gridlee / "screen.png").chmod(0o644)
 
 
 def test_an_index_that_links_no_family_is_invalid(repos: Path, tmp_path: Path) -> None:
@@ -780,10 +702,48 @@ def test_an_index_that_links_no_family_is_invalid(repos: Path, tmp_path: Path) -
         build.build(repos, tmp_path / "site")
 
 
-def test_a_demo_folder_named_outside_the_site_s_names_is_invalid(repos: Path,
-                                                                tmp_path: Path) -> None:
-    track(repos / "scry-mame", "demos/Big Demo/README.md", demo_readme("big"))
-    with pytest.raises(Invalid, match="demo directories named outside"):
+@pytest.mark.parametrize(("change", "message"), [
+    ({"surprise": "x"}, r"unknown fields \['surprise'\]"),
+    ({"title": ""}, "'title' is empty"),
+    ({"ask": 3}, "'ask' must be text"),
+    ({"moments": []}, "'moments' must list at least one moment"),
+    ({"moments": [{"text": "One."}]}, "moment 1 has no positive 'ms'"),
+    ({"moments": [{"text": "One.", "ms": 0}]}, "moment 1 has no positive 'ms'"),
+    ({"moments": [{"text": "One.", "ms": True}]}, "moment 1 has no positive 'ms'"),
+    ({"moments": [{"text": "One.", "ms": "1000"}]}, "moment 1 has no positive 'ms'"),
+    ({"moments": [{"ms": 4000}]}, "moment 1 has no 'text'"),
+])
+def test_a_demo_file_that_breaks_the_shape_is_invalid(
+        repos: Path, demos_root: Path, tmp_path: Path, change: dict[str, object],
+        message: str) -> None:
+    edit_demo(demos_root, "mame", "gridlee", **change)
+    with pytest.raises(Invalid, match=f"content/demos/mame/gridlee/demo.json: .*{message}"):
+        build.build(repos, tmp_path / "site")
+
+
+def test_a_demo_file_that_is_not_json_is_invalid(repos: Path, demos_root: Path,
+                                                 tmp_path: Path) -> None:
+    (demos_root / "mame/gridlee/demo.json").write_text("{", encoding="utf-8")
+    with pytest.raises(Invalid, match="demo.json: cannot read it"):
+        build.build(repos, tmp_path / "site")
+
+
+def test_a_demo_folder_named_outside_the_site_s_names_is_invalid(
+        repos: Path, demos_root: Path, tmp_path: Path) -> None:
+    write_demo(demos_root, "mame", "Big Demo")
+    with pytest.raises(Invalid, match="'Big Demo' is not a name of"):
+        build.build(repos, tmp_path / "site")
+
+
+def test_a_demo_listed_twice_or_with_no_folder_is_invalid(
+        repos: Path, demos_root: Path, tmp_path: Path) -> None:
+    index = demos_root / "mame/index.json"
+    order = json.loads(index.read_text())["order"]
+    index.write_text(json.dumps({"order": [*order, "ghost"]}), encoding="utf-8")
+    with pytest.raises(Invalid, match="the order lists .*'ghost'.* and the folders are"):
+        build.build(repos, tmp_path / "site")
+    index.write_text(json.dumps({"order": [*order, order[0]]}), encoding="utf-8")
+    with pytest.raises(Invalid, match="a demo is listed twice"):
         build.build(repos, tmp_path / "site")
 
 
@@ -921,20 +881,20 @@ def test_a_family_named_index_is_invalid(repos: Path, tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("breaks", ["home", "check"])
-def test_a_failed_build_leaves_the_previous_site(repos: Path, tmp_path: Path,
+def test_a_failed_build_leaves_the_previous_site(repos: Path, demos_root: Path, tmp_path: Path,
                                                  breaks: str) -> None:
     site = tmp_path / "site"
     build.build(repos, site)
     (site / "marker").write_text("previous")
     if breaks == "home":
-        replace(repos / "scry-mame/demos/lineup/README.md", "demo-lead:begin lineup", "x")
+        edit_demo(demos_root, "mame", "lineup", scry=None)
     else:
         f = repos / "scry-mame/docs/reference/session.md"
         f.write_text(f.read_text() + "\n[gone](breakpoints.md#nowhere)\n")
     with pytest.raises(Invalid):
         build.build(repos, site)
     assert (site / "marker").read_text() == "previous"
-    assert sorted(p.name for p in tmp_path.iterdir()) == ["repos", "site"]
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["content", "repos", "site"]
 
 
 @pytest.mark.parametrize("where", [".", "repos", "repos/scry-mame", "file"])
@@ -966,13 +926,10 @@ def test_an_unreadable_source_is_invalid(repos: Path, tmp_path: Path, setup: str
         build.build(repos, tmp_path / "site")
 
 
-def test_names_with_digits_and_hyphens_are_pages(repos: Path, tmp_path: Path) -> None:
+def test_names_with_digits_and_hyphens_are_pages(repos: Path, demos_root: Path,
+                                                 tmp_path: Path) -> None:
     dx = repos / "scry-dosbox-x"
-    track(dx, "demos/speed-fight/README.md", demo_readme("speed-fight"))
-    track(dx, "demos/speed-fight/screen.png", b"\x89PNG")
-    track(dx, "demos/speed-fight/loop.webp", webp(640, 400, (4000,)))
-    replace(dx / "README.md", "## Platforms",
-            "- [`demos/speed-fight/`](demos/speed-fight/): a fight.\n\n## Platforms")
+    write_demo(demos_root, "dosbox-x", "speed-fight")
     replace(dx / "REFERENCE.md", "<!-- scry-reference:end index -->",
             "- [Gfx2](docs/reference/gfx-2.md): Pictures. [`g`](docs/reference/gfx-2.md#g)\n"
             "<!-- scry-reference:end index -->")
@@ -1014,15 +971,25 @@ def test_a_template_key_inside_a_page_is_left_alone(repos: Path, tmp_path: Path)
     assert "<code>{{credits}}</code> and {{body}}." in page
 
 
-def test_a_wav_a_page_links_is_copied_so_the_site_plays_it(repos: Path,
-                                                          tmp_path: Path) -> None:
-    replace(repos / "scry-mame/demos/gridlee/README.md", "SCRY read the score.",
-            "Held to [music.wav](music.wav).")
+def test_a_wav_a_page_links_is_copied_so_the_site_plays_it(
+        repos: Path, demos_root: Path, tmp_path: Path) -> None:
+    edit_demo(demos_root, "mame", "gridlee", story="Held to [music.wav](music.wav).")
     track(repos / "scry-mame", "demos/gridlee/music.wav", b"RIFF")
     build.build(repos, tmp_path / "site")
     page = (tmp_path / "site/mame/demos/gridlee/index.html").read_text()
     assert 'href="music.wav"' in page
     assert (tmp_path / "site/mame/demos/gridlee/music.wav").read_bytes() == b"RIFF"
+
+
+def test_a_demo_s_twin_is_what_its_page_says_with_its_links_resolved(
+        repos: Path, tmp_path: Path) -> None:
+    twin = built(repos, tmp_path, "mame/demos/gridlee/index.md")
+    assert twin.startswith("# Gridlee: a demo of the game\n\nThe gridlee demo drops a coin")
+    assert "## You ask\n\nWhat is the gridlee score?" in twin
+    assert "1. The input drops a coin.\n2. The state is loaded back." in twin
+    assert "## What SCRY did\n\nSCRY read the score." in twin
+    assert "## Try it yourself\n\nFetch the gridlee ROM" in twin
+    assert "](../../reference/breakpoints/index.md)" in twin
 
 
 def test_every_source_page_has_a_markdown_twin_and_llms_txt_lists_them(repos: Path,

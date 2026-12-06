@@ -1,0 +1,28 @@
+{
+  "title": "Speed Fight: a new bat in the middle of a match",
+  "description": "*Speed Fight* (Eco-Games / GAMART, 1994) ran on the same NEC V30 arcade board as *LineUp*.\nThis demo starts it from a start profile, a saved set of `start` arguments kept in the game's\n`.scry/start/speedf.json`. It then drops a coin and takes START through the fighter select into\na real match, so the film plays the game's in-game music and not the attract cycle's. While the\nmatch runs, SCRY gives player 1 the striker's bat in the game's own state and writes the\nstriker's 32 bat colours where the game keeps player 1's bat palette, so the new sprite is\ndrawn in its own colours, with no stop while the match runs. The film is one continuous\nrecording of the match. Its sound is the film's own 480 frames: when the film ends, the saved\nmatch is loaded back, the same rewrite is armed again, and the mixer records that same stretch\nof the board.",
+  "sentence": "the arcade *Speed Fight*, from a copy of the game, started from a file in its `.scry/` folder, with player 1's bat sprite rewritten in the game's own state in the middle of a match.",
+  "ask": "Give player 1 the striker's bat in the middle of a match.",
+  "alt": "Speed Fight's match playing, player 1's bat turning from the alien's blue to the striker's grey with its palette",
+  "moments": [
+    {
+      "text": "The match begins on the court, the alien's bat at the bottom.",
+      "ms": 2000
+    },
+    {
+      "text": "SCRY gives player 1 the striker's bat and its colours mid-rally.",
+      "ms": 2000
+    },
+    {
+      "text": "The rally goes on over the new grey bat as the music plays.",
+      "ms": 2000
+    },
+    {
+      "text": "The match plays on with the striker's bat as both power bars fill.",
+      "ms": 2000
+    }
+  ],
+  "story": "SCRY **changed both player 1's bat sprite and its colours** in the middle of a rally, without\nstopping the match.\n\nUsing the game's symbols and [`read_memory`](../../docs/reference/read.md#read_memory), it\nfound where the game keeps which sprite player 1 is drawn with.\n\nIt also **found the palettes**: the game's master table of colour sets, and the list that says\nwhich set belongs to each fighter. There it read the striker's **32 bat colours**, and it\nlocated the colours player 1's bat was using on screen.\n\nThen a script run with [`lua`](../../docs/reference/lua.md#lua) **made both changes, the sprite\nand the colours**, and told the video interrupt to send the new palette to the screen. Play\nsimply carried on.",
+  "try_it": "You can try it with our two versions of Speed Fight: the [arcade one](https://github.com/MS-DOS-Club/speedf-mame) and the\n[MS-DOS one](https://github.com/MS-DOS-Club/speedf-msdos).",
+  "scry": "It swaps player 1's bat for the striker's in the middle of the rally, colours and all, and the match carries on without a hitch."
+}

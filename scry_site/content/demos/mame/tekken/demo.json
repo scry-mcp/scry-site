@@ -1,0 +1,28 @@
+{
+  "title": "Tekken: untouchable, and one punch to win",
+  "description": "*Tekken* (Namco, 1994) runs on Namco's System 11 board. This demo takes Kazuya into a\none-player match, keeps player 1's health bar full while the CPU lands its blows, and ends the\nround with the simplest punch: a write tap answers the jab's damage with zero, and the game's\nown clamp ends the match. The run is one continuous film from the round's start, and its sound\nis the film's own stretch of the board.",
+  "sentence": "Namco's *Tekken*, from the game's own ROM sets, with player 1 untouchable and one jab ending the round.",
+  "ask": "Make player 1 take the whole barrage without losing health, and turn its simplest punch into a one-hit knockout.",
+  "alt": "Tekken's Kazuya taking the CPU's attack with his health bar full, knocked down and getting up, then ending the round with one jab and PERFECT",
+  "moments": [
+    {
+      "text": "Kazuya stands his ground, taking the CPU's blows on a full health bar.",
+      "ms": 2006
+    },
+    {
+      "text": "The CPU's blows knock Kazuya down, his health bar still full.",
+      "ms": 2006
+    },
+    {
+      "text": "Kazuya gets up and the fight goes on.",
+      "ms": 2006
+    },
+    {
+      "text": "The round ends with PERFECT, and the game replays the final blow.",
+      "ms": 1989
+    }
+  ],
+  "story": "SCRY **searched the machine's memory** with [`scan`](../../docs/reference/scan.md#scan),\nkeeping only the values that went down each time a blow landed on a fighter.\n\nTo make sure it had the real number and not the one on screen, it **read the game's own code**\nwith [`disassemble`](../../docs/reference/read.md#disassemble): the routine that draws the\nhealth bars takes its value from each fighter's record.\n\nThen it **made player 1 untouchable**. A short script, run with\n[`lua`](../../docs/reference/lua.md#lua), writes full health back every frame. The CPU's blows\nstill land and knock Kazuya down, but the bar never moves.\n\nFor the knockout it first **caught the punch landing**:\n[`watch_add`](../../docs/reference/breakpoints.md#watch_add) stops the machine the moment the\ngame writes player 2's health. The script then **intercepts that write and turns it into zero**.\n\nThe game does the rest by itself: **one jab, PERFECT**, and its own replay of the blow.",
+  "try_it": "",
+  "scry": "It finds both fighters' health in memory by watching it fall, holds player 1's bar full while the hits land, and takes player 2's to zero with the first jab."
+}

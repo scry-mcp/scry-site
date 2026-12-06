@@ -8,8 +8,12 @@ import re
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from markdown_it import MarkdownIt
+
+if TYPE_CHECKING:
+    from scry_site.content import Demo
 
 GITHUB = "https://github.com/scry-mcp"
 NAME = r"[a-z0-9_-]+"
@@ -250,132 +254,6 @@ def first_question(md: str, where: str) -> Question:
     return Question("\n\n".join(blocks[:i]), ask, "\n\n".join(blocks[i + 1:]))
 
 
-def demo_sentences(md: str, where: str) -> dict[str, str]:
-    """The sentence `## See it run` gives each demo it lists."""
-    body = section(md, "See it run", where)
-    found = re.findall(rf"^- \[`demos/({NAME})/`\]\(demos/\1/\): (.+?)(?=\n- |\n\n|\Z)", body,
-                       re.M | re.S)
-    if not found:
-        raise Invalid(f"{where}: 'See it run' lists no '- [`demos/<name>/`](demos/<name>/): ...'")
-    return {name: " ".join(text.split()) for name, text in found}
-
-
-@dataclass(frozen=True)
-class DemoLead:
-    """A demo's own lead: the two rows the carousel shows and its picture's alt. The alt is empty
-    when the block carries no picture, and the moving picture's own alt stands in for it."""
-
-    rows: tuple[tuple[str, str], ...]
-    alt: str
-
-
-LEAD_ROWS = ("You ask", "SCRY")
-#: A demo's lead block, which its README carries for the gateway's carousel and the front door.
-_LEAD_BLOCK = re.compile(r"<!-- demo-lead:begin ([\w-]+) -->\n(.*?)<!-- demo-lead:end \1 -->\n?",
-                         re.S)
-
-
-def demo_lead(md: str, demo: str, where: str) -> DemoLead:
-    """The demo's own `<!-- demo-lead:begin <demo> -->` block: its two rows in order, and its
-    picture's alt where it has one. Every other row is ignored: the block may say the call and
-    what the client learns as well."""
-    m = re.search(rf"<!-- demo-lead:begin {re.escape(demo)} -->\n(.*?)"
-                  rf"<!-- demo-lead:end {re.escape(demo)} -->", md, re.S)
-    if not m:
-        raise Invalid(f"{where}: no '<!-- demo-lead:begin {demo} -->' ... 'end' block")
-    body = m[1]
-    rows = tuple((html.unescape(label).strip(), cell.strip()) for label, cell in
-                 re.findall(r'<tr><th align="left">([^<]+)</th><td>(.*?)</td></tr>', body, re.S)
-                 if html.unescape(label).strip() in LEAD_ROWS)
-    if tuple(r[0] for r in rows) != LEAD_ROWS:
-        raise Invalid(f"{where}: the lead of {demo} does not carry the rows "
-                      f"{', '.join(LEAD_ROWS)} in that order, once each")
-    picture = re.search(r"<img\b[^>]*>", body)
-    alt = ""
-    if picture:
-        found = re.search(r'\balt="([^"]*)"', picture.group(0))
-        if not found:
-            raise Invalid(f"{where}: the lead of {demo} shows a picture with no alt")
-        alt = html.unescape(found[1])
-    return DemoLead(rows, alt)
-
-
-#: The picture and the exchange of a lead block. A demo's page shows its picture from the motion
-#: block, and the exchange is the carousel's, so neither belongs in the page's own text.
-_LEAD_PICTURE = re.compile(r'^<p align="center"><(?:a|picture)\b.*?</p>\n?', re.M | re.S)
-_LEAD_TABLE = re.compile(r'^<table align="center">.*?</table>\n?', re.M | re.S)
-
-
-def without_lead(md: str) -> str:
-    """`md` without its demo-lead block's picture and exchange, the caption kept: the carousel
-    takes both, and the caption is the README's own sentence about the demo."""
-    def kept(m: re.Match[str]) -> str:
-        return _LEAD_TABLE.sub("", _LEAD_PICTURE.sub("", m[0]))
-
-    return _LEAD_BLOCK.sub(kept, md)
-
-
-def demo_ask(md: str, demo: str, where: str) -> str:
-    """What the reader asks, as markdown: the lead block's "You ask" cell, else the guide's
-    `## You ask` section."""
-    if f"<!-- demo-lead:begin {demo} -->" in md:
-        return demo_lead(md, demo, where).rows[0][1]
-    return " ".join(section(md, "You ask", where).split())
-
-
-@dataclass(frozen=True)
-class Guide:
-    """What a demo's page says under its picture, as markdown; either part may be empty."""
-
-    story: str
-    try_it: str
-
-
-def demo_guide(md: str, where: str) -> Guide:
-    """The guide's `## What SCRY did` section and its `<!-- demo-try:begin -->` block."""
-    hidden = masked(md)
-    story = ""
-    if re.search(r"^## What SCRY did$", hidden, re.M):
-        story = section(md, "What SCRY did", where).strip()
-        if not story:
-            raise Invalid(f"{where}: '## What SCRY did' is empty")
-    try_it = ""
-    if "<!-- demo-try:" in hidden:
-        try_it = marked(md, "demo-try", "", where).strip()
-        if not try_it or hidden.count("<!-- demo-try:") != 2:
-            raise Invalid(f"{where}: not one 'demo-try' block with its sentence")
-    return Guide(story, try_it)
-
-
-@dataclass(frozen=True)
-class Motion:
-    """A demo guide's moving picture: its alt text, its moments and how long each lasts."""
-
-    alt: str
-    moments: tuple[str, ...]
-    ms: tuple[int, ...]
-
-
-def motion(md: str, where: str) -> Motion:
-    body = marked(md, "demo-motion", "", where)
-    alt = re.search(r'<img src="loop\.webp" alt="([^"]*)"', body)
-    ms = re.search(r"<!-- moments-ms: (\d+(?:,\d+)*) -->", body)
-    moments = re.findall(r"^\d+\. (.+(?:\n(?!\d+\. |\n|<!--).+)*)", body, re.M)
-    if not alt or not ms:
-        raise Invalid(f"{where}: the motion block has no '<img src=\"loop.webp\" alt=...>' or no "
-                      "'<!-- moments-ms: ... -->'")
-    rest = re.sub(r"^<p[^>]*><picture>.*?</picture></p>$", "", body, flags=re.M | re.S)
-    rest = re.sub(r"^\d+\. .+(?:\n(?!\d+\. |\n|<!--).+)*", "", rest, flags=re.M)
-    if rest.replace(ms[0], "").strip():
-        raise Invalid(f"{where}: the motion block holds more than its picture, its moments and "
-                      "their times, and the page shows only those")
-    durations = tuple(int(x) for x in ms[1].split(","))
-    if len(durations) != len(moments):
-        raise Invalid(f"{where}: the motion block names {len(moments)} moments and times "
-                      f"{len(durations)}")
-    return Motion(html.unescape(alt[1]), tuple(" ".join(t.split()) for t in moments), durations)
-
-
 def roster(reference_md: str, where: str) -> list[tuple[str, str, str]]:
     """The families, `(page name, label, sentence)`, in the order of REFERENCE.md's generated
     index."""
@@ -386,15 +264,8 @@ def roster(reference_md: str, where: str) -> list[tuple[str, str, str]]:
     return [(name, label, about) for label, name, about in found]
 
 
-def demo_order(readme: str, names: list[str]) -> list[str]:
-    """The demos in the order the front door first links them; unlinked ones last."""
-    def first(n: str) -> int:
-        i = readme.find(f"demos/{n}/")
-        return i if i >= 0 else len(readme)
-    return sorted(names, key=lambda n: (first(n), n))
-
-
-def collect(rs: list[Repo]) -> tuple[list[Page], list[Family], dict[str, set[str]]]:
+def collect(rs: list[Repo], demos: dict[str, list[Demo]]
+            ) -> tuple[list[Page], list[Family], dict[str, set[str]]]:
     """Every page made from a whole source, every family of the reference, and every
     repository's tracked files."""
     pages: list[Page] = []
@@ -433,15 +304,10 @@ def collect(rs: list[Repo]) -> tuple[list[Page], list[Family], dict[str, set[str
         if unlisted:
             raise Invalid(f"{r.name}: reference pages the generated index does not list: "
                           f"{unlisted}")
-        demos = [m[1] for f in own if (m := re.fullmatch(rf"demos/({NAME})/README\.md", f))]
-        odd = sorted(f for f in own if re.fullmatch(r"demos/[^/]+/README\.md", f)
-                     and not re.fullmatch(rf"demos/{NAME}/README\.md", f))
-        if odd:
-            raise Invalid(f"{r.name}: demo directories named outside [a-z0-9_-]: {odd}")
-        for i, d in enumerate(demo_order(readme, demos)):
-            src = f"demos/{d}/README.md"
-            pages.append(Page(r, src, f"{r.key}/demos/{d}/index.html", "demos",
-                              without_lead(read(r, src)), order=i))
+        for i, d in enumerate(demos.get(r.key, [])):
+            # The address a server's own pages link the demo's folder by, so those links land here.
+            pages.append(Page(r, f"demos/{d.slug}/README.md", f"{r.key}/demos/{d.slug}/index.html",
+                              "demos", d.markdown(), order=i))
         if "CONTRIBUTING.md" in own:
             pages.append(Page(r, "CONTRIBUTING.md", f"{r.key}/contributing.html", "contributing",
                               read(r, "CONTRIBUTING.md"), label="Contributing"))

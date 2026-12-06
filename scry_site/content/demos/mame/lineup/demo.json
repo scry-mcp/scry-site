@@ -1,0 +1,28 @@
+{
+  "title": "LineUp: two perfect players, each with its own game",
+  "description": "*LineUp* (Eco-Games / GAMART, 1994) ran on an NEC V30 arcade board, and its team ported the\nsame source to MS-DOS. This demo plays the board by the game's own routine and variable names:\na coin, a game started for two players, a move, a colour and a shot read back from memory, the\nstage's music held to its recording, and then both wells played from the block tables, through\nthe first level's clear and into LEVEL 2. Every turn reads `Player1_Blocks_Tbl` and\n`Player2_Blocks_Tbl`, aims each player at its own block, and lets their moves share the same\nticks; the read after the turn says whether the shot cleared what it aimed at.",
+  "sentence": "the arcade *LineUp*, from the game's own ROM set, played by its own routine and variable names, with two players' wells read from the block tables and played to the end of the first level.",
+  "ask": "Play a perfect two-player game, and make each player play its own moves.",
+  "alt": "LineUp's two wells, both players clearing the last blocks of LEVEL 1 and then working LEVEL 2",
+  "moments": [
+    {
+      "text": "Both players fire into their own wells as the last LEVEL 1 blocks come down",
+      "ms": 3994
+    },
+    {
+      "text": "The second player finishes its level and its new well drops in",
+      "ms": 3994
+    },
+    {
+      "text": "The first player finishes too, and both players stand on LEVEL 2",
+      "ms": 3994
+    },
+    {
+      "text": "Both players work the new LEVEL 2 blocks, each in its own well",
+      "ms": 3994
+    }
+  ],
+  "story": "For this game we have the code and its **symbol map**, so SCRY works with the program's own\nnames: [`read_memory`](../../docs/reference/read.md#read_memory) reads the credits or each\nplayer's block table directly.\n\nWith that it **studied each player's block map** and **worked out two different perfect\ngames**, one per player, move by move.\n\n[`perform`](../../docs/reference/sequences.md#perform) **plays both games at once**, and checks\nafter each shot that the blocks it aimed at are gone.\n\nThe result: **both players clear LEVEL 1**, each with its own game.",
+  "try_it": "You can try it with our two versions of LineUp: the [arcade one](https://github.com/MS-DOS-Club/lineup-mame) and the\n[MS-DOS one](https://github.com/MS-DOS-Club/lineup-msdos).",
+  "scry": "It reads both wells from the game's memory by their symbol names, works out each player's next move from the block maps, and fires both at once until the first level is cleared."
+}

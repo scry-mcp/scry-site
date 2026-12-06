@@ -1,0 +1,32 @@
+{
+  "title": "Monkey Island: change a SCUMM script in real time",
+  "description": "LucasArts' *The Secret of Monkey Island* keeps its dialogue as a script in memory. This demo\nplays the game up to the lookout, saves the machine, and lets him answer as written.\nThen it loads the save, writes a conversation of its own over that script, and the same click\ngets a new answer. The film is one continuous stretch of the run's own video, its sound the\nmixer's own over the same frames. The pointer in it is drawn from the run's own moves: each\nplace it stops is one the server sent the mouse to, and the travel between two of them is\neased as a hand's. The game draws its own crosshair in the menu and hides it while the\nconversation plays; the drawn pointer stays where the click left it.",
+  "sentence": "The Secret of Monkey Island, with the lookout's lines written into the game's memory while it is stopped; it needs the disc.",
+  "ask": "Play the well-known Monkey Island theme from the CD and make the lookout say a line the game never wrote.",
+  "alt": "Monkey Island's lookout saying the line SCRY wrote, over the game's own CD theme",
+  "moments": [
+    {
+      "text": "SCRY walks the pointer down the lookout's choices and picks the comeback.",
+      "ms": 2682
+    },
+    {
+      "text": "The click picks the comeback, and the game starts the scene.",
+      "ms": 1855
+    },
+    {
+      "text": "The CD theme comes in, and the lookout begins the line SCRY wrote.",
+      "ms": 3524
+    },
+    {
+      "text": "The lookout says the line SCRY wrote, then what the debugger does.",
+      "ms": 3424
+    },
+    {
+      "text": "He says it reads minds, plays the tunes, and even his own mind.",
+      "ms": 3424
+    }
+  ],
+  "story": "SCRY **made the lookout say things the game never wrote**, a whole new conversation, with the\ngame's famous theme playing from the CD underneath.\n\nThe dialogue is a script held in memory. SCRY **located it** with\n[`find`](../../docs/reference/read.md#find), starting from one of the lookout's own sentences,\nand **wrote the new conversation over it** with\n[`write`](../../docs/reference/write.md#write).\n\nFor the music, it **caught the game asking the CD drive to play**, with\n[`breakpoint_interrupt`](../../docs/reference/breakpoints.md#breakpoint_interrupt), and changed\nwhere on the disc the track starts.",
+  "try_it": "",
+  "scry": "It starts the game, its theme playing, rewrites the lookout's dialogue in memory, and the game answers with the new line while the music goes on."
+}

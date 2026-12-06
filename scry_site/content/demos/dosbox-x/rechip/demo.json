@@ -1,0 +1,32 @@
+{
+  "title": "ReChip!: control the application from the MCP with screen maps",
+  "description": "*ReChip!*, a 32-bit DOS program, converts music for vintage sound chips and plays it in a live\ntracker. This demo drives it with the mouse: the pointer opens `POPCORN.MID` through the\nprogram's own File dialog, then crosses the screen and snaps the crossfader between the original\nMIDI and its AY conversion while the song plays. The loop is one continuous shot of that run,\nwith its sound, and the program's own pointer is seen travelling from control to control.",
+  "sentence": "*ReChip!*, a tracker driven with the mouse and read by its own log; it needs a copy of the program.",
+  "ask": "Use the mouse to open PopCorn.mid and switch between the MIDI and the AY a few times to hear the conversion.",
+  "alt": "SCRY opening PopCorn in ReChip! with the mouse and switching the crossfader between the original MIDI and the AY chip through a sixteen-second stretch, the song playing throughout",
+  "moments": [
+    {
+      "text": "The original MIDI plays for four seconds.",
+      "ms": 3997
+    },
+    {
+      "text": "The pointer snaps the crossfader to AY: the chip's conversion, alone.",
+      "ms": 1999
+    },
+    {
+      "text": "It snaps back to MIDI: the original, still in step with the pattern.",
+      "ms": 1999
+    },
+    {
+      "text": "AY again: the pointer snaps to the chip, and its conversion plays.",
+      "ms": 3997
+    },
+    {
+      "text": "The AY conversion carries the melody, uncut, to the end of the film.",
+      "ms": 3997
+    }
+  ],
+  "story": "This is a test of SCRY on **a program we are developing now**. As we go, we **generate the\nscreen maps and the information SCRY needs**, which makes testing easier and helps it understand\nthe application.\n\nSCRY **opened *PopCorn* in ReChip!** and, while the song played, switched several times between\nthe original MIDI and its **conversion for the AY sound chip**, so that both can be heard and\ncompared.\n\nIt did all of it with the mouse. SCRY's **screen map**\n([`screen_map_write`](../../docs/reference/read.md#screen_map_write)) gives a name to each\ncontrol of the program, and [`send_mouse`](../../docs/reference/input.md#send_mouse) clicks on\nthe one it is asked for.\n\nReChip! writes a **log** of what it is doing. SCRY reads it\n([`log_wait`](../../docs/reference/machine.md#log_wait)) to know that the song has opened and is\nplaying before it carries on.",
+  "try_it": "You can try it with [ReChip!](https://github.com/MS-DOS-Club/rechip), which has a free demo for MS-DOS.",
+  "scry": "It opens the song and uses the interface's screen maps to find the controls, so it moves through the interface with ease."
+}

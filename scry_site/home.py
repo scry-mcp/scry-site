@@ -1,7 +1,7 @@
 """The gateway: the carousel, what it can do, the knowledge base, the doors and the install.
 
 The section headings and their leads are `templates/landing.html`; a slide is one demo's own
-README, its motion block and its lead; every word about a server is read out of its README."""
+`demo.json` and its clip; every other word about a server is read out of its README."""
 
 from __future__ import annotations
 

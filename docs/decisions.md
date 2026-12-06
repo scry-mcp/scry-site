@@ -95,3 +95,25 @@ alone let a line run too long to read at that size.
 The sound was only on the home, so whoever came to watch one demo found it silent. A demo with a
 video plays it muted on its page, with the same control as the carousel. It starts muted because
 a browser starts a clip by itself only that way.
+
+## 2026-12-06: the demos' pages are written in the site
+
+Every demo page was read from its server's README: its request, its moments and their times,
+its story and its try-it sentence, the carousel's two rows, and the sentence its card carries.
+That tied each server's demo READMEs to a format the site refused to build without, and a change
+to a demo travelled through two repositories.
+
+Each demo is now a folder in `scry_site/content/demos/<server>/<name>/`: its `demo.json` and its
+media, with the order of a server's demos in that server's `index.json`. The site reads no demo
+README. A change to a demo is a change here.
+
+The media split follows from it. A server keeps its demos as recordings, the uncompressed
+originals included; the site keeps the web version of each, copied once when a demo is recorded.
+The servers' own demo READMEs and what their runs write into them are cleaned in a later step,
+because their tests still hold them.
+
+This replaces the 2026-12-05 sentence that put a demo's story and try-it sentence in each
+server's README: they are now fields of its `demo.json`.
+
+A demo's markdown twin, which a model reads, is now written from the same fields as the page, so
+it no longer carries the README's instructions for running the demo.

@@ -1,0 +1,15 @@
+{
+  "title": "X-COM Apocalypse: every file the game opens, read off its DOS calls",
+  "description": "MicroProse's *X-COM Apocalypse* (1997) is a 32-bit DOS/4GW game that draws its menus and city\nin 640 x 480. This demo starts it with every INT 21h call recorded, skips the intro, starts a\nnew campaign from the menus and films the city appearing. Then it lists the files the game\nlooked for while it loaded, each by its exact name before it opens it.",
+  "sentence": "*X-COM Apocalypse*, led through its menus by its own DOS calls and a screen map, every file it opens listed; it needs a copy of the game.",
+  "ask": "X-COM Apocalypse sometimes cannot find a file and asks for the CD. Record every file it looks for while a new campaign loads.",
+  "alt": "X-COM Apocalypse loading a new campaign, then its city",
+  "moments": [
+    {
+      "text": "The city of a new campaign, started from the menus, in 640 x 480.",
+      "ms": 2843
+    }
+  ],
+  "story": "This demo comes from a real investigation:\n[an old DOSBox-X issue](https://github.com/joncampbell123/dosbox-x/issues/4904), where X-COM\nApocalypse could **fail to find a file that was there** and ask for the CD. We analysed the\ngame's DOS calls to **check the emulator's file name cache**.\n\nSCRY started the game **recording every INT 21h call**, the interrupt DOS is asked through\n([`start`](../../docs/reference/session.md#start) with `dos_calls`, on the debugger's `DOSTRACE`\ncommand), took it through the menus with the **screen map**\n([`screen_map_write`](../../docs/reference/read.md#screen_map_write),\n[`screen_wait`](../../docs/reference/run.md#screen_wait),\n[`send_mouse`](../../docs/reference/input.md#send_mouse)) and, with the campaign loaded,\n**listed each FindFirst**, which is each file the game had looked for\n([`log`](../../docs/reference/machine.md#log)).\n\nIt was a good test of SCRY as a **help in fixing bugs**.",
+  "try_it": ""
+}

@@ -10,6 +10,8 @@ paths:
   - "scry_site/knowledge.py"
   - "scry_site/home.py"
   - "scry_site/demos.py"
+  - "scry_site/content.py"
+  - "scry_site/content/**"
   - "scry_site/reference.py"
   - "scry_site/example.py"
   - "scry_site/sources.py"
@@ -26,7 +28,7 @@ paths:
 | home | `scry_site/templates/landing.html`, its words written there and its sections filled by `scry_site/build.py` and `scry_site/home.py` | a stranger deciding in a minute whether SCRY is worth installing | one screen says what SCRY does for them, with the carousel of the demos moving and one real question answered by each; then the install per client; then what it can do, the demos, the knowledge base, the two servers |
 | command page | generated, one page per tool, from the servers' reference | somebody using a server who wants one tool: what to ask, what to send, what comes back | the example first, the contract after; read on a phone |
 | family page and reference index | generated from each server's `REFERENCE.md` and `docs/reference/*.md` | somebody looking for the tool that does a thing | a list: each tool's name and its one sentence, linked |
-| demo page | generated from each `demos/*/README.md` | somebody who wants to watch one investigation and know what the server did in it | the title, the moving picture, what was asked and its moments, the story beside where to try it, more demos |
+| demo page | written in `scry_site/content/demos/<server>/<name>/demo.json` | somebody who wants to watch one investigation and know what the server did in it | the title, the moving picture, what was asked and its moments, the story beside where to try it, more demos |
 | knowledge base page | `scry_site/knowledge.py`, its column texts included | a reader who wants to know what a number in a reply is, and where it was read | one half per server: what its base names, what each entry is checked against, one entry asked of it with its call explained, and where to read on; a count is the base's own, never typed |
 | document page | generated from every other public markdown (front doors, contributing, scry-core's docs) | that document's own reader | the document as written, in the site's type |
 | privacy and cookies pages | `scry_site/analytics.py` | a visitor deciding whether to accept measurement | who runs the site, what is collected and the cookies it sets, how to change the choice; each at most one screen, in plain words |
@@ -42,7 +44,8 @@ Language: English, every layer. This line is the declaration.
   time; what its knowledge base serves is read out of the published `scry-kb-data` file.
   Written here are the home's own words and section headings, the navigation labels, the
   page titles, the knowledge base page's title, lead and introduction, the family page's tool
-  count, the reference index's lead, the 404 body, and the privacy and cookies pages in full.
+  count, the reference index's lead, the 404 body, the privacy and cookies pages in full, and
+  each demo's page (`scry_site/content/demos/`).
   A finding about any other generated text is a finding about the repository it came from,
   fixed there.
 
@@ -68,7 +71,7 @@ Language: English, every layer. This line is the declaration.
 
 - The hero holds the carousel: one demo a slide, in the order `home.CAROUSEL` names. A slide is
   the demo's clip in its tube, its name with its server's tag, and the two blocks `You ask` and
-  `SCRY`, copied from the demo's own lead, never typed. A demo's moments and its call belong to
+  `SCRY`, copied from the demo's `ask` and `scry` fields. A demo's moments and its call belong to
   its own page.
 - A slide stays for exactly its clip's length: the video's own duration, or the animated WebP's
   total of frames. When that ends the carousel moves on, and from the last slide it goes back to
@@ -121,8 +124,25 @@ One shape on every page that shows a call: the home and a command page.
    beside it, a short list of their own, one item for each argument it names.
 5. The whole reply behind a closed `<details>`.
 
-A reply is copied from a run (the tool's "Try it" block on the server's reference page, a demo's
-transcript), never typed. An example has at most two calls.
+A reply is copied from a run (the tool's "Try it" block on the server's reference page), never
+typed. An example has at most two calls.
+
+## The story of a demo
+
+A demo's page shows its title, its clip and moments, "You ask", this story and the sentence that
+says where to try it: the `story`, `ask` and `try_it` fields of its `demo.json`. The story is
+hand-written.
+
+- It opens with what a person would see done, then how the server followed it inside, and says
+  what the demo is for. It shows what the server can do: look into the running program, then act.
+- Short paragraphs, the things done in bold, each tool linked to its entry in the reference.
+- Plain and spoken: no hook, no opener, no announcement, no stock phrase, and nothing about how
+  the clip was made.
+- It keeps to what is seen being done, and each claim names the tool that really did it.
+- A function of the server is named by its own name; a variable of the program is told by what
+  it means. A change that was asked for is said in so many words.
+- A game made for the demo says so plainly.
+- A new recording means reading the story and "You ask" again against the new clip.
 
 ## Demo motion
 
@@ -136,9 +156,9 @@ transcript), never typed. An example has at most two calls.
 - Where a program leaves the foot of its screen black, the page may cut the tube to the picture.
   The file stays whole.
 - A demo's page holds, in this order: the title; the clip, with `You ask` and the moments; then
-  `What SCRY did` and `Try it yourself`, each from its README (the story and the `demo-try`
-  block) and each absent when the README has none; then `More demos`. It shows no way to run
-  the demo, no calls and no transcript: those are the README's.
+  `What SCRY did` and `Try it yourself`, each from the demo's `story` and `try_it` fields and
+  each absent when the field is empty; then `More demos`. It shows no way to run the demo, no
+  calls and no transcript: those stay with the server's recording.
 - A demo with a video (`loop.webm`) shows it on its page in the picture's place, muted and
   looping, with the carousel's sound control on its top corner; the moments follow the video's
   clock. A demo with no video shows no control. Under reduced motion or Save-Data, and without

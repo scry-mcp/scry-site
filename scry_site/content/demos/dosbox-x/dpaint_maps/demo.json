@@ -1,0 +1,19 @@
+{
+  "title": "Deluxe Paint by its menus: a dialog, a colour mixed, a boat flipped",
+  "description": "Electronic Arts' Deluxe Paint II, the 1988 PC version, at 640 x 480 in 16 colours. Every menu,\ndialog button, tool and colour is picked by the name a screen map gives it: a file that names\nthe program's controls. The demo mixes an orange in the Palette dialog, paints a sunset, then\nflips the boat as a brush.",
+  "sentence": "Deluxe Paint II driven through its menus and a dialog, each picked by name; it needs the program.",
+  "ask": "In Deluxe Paint, mix an orange, paint a sunset and flip the boat.",
+  "alt": "Deluxe Paint mixing a colour in its Palette dialog, then flipping a boat",
+  "moments": [
+    {
+      "text": "`send_mouse` holds the red arrow of the Palette dialog until the brown slot is orange.",
+      "ms": 2052
+    },
+    {
+      "text": "One `perform` lifts the boat as a brush, flips it from the Brush menu and stamps it.",
+      "ms": 2836
+    }
+  ],
+  "story": "Once we had seen that SCRY's tools could control Deluxe Paint, we wanted to **verify it**: we\ntried the same process **in another mode, at 640 x 480**, to see whether everything fitted as we\nexpected.\n\nThis time too it all went through SCRY's **screen map**, which gives names to menus, buttons,\ntools and colours. [`send_mouse`](../../docs/reference/input.md#send_mouse) clicked them by\nname, and after each move\n[`screen_map_find`](../../docs/reference/read.md#screen_map_find) said which screen was showing.\n\nWe also checked that SCRY **handles the mouse properly**, long presses included. To mix the\norange it **kept the button down on the red arrow** until the colour was right, and only then let\ngo ([`palette`](../../docs/reference/screen.md#palette) confirmed it).\n\nAnd it can drag and use menus in one go\n([`perform`](../../docs/reference/sequences.md#perform)): it **cut out the boat, turned it\naround** and stamped it again.",
+  "try_it": ""
+}

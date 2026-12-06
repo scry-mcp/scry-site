@@ -1,0 +1,32 @@
+{
+  "title": "Minesweeper: clear the board without a miss",
+  "description": "`MINES.COM` is a Minesweeper this repository builds, at 800 x 600 in 256 colours. The demo\nplays it with the mouse, by the names its screen map gives its buttons: a file that names the\ngame's controls. Then it reads where the mines are out of the game's memory, and clears every\nsafe cell without a miss: the program's own arrow crosses the board cell by cell, so the film\nshows the hand that plays it. The film is one continuous stretch of the run's own video, with\nthe game's sound; after it, the demo steps on a mine on purpose, so the explosion can be held\nagainst its reference recording.",
+  "sentence": "a Minesweeper this repository builds, its mines read out of memory and the board cleared without a miss.",
+  "ask": "Clear a Minesweeper board without stepping on a mine.",
+  "alt": "Minesweeper's board cleared without a miss: SCRY reads where the mines are, then walks the pointer from cell to cell and opens every safe cell",
+  "moments": [
+    {
+      "text": "The title, and the Game menu's Beginner: SCRY starts the board it will read.",
+      "ms": 2936
+    },
+    {
+      "text": "It reads the 81 bytes that say where the mines are, then clicks a cell they say is safe.",
+      "ms": 2223
+    },
+    {
+      "text": "The pointer walks from cell to cell, opening the board the memory mapped.",
+      "ms": 3064
+    },
+    {
+      "text": "Each click waits for the game's own reveal, so none lands on a mine.",
+      "ms": 3848
+    },
+    {
+      "text": "The last safe cells open, and the game says every safe cell is open.",
+      "ms": 3563
+    }
+  ],
+  "story": "SCRY **read where the mines are** straight from the game's memory. With the game's **symbol\nmap** and [`read_memory`](../../docs/reference/read.md#read_memory), it knew the whole board\nbefore opening a single cell.\n\nThen it **cleared the board with the mouse**.\n[`perform`](../../docs/reference/sequences.md#perform) took the pointer from cell to cell, and\neach click **waited for the game to confirm** that the cell opened.\n\nThe result: **every safe cell open**, without a single guess.",
+  "try_it": "We wrote this game as a demo to test SCRY with. You will find it\n[in the repository](https://github.com/scry-mcp/scry-dosbox-x/tree/main/demos/mines), with its source code, ready to use.",
+  "scry": "It reads the game's table of mines out of memory, then clicks every safe cell with the mouse, so the whole board opens without a guess."
+}
