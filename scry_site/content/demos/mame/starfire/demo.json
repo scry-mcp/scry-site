@@ -1,7 +1,7 @@
 {
   "title": "Star Fire: flying the mission from the MCP",
   "description": "Exidy's *Star Fire* (1979) is a space shooter on a Z80. This demo drops coins into it and finds\nthe byte that counts them with a value scan. A watch then stops the game on the instruction\nthat writes that byte, and a saved state takes a coin back. Its clip is one continuous flight,\nrecorded from a single state with the board's own sound: two coins, START, and the mission they\nbegin, the laser firing while the fuel gauge burns.",
-  "sentence": "Exidy's *Star Fire*, a free ROM, from a cold start to the instruction that counts its coins.",
+  "sentence": "Exidy's *Star Fire*, a free ROM, flown through a mission from its first coin.",
   "ask": "Drop a coin and send the ship into the mission.",
   "alt": "Star Fire taking two coins, starting a mission and firing, its fuel gauge burning",
   "moments": [
@@ -22,7 +22,7 @@
       "ms": 2507
     }
   ],
-  "story": "",
+  "story": "SCRY **put two coins in Star Fire, pressed START and flew the ship through the mission**, firing at the enemies while the fuel ran down.\n\nTo get there, it first **worked out where the game keeps its coin count**. It scanned the game's memory ([`scan`](../../docs/reference/scan.md#scan)) as coins went in, until only one byte was left that followed them. Then it **told the game to stop whenever anything wrote to that byte** ([`watch_add`](../../docs/reference/breakpoints.md#watch_add)) and looked at the instructions that had just run ([`history`](../../docs/reference/read.md#history)). It also **saved the game before a coin** ([`state_write`](../../docs/reference/states.md#state_write)) and loaded it again to get the coin back.\n\nFor the flight it **wrote a small script** ([`lua`](../../docs/reference/lua.md#lua)) that presses the keys at the right moments: the coins, START and the fire button. Then it read the fuel gauge ([`read_memory`](../../docs/reference/read.md#read_memory)) and the number had gone down, so the mission was running.",
   "try_it": "The Star Fire ROM is free to download from [mamedev.org](https://www.mamedev.org/roms/). Everything else is in the\n[repository](https://github.com/scry-mcp/scry-mame/tree/main/demos/starfire).",
   "scry": "It drops a coin, starts the mission and flies the ship itself, firing at the enemies while the fuel burns."
 }
