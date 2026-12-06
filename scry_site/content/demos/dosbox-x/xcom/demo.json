@@ -6,8 +6,20 @@
   "alt": "X-COM Apocalypse loading a new campaign, then its city",
   "moments": [
     {
-      "text": "The city of a new campaign, started from the menus, in 640 x 480.",
-      "ms": 2843
+      "text": "The main menu is up, and SCRY waited for it by its name, not by a fixed time.",
+      "ms": 1706
+    },
+    {
+      "text": "It clicks Start Campaign Game by its name, and the difficulty screen appears.",
+      "ms": 2899
+    },
+    {
+      "text": "It picks Novice, and the game starts loading the new campaign.",
+      "ms": 3837
+    },
+    {
+      "text": "The city is up. SCRY now reads the call log and lists every file the game looked for.",
+      "ms": 2857
     }
   ],
   "story": "This demo comes from a real investigation:\n[an old DOSBox-X issue](https://github.com/joncampbell123/dosbox-x/issues/4904), where X-COM\nApocalypse could **fail to find a file that was there** and ask for the CD. We analysed the\ngame's DOS calls to **check the emulator's file name cache**.\n\nSCRY started the game **recording every INT 21h call**, the interrupt DOS is asked through\n([`start`](../../docs/reference/session.md#start) with `dos_calls`, on the debugger's `DOSTRACE`\ncommand), took it through the menus with the **screen map**\n([`screen_map_write`](../../docs/reference/read.md#screen_map_write),\n[`screen_wait`](../../docs/reference/run.md#screen_wait),\n[`send_mouse`](../../docs/reference/input.md#send_mouse)) and, with the campaign loaded,\n**listed each FindFirst**, which is each file the game had looked for\n([`log`](../../docs/reference/machine.md#log)).\n\nIt was a good test of SCRY as a **help in fixing bugs**.",
