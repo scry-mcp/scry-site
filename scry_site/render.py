@@ -45,7 +45,8 @@ class Links:
 
 def markdown(md: str) -> str:
     """`md` as HTML: a fenced block is a pane, a `<details>` folds like every other on the site."""
-    return re.sub(r"<details>(?=\s*<summary>)", '<details class="whole">', str(_MD.render(md)))
+    return re.sub(r"<details( open)?>(?=\s*<summary>)",
+                  lambda m: f'<details class="whole"{m.group(1) or ""}>', str(_MD.render(md)))
 
 
 def heading_ids(md: str) -> list[tuple[int, str]]:

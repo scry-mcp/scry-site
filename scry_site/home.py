@@ -234,7 +234,6 @@ def carousel(slides: list[Slide]) -> str:
         raise Invalid("the carousel shows no demo")
     shown, picks = [], []
     count = len(slides)
-    first = slides[0]
     for n, s in enumerate(slides, 1):
         active = n == 1
         head = (f'<p class="slide-head"><span class="tag {s.tag}">'
@@ -251,10 +250,9 @@ def carousel(slides: list[Slide]) -> str:
             f'aria-pressed="{"true" if active else "false"}" '
             f'aria-label="{html.escape(s.name)}, {html.escape(s.server)}">'
             f"{html.escape(s.name)}</button></li>")
-    label = "Turn the sound on" if first.video else "This clip has no sound"
     sound = motion.sound_button(
-        f'data-carousel-sound aria-pressed="false" aria-label="{label}" title="{label}"'
-        f'{" disabled" if not first.video else ""}')
+        'data-carousel-sound aria-pressed="false" aria-label="Turn the sound on" '
+        'title="Turn the sound on"')
     return (
         '<div class="carousel" role="region" data-carousel aria-roledescription="carousel" '
         'aria-label="Demos of MAME and DOSBox-X">\n'

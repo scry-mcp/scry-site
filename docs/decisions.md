@@ -117,3 +117,16 @@ server's README: they are now fields of its `demo.json`.
 
 A demo's markdown twin, which a model reads, is now written from the same fields as the page, so
 it no longer carries the README's instructions for running the demo.
+
+## 2026-12-07: text takes the width of its block, and the sound switch is one for all demos
+
+The one measure for running text (2026-12-05) left a gap on the right of every page that has a
+text column: paragraphs ended well before the panes, rules and tables beside them, and a page
+read as lopsided. The measure is gone from the stylesheet, and text ends where its block does.
+A table whose last column lists tools also keeps a share for its middle column, which otherwise
+shrank to a sliver.
+
+The carousel's sound control was disabled on a slide with no video, so a reader who turned the
+sound on could not change it there. It is now one switch for every demo: it stays enabled, shows
+the reader's choice, and the choice is heard on the next clip with sound.
+

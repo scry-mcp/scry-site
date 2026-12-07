@@ -115,14 +115,15 @@ for (const a of document.querySelectorAll(".door a[data-srv]")) a.addEventListen
     fresh.src = url;
   }
 
-  /* The sound control on the picture: an icon that carries the clip's state through
-     aria-pressed and names the action it offers, with no word of its own on the page. It has
-     nothing to open on a slide with no video or while a still is due. */
+  /* The sound control on the picture: one switch for every demo. An icon that carries the
+     reader's choice through aria-pressed and names the action it offers, with no word of its
+     own on the page. A slide with no video leaves it enabled, so the choice can be made there
+     and is heard on the next clip with sound; it is off only while a still is due. */
   function paintSound() {
     const video = activeVideo();
-    const usable = !!video && !stillOnly();
+    const usable = !stillOnly();
     if (video && !usable) video.muted = true;
-    const on = usable && !video.muted;
+    const on = usable && (video ? !video.muted : soundOn);
     sound.disabled = !usable;
     sound.setAttribute("aria-pressed", on ? "true" : "false");
     const label = usable
@@ -206,10 +207,10 @@ for (const a of document.querySelectorAll(".door a[data-srv]")) a.addEventListen
   next.addEventListener("click", () => pick(at + 1));
   picks.forEach((b, k) => b.addEventListener("click", () => pick(k)));
   sound.addEventListener("click", () => {
+    if (sound.disabled) return;
     const video = activeVideo();
-    if (!video || sound.disabled) return;
-    soundOn = video.muted;
-    playWithChoice(video);
+    soundOn = video ? video.muted : !soundOn;
+    if (video) playWithChoice(video);
     paintSound();
   });
   root.addEventListener("mouseenter", () => { hovered = true; });

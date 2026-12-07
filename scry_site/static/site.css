@@ -42,8 +42,6 @@ a:hover{text-decoration-thickness:2px}
 :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 img,video{max-width:100%;height:auto}
 p{margin:0 0 var(--s4);text-wrap:pretty}
-/* the one measure of running text; a block that is not prose says max-width:none */
-p,dd,.doc>ul:not([class])>li,.doc>ol>li{max-width:34em}
 h1,h2,h3{margin:0;line-height:1.2;font-family:var(--sans);font-weight:700;text-wrap:balance}
 h1{font-size:clamp(1.75rem,1.2rem + 2.2vw,2.5rem)}
 h2{font-size:clamp(1.375rem,1.2rem + .8vw,1.625rem);margin:var(--s7) 0 var(--s4)}
@@ -177,6 +175,8 @@ pre .bad{color:var(--screenbad)}
 @media (min-width:760px){.read-note{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:start}}
 details.whole{margin:0 0 var(--s3)}
 details.whole>summary{cursor:pointer;color:var(--link);font-size:.9375rem;min-height:44px;display:flex;align-items:center}
+details.whole>summary::before{content:"\25B8";color:var(--red);margin-right:var(--s2)}
+details.whole[open]>summary::before{content:"\25BE"}
 details.whole[open]>summary{margin-bottom:var(--s2)}
 
 /* ---- the CRT: a demo's picture, moving ---------------------------------------------------- */
@@ -366,7 +366,8 @@ html:has(.tolist){scroll-padding-bottom:var(--s8)}
 .docframe>.doc{padding-bottom:var(--s9)}
 .docframe+.foot{margin-top:0}
 .doc>h1{margin-bottom:var(--s4)}
-.doc [align=center]{text-align:center}
+/* a centred piece spans the column, so every one of them centres on the same axis */
+.doc [align=center]{text-align:center;max-width:none}
 .doc table[align]{margin:0 auto var(--s4)}
 .lead{font-size:1.1875rem}
 .toollist{list-style:none;margin:0;padding:0;max-width:none;border-bottom:1px solid var(--line)}
@@ -408,6 +409,11 @@ th{font:600 .8125rem/1.4 var(--mono);letter-spacing:.06em;text-transform:upperca
 td code{overflow-wrap:anywhere}
 td:first-child code{overflow-wrap:normal}
 tbody tr:last-child td{border-bottom:1px solid var(--line)}
+/* beside a last column that lists tools, which takes whatever width it is left, the middle
+   column keeps a share of its own instead of shrinking to a sliver */
+@media (min-width:640px){
+  table:has(td:last-child>code:nth-of-type(4)):not(:has(th:nth-child(4)))
+    :is(th,td):nth-child(2):not(:last-child){width:36%}}
 .related{display:flex;flex-wrap:wrap;gap:var(--s2);list-style:none;margin:0;padding:0}
 .related a{display:inline-flex;align-items:center;min-height:44px;padding:0 var(--s3);border:1px solid var(--edge);font:600 .9375rem/1 var(--mono);text-decoration:none;color:var(--fg);background:var(--bg);transition:border-color .12s}
 .related a:hover{border-color:var(--red);color:var(--link)}

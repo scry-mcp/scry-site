@@ -57,13 +57,12 @@ def profile_table() -> list[tuple[str, str, str, str, str, str]]:
     return rows
 
 
-def test_prose_has_one_width_rule_and_no_section_caps_its_own() -> None:
-    """Running text has one measure: no section's own cap, and no `--measure` token a second
-    place could drift from."""
+def test_prose_keeps_no_measure_of_its_own() -> None:
+    """Running text takes the width of the block that holds it: no rule caps a paragraph, and no
+    `--measure` token is left for one to come back through."""
     css = site_css()
     assert "--measure" not in css
-    assert paragraph_caps(css) == ["p"]
-    assert "p,dd,.doc>ul:not([class])>li,.doc>ol>li{max-width:34em}" in css
+    assert paragraph_caps(css) == []
 
 
 @pytest.mark.parametrize("rule", [
@@ -73,15 +72,15 @@ def test_prose_has_one_width_rule_and_no_section_caps_its_own() -> None:
     "main>p{max-width:40em}",
     "section+p{margin:0;max-width:33em}",
 ])
-def test_the_width_rule_catches_a_rule_that_caps_a_paragraph(rule: str) -> None:
+def test_the_width_check_catches_a_rule_that_caps_a_paragraph(rule: str) -> None:
     """A paragraph cap is caught wherever it stands: a class above it, a media query around it,
     or a combinator before it, none of which the section list alone ever saw."""
-    assert paragraph_caps(site_css() + "\n" + rule) != ["p"]
+    assert paragraph_caps(site_css() + "\n" + rule) != []
 
 
-def test_the_width_rule_leaves_a_paragraph_that_caps_nothing_alone() -> None:
-    assert paragraph_caps(site_css() + "\n.foot p{max-width:none}") == ["p"]
-    assert paragraph_caps(site_css() + "\npre{max-width:60ch}") == ["p"]
+def test_the_width_check_leaves_a_rule_that_caps_no_paragraph_alone() -> None:
+    assert paragraph_caps(site_css() + "\n.foot p{max-width:none}") == []
+    assert paragraph_caps(site_css() + "\npre{max-width:60ch}") == []
 
 
 def test_the_inline_script_stays_inside_the_profiles_budget() -> None:

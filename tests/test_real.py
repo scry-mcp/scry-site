@@ -148,6 +148,95 @@ def test_no_page_scrolls_sideways_no_pane_overflows_and_no_text_is_under_13_px(
     assert found == {page: [width, 0, 0] for page in KINDS}
 
 
+#: The centred pieces of a server's page (its title, its sentence, its links, its rows of stills)
+#: and the disclosure each client sits behind: where their centres fall in the text column, and
+#: what marks each fold.
+FRONT = """(() => {
+  const col = document.querySelector('main.doc').getBoundingClientRect();
+  const mid = el => { const r = el.getBoundingClientRect(); return r.x + r.width / 2; };
+  const centred = [...document.querySelectorAll('main.doc > [align=center]')]
+    .map(el => Math.round(mid(el) - (col.x + col.width / 2)));
+  const rows = [];
+  for (const p of document.querySelectorAll('main.doc > p[align=center]')) {
+    const lines = new Map();
+    for (const img of p.querySelectorAll('img')) {
+      const r = img.getBoundingClientRect();
+      const key = Math.round(r.top / 40);
+      const line = lines.get(key) || [r.x, r.right];
+      lines.set(key, [Math.min(line[0], r.x), Math.max(line[1], r.right)]);
+    }
+    for (const [from, to] of lines.values()) {
+      rows.push(Math.round((from + to) / 2 - (col.x + col.width / 2)));
+    }
+  }
+  const marks = [...document.querySelectorAll('main.doc details > summary')].map(
+    s => getComputedStyle(s, '::before').content);
+  return [centred, rows, marks];
+})()"""
+
+
+@pytest.mark.parametrize("page", ["mame/index.html", "dosbox-x/index.html"])
+def test_a_server_page_centres_its_title_and_stills_on_one_axis_and_marks_every_fold(
+        real_site: Path, chrome: Chrome, page: str) -> None:
+    chrome.load((real_site / page).as_uri(), 1200, 900)
+    settle(chrome, 300)
+    centred, rows, marks = chrome.answer(FRONT)
+    assert centred and all(abs(offset) <= 2 for offset in centred), centred
+    assert rows and all(abs(offset) <= 2 for offset in rows), rows
+    assert marks and all(mark not in ("none", "normal") for mark in marks), marks
+
+
+#: The paragraphs, list items and definitions of a page that stop short of the block holding
+#: them by more than a tenth of its width: text does not keep a measure of its own.
+NARROW = """(() => {
+  const held = 'details, table, nav, .pane, .crt, .slide, .carousel, .side, .menubar, .foot,'
+    + ' [align=center], .takes, .read-note, .shots, .toollist, .cards, .asks';
+  const out = [];
+  for (const el of document.querySelectorAll('main p, main li, main dd')) {
+    const box = el.parentElement, show = getComputedStyle(box).display;
+    if (!el.offsetParent || el.closest(held) || show === 'flex' || show === 'grid') continue;
+    const r = el.getBoundingClientRect(), outer = box.getBoundingClientRect();
+    if (outer.width > 600 && outer.right - r.right > 0.1 * outer.width) {
+      out.push(el.tagName + ' ' + el.className + ' ' + Math.round(r.width) + '/'
+               + Math.round(outer.width));
+    }
+  }
+  return out;
+})()"""
+
+
+@pytest.mark.parametrize("page", ["index.html", "mame/index.html", "dosbox-x/reference/index.html",
+                                  "knowledge/index.html", "privacy.html",
+                                  "mame/demos/tekken/index.html"])
+def test_text_takes_the_width_of_the_block_that_holds_it(
+        real_site: Path, chrome: Chrome, page: str) -> None:
+    chrome.load((real_site / page).as_uri(), 1440, 900)
+    settle(chrome, 300)
+    assert chrome.answer(NARROW) == []
+
+
+#: The widths of a page's first table's columns.
+COLUMNS = """(() => [...document.querySelector('main table').querySelector('tr').children]
+  .map(c => Math.round(c.getBoundingClientRect().width)))()"""
+
+
+@pytest.mark.parametrize("page", ["mame/reference/index.html", "dosbox-x/reference/index.html"])
+def test_a_reference_home_gives_the_text_beside_a_list_of_tools_a_column_of_its_own(
+        real_site: Path, chrome: Chrome, page: str) -> None:
+    chrome.load((real_site / page).as_uri(), 1200, 900)
+    settle(chrome, 200)
+    end, text, tools = chrome.answer(COLUMNS)
+    assert text >= 280 and tools >= 400, (end, text, tools)
+
+
+def test_a_table_whose_text_is_long_keeps_the_width_it_needs(real_site: Path,
+                                                             chrome: Chrome) -> None:
+    chrome.load((real_site / "mame/reference/breakpoints/watch_add.html").as_uri(), 1200, 900)
+    settle(chrome, 200)
+    _mode, text, _stops = chrome.answer(COLUMNS)
+    assert text >= 500, text
+
+
 #: Where a reader at the end of a command page stands. On a wide screen: the side list starts
 #: under the top bar, and the open command, the section being read (the last one) and the next
 #: command, where there is one, show inside the list's box and the window. On a phone: the way
@@ -671,11 +760,20 @@ def test_the_carousels_sound_icon_opens_the_active_clip_and_keeps_the_choice(
     assert chrome.answer("(() => { const v = [...document.querySelectorAll('[data-slide]')][0]"
                          ".querySelector('video'); return [v.muted, v.hasAttribute('src')]; })()"
                          ) == [True, False]
-    # a slide with no clip has nothing to open: the control says so and is disabled
+    # the control is one switch for every demo: a slide with no clip keeps it enabled and showing
+    # the reader's choice, and turning it off there is heard on the next clip with sound
     click_at(chrome, '[data-pick="4"]')
     settle(chrome, 900)
+    assert chrome.answer(SONG) == ["5 of 10: Deluxe Paint, DOSBox-X", "true",
+                                   "Turn the sound off", False, None, None, 44]
+    click_at(chrome, "[data-carousel-sound]")
+    settle(chrome, 100)
     assert chrome.answer(SONG) == ["5 of 10: Deluxe Paint, DOSBox-X", "false",
-                                   "This clip has no sound", True, None, None, 44]
+                                   "Turn the sound on", False, None, None, 44]
+    click_at(chrome, '[data-pick="0"]')
+    settle(chrome, 900)
+    assert chrome.answer(SONG) == ["1 of 10: Minesweeper, DOSBox-X", "false",
+                                   "Turn the sound on", False, True, True, 44]
 
 
 def away(chrome: Chrome) -> None:

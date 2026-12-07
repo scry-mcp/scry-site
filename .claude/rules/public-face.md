@@ -73,6 +73,9 @@ Language: English, every layer. This line is the declaration.
   the demo's clip in its tube, its name with its server's tag, and the two blocks `You ask` and
   `SCRY`, copied from the demo's `ask` and `scry` fields. A demo's moments and its call belong to
   its own page.
+- The sound control on the carousel is one switch for every demo: it stays enabled on a slide
+  with no video, shows the reader's choice, and that choice is heard on the next clip with
+  sound. It is off only under reduced motion or Save-Data.
 - A slide stays for exactly its clip's length: the video's own duration, or the animated WebP's
   total of frames. When that ends the carousel moves on, and from the last slide it goes back to
   the first.
@@ -292,8 +295,8 @@ and spaced wide, it carries the mood without copying any title's lettering. It i
 | labels in capitals (tags, pane headers, the bar) | IBM Plex Mono 600 | 13 px | 13 to 14 px |
 
 - Line height 1.6 for running text, 1.55 in a pane, 1.2 for headings, 1.04 for the display face.
-  Running text is at most 34 em wide: one rule in `site.css`, and no section sets its own. A
-  demo page with only one of its two parts is the exception: it takes the page's width.
+  Running text takes the width of the block that holds it: the site sets no measure of its
+  own, so a paragraph ends where the panes, rules and tables beside it do.
 - Fraunces is for the home's heading and its section titles only: never a sentence, a tool's
   name, a page title of a document or a control.
 - VT323 is never under 22 px and never a sentence.
