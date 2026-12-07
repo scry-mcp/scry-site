@@ -44,6 +44,9 @@ _KEY = re.compile(r"\{\{([a-z_]+)\}\}")
 def template(name: str, **fill: str) -> str:
     """Fill every `{{key}}` in one pass, so a key that appears inside a value stays as text."""
     text = resources.files("scry_site").joinpath("templates", name).read_text(encoding="utf-8")
+    # a line that holds only a placeholder which came out empty goes; no other line is touched
+    text = re.sub(r"^[ \t]*\{\{([a-z_]+)\}\}\n", lambda m: m[0] if fill[m[1]] else "", text,
+                  flags=re.M)
     return _KEY.sub(lambda m: fill[m[1]], text)
 
 
@@ -102,12 +105,18 @@ def rel(target: str, out: str) -> str:
     return posixpath.relpath(target, posixpath.dirname(out) or ".")
 
 
+def mark_here(mark: str, current: str) -> str:
+    """The attribute that marks a link as the page the reader is on."""
+    return ' aria-current="page"' if mark and mark == current else ""
+
+
 def crumbs(out: str, trail: list[tuple[str, str]]) -> str:
     """`... / here`: each step but the last a link. On a server's page the first step is the
     server itself, so every href of the trail stays inside its site."""
     steps = [f'<a href="{rel(href, out)}">{html.escape(text)}</a>' for text, href in trail[:-1]]
     steps.append(f"<span>{html.escape(trail[-1][0])}</span>")
-    return f'<p class="crumbs">{"<span aria-hidden=true>/</span>".join(steps)}</p>'
+    slash = '<span aria-hidden="true">/</span>'
+    return f'<p class="crumbs">{slash.join(steps)}</p>'
 
 
 #: A row: its text, its page, its `aria-current` value ("" for none) and its nested sections.
@@ -115,7 +124,7 @@ Item = tuple[str, str, str, list[tuple[str, str]]]
 
 
 def side(title: str, about: str, summary: str, groups: list[tuple[str, list[Item]]], kind: str,
-         out: str, head: str = "") -> str:
+         out: str, head: str = "", named: str = "") -> str:
     """The side list: closed above the page on a phone, open beside it on a desktop. The page
     that is open carries its own sections nested under it. `head` opens it, on a desktop above
     the list's own scroll."""
@@ -123,16 +132,16 @@ def side(title: str, about: str, summary: str, groups: list[tuple[str, list[Item
     for name, items in groups:
         rows = []
         for text, href, current, subs in items:
-            here = f" aria-current={current}" if current else ""
+            here = f' aria-current="{current}"' if current else ""
             nested = "".join(f'<li><a href="#{i}">{html.escape(t)}</a></li>' for i, t in subs)
-            rows.append(f'<li><a{here} href="{rel(href, out)}">{html.escape(text)}</a>'
-                        f'{f"<ul class=sub>{nested}</ul>" if nested else ""}</li>')
+            sub = f'<ul class="sub">{nested}</ul>' if nested else ""
+            rows.append(f'<li><a{here} href="{rel(href, out)}">{html.escape(text)}</a>{sub}</li>')
         grp = f'<p class="grp">{html.escape(name)}</p>' if name else ""
         blocks.append(f'{grp}<ul>{"".join(rows)}</ul>')
     lists = "".join(blocks)
     note = f'<p class="about">{about}</p>' if about else ""
     top = f'<div class="side-top">{head}</div>' if head else ""
-    return (f'<nav class="side {kind}" id="side-list" aria-label="{html.escape(title)}">'
+    return (f'<nav class="side {kind}" id="side-list" aria-label="{html.escape(named or title)}">'
             f'<details class="side-m"><summary>{html.escape(summary)}</summary>{head}{note}{lists}'
             f'</details>{top}'
             f'<div class="side-d"><p>{html.escape(title)}</p>{note}{lists}</div></nav>')
@@ -149,8 +158,10 @@ def doc_side(pages: list[Page], current: Page, subs: list[tuple[str, str]]) -> s
             groups.append((label, [(p.label, p.out, "page" if p is current else "",
                                     subs if p is current else []) for p in ps]))
     count = sum(len(items) for _, items in groups)
-    return side(current.repo.label, "", f"{current.repo.label}: {count} pages", groups, "docs",
-                current.out)
+    label = current.repo.label
+    # named apart from the top bar's list of the same server, so the two landmarks differ
+    return side(label, "", f"{label}: {count} pages", groups, "docs", current.out,
+                named=f"{label} pages")
 
 
 def tool_side(f: Family, fams: list[Family], ts: list[reference.Tool], current: str, out: str,
@@ -197,7 +208,7 @@ def chrome(out: str, current: str) -> tuple[str, str, str]:
         bar = (f'<header class="menubar"><div class="wrap">{brand}'
                f'<span class="srv-tag"><span class="tag {tag}">{html.escape(label)}</span></span>'
                f'<nav aria-label="{html.escape(label)}">' + "".join(
-                   f'<a href="{href}"{" aria-current=page" if mark and mark == current else ""}>'
+                   f'<a href="{href}"{mark_here(mark, current)}>'
                    f"{html.escape(text)}</a>" for href, text, mark in links)
                + "</nav></div></header>")
         identity = (f'MCP server for {html.escape(label)}: '
@@ -212,14 +223,15 @@ def chrome(out: str, current: str) -> tuple[str, str, str]:
              ("https://github.com/scry-mcp", "GitHub", "")]
     doors = "".join(f'<a href="{site}/{k}/index.html">{html.escape(label)}</a>'
                     for k, _, label in servers)
-    menu = "".join(f'<a href="{href}"{" aria-current=page" if mark and mark == current else ""}>'
+    menu = "".join(f'<a href="{href}"{mark_here(mark, current)}>'
                    f"{html.escape(text)}</a>" for href, text, mark in links)
     if key == "core":
         bar = (f'<header class="menubar"><div class="wrap">{brand}'
                f'<nav aria-label="Site">{menu}</nav></div></header>')
     else:
         bar = (f'<header class="menubar gateway"><div class="wrap">{brand}'
-               f'<div class="bar-doors" aria-label="Open a server&#x27;s site">{doors}</div>'
+               '<div class="bar-doors" role="group" aria-label="Open a server&#x27;s site">'
+               f'{doors}</div>'
                f'<nav aria-label="Site">{menu}</nav></div></header>')
     labels = " and ".join(label for _, _, label in servers)
     items = "".join(
@@ -478,7 +490,7 @@ class Site:
                         f'{html.escape(r.label)} tools share</a>.</p>'
                         f'<ul class="toollist fams">{rows}</ul></section>')
         body = (crumbs(out, [("SCRY", "index.html"), ("Reference", out)])
-                + "<h1>Reference</h1><p class=lead>Every tool of MAME and DOSBox-X has a page, "
+                + '<h1>Reference</h1><p class="lead">Every tool of MAME and DOSBox-X has a page, '
                 "with an example you can try.</p>" + knowledge.line(rel(knowledge.OUT, out))
                 + f'<div class="refcols">{"".join(cols)}</div>')
         self.put(out, "Reference · SCRY", "Every tool of MAME and DOSBox-X, by family.",
@@ -514,7 +526,7 @@ class Site:
                  "change your choice.", solo(analytics.COOKIES))
 
     def not_found(self) -> None:
-        body = ('<h1>Page not found</h1><p class=lead>There is no page at this address. Start '
+        body = ('<h1>Page not found</h1><p class="lead">There is no page at this address. Start '
                 'from the <a href="/index.html">home</a>, the '
                 '<a href="/index.html#demos">demos</a> or the '
                 '<a href="/reference/index.html">reference</a>.</p>')

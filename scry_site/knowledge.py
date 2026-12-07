@@ -324,7 +324,7 @@ def column(s: Served, others: list[Served], links: list[tuple[str, str]]) -> str
 def page(crumbs: str, columns: list[str]) -> str:
     return (
         f"{crumbs}<h1>{TITLE}</h1>"
-        "<p class=lead>A reply calls a number by its name, and <code>knowledge_find</code> says "
+        '<p class="lead">A reply calls a number by its name, and <code>knowledge_find</code> says '
         "what that number does.</p>"
         "<p>A name comes from your program's symbols first, then from the knowledge base MAME "
         "or DOSBox-X serves. Each entry is checked against the source it cites, and a number "

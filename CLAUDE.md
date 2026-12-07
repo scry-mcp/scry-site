@@ -34,10 +34,13 @@ the privacy and cookies pages in full, and each demo's page (`scry_site/content/
 ## Checking a change
 
 ```sh
-uv run ruff check .
-uv run mypy --strict .
+.githooks/check     # ruff, mypy, Stylelint, ESLint, then html-validate over a fresh build
 uv run pytest -q
 ```
+
+`npm ci` installs the web tools once, and `git config core.hooksPath .githooks` turns the checks
+into the pre-commit hook. The CI and the publish workflow run the same script. Like the tests, it
+needs the three checkouts.
 
 `pytest` needs the three SCRY checkouts and a Chrome: it finds the checkouts in
 `SCRY_SITE_CHECKOUTS`, else in `repos/`, else in the directory this repository sits in, and
@@ -50,17 +53,37 @@ which calls "Publish site" for every step and every AWS variable (`README.md`, *
 - English everywhere: code, comments, documents, commit messages.
 - Conventional Commits; the body says why.
 - A new test is seen failing first, by breaking the line it covers.
-- No new check, hook or CI step is added without the maintainers asking for it.
+- The checks are never loosened (a rule turned off, a file excluded) and no other check, hook or
+  CI step is added without the maintainers asking for it. A finding is fixed where it was born.
 - A design is prototyped and validated before the transformation.
+
+### Judging a layout change
+
+- **Look at every kind of page before anyone is shown it**: the home, a server's page, a reference
+  home, a family, a command, a demo, the knowledge base, privacy, a document of scry-core, at
+  1440, 1200 and 390 px. A passing test says a measure holds, not that the page reads well.
+- **Local pages are served with `Cache-Control: no-store`.** The plain `python3 -m http.server`
+  sends no cache header, and a browser then shows the previous stylesheet. This serves `<dir>`:
+
+  ```sh
+  python3 -c 'import functools, http.server as h
+  C = type("C", (h.SimpleHTTPRequestHandler,), {"end_headers": lambda s: (
+      s.send_header("Cache-Control", "no-store"), h.SimpleHTTPRequestHandler.end_headers(s))})
+  h.ThreadingHTTPServer(("127.0.0.1", <port>), functools.partial(C, directory="<dir>")).serve_forever()'
+  ```
+
+- **A change that only reorganises the CSS is proved by comparing screenshots** before and after:
+  the pages look the same.
+- **A server's front page is its README.** Its centred blocks and its pictures' declared sizes are
+  checked here and by that server's own tests.
 
 ### Prototype first, then transform
 
 The owner validates each design before its content transformation.
 
 - **A prototype is a static page the owner opens on this machine.** It lives in a run directory
-  outside the repository and is served at a free local port:
-  `python3 -m http.server --directory <run>/prototype --bind 127.0.0.1 <port>`. The URL goes in
-  the reply and is opened with `open -g` so it takes no focus.
+  outside the repository and is served at a free local port, with no caching (*Judging a layout
+  change*). The URL goes in the reply and is opened with `open -g` so it takes no focus.
 - **Playwright is the objective channel.** A `claude-deepseek` session has the `playwright`
   server by default; anywhere else, a disposable script in the run directory resolves
   Playwright through `NODE_PATH` pointing at a sibling project's `node_modules` and drives

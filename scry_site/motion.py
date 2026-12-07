@@ -70,7 +70,7 @@ def picture(base: str, c: Clip, alt: str, *, tape: bool = False, lazy: bool = Fa
     """The clip in its tube, its still in its place for a reader who asks for less motion."""
     cls = "crt tape" if tape else "crt"
     pad = (0.75 - 1 / c.aspect) / 2 * 100
-    style = f"--ar:{c.aspect:.4f};--pad:{pad:.2f}%;max-width:{cap(c)}px"
+    style = f"--ar:{c.aspect:.4f};--pad:{pad:.2f}%;--cap:{cap(c)}px"
     load = ' loading="lazy"' if lazy else ""
     return (f'<div class="{cls}" style="{style}"><picture>'
             f'<source media="(prefers-reduced-motion: reduce)" srcset="{base}{STILL}">'
@@ -98,7 +98,7 @@ def keyframes(c: Clip, ms: tuple[int, ...], where: str) -> str:
         a, b = start / c.ms * 100, (start + d) / c.ms * 100
         start += d
         on_text, off_text = "color:var(--fg)", "color:var(--muted)"
-        on_mark = "color:var(--red);text-shadow:0 0 10px rgba(var(--glow),.8)"
+        on_mark = "color:var(--red);text-shadow:0 0 10px rgb(var(--glow) / 80%)"
         off_mark = "color:var(--edge);text-shadow:none"
         for name, on, off in (("take", on_text, off_text), ("mark", on_mark, off_mark)):
             steps = [f"0%{{{on if a == 0 else off}}}", f"{a:.2f}%{{{on}}}"]

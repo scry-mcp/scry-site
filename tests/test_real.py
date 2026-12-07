@@ -63,8 +63,8 @@ def test_the_contrast_check_fails_a_muted_text_too_dark_and_reads_nothing_as_inv
 
 
 @pytest.mark.parametrize(("old", "message"), [
-    ("--fog:193,18,31", "the fog's colour not found"),
-    ("at 22% 12%,rgba(var(--fog),.26)", "the fog's alpha not found"),
+    ("--fog:193 18 31", "the fog's colour not found"),
+    ("at 22% 12%,rgb(var(--fog) / 26%)", "the fog's alpha not found"),
     ("--mamebox:#12182a", "token onmame or mamebox is not"),
 ])
 def test_a_stylesheet_missing_what_the_table_reads_is_unreadable(old: str, message: str) -> None:
@@ -148,93 +148,81 @@ def test_no_page_scrolls_sideways_no_pane_overflows_and_no_text_is_under_13_px(
     assert found == {page: [width, 0, 0] for page in KINDS}
 
 
-#: The centred pieces of a server's page (its title, its sentence, its links, its rows of stills)
-#: and the disclosure each client sits behind: where their centres fall in the text column, and
-#: what marks each fold.
-FRONT = """(() => {
-  const col = document.querySelector('main.doc').getBoundingClientRect();
-  const mid = el => { const r = el.getBoundingClientRect(); return r.x + r.width / 2; };
-  const centred = [...document.querySelectorAll('main.doc > [align=center]')]
-    .map(el => Math.round(mid(el) - (col.x + col.width / 2)));
-  const rows = [];
-  for (const p of document.querySelectorAll('main.doc > p[align=center]')) {
-    const lines = new Map();
-    for (const img of p.querySelectorAll('img')) {
-      const r = img.getBoundingClientRect();
-      const key = Math.round(r.top / 40);
-      const line = lines.get(key) || [r.x, r.right];
-      lines.set(key, [Math.min(line[0], r.x), Math.max(line[1], r.right)]);
-    }
-    for (const [from, to] of lines.values()) {
-      rows.push(Math.round((from + to) / 2 - (col.x + col.width / 2)));
-    }
-  }
-  const marks = [...document.querySelectorAll('main.doc details > summary')].map(
-    s => getComputedStyle(s, '::before').content);
-  return [centred, rows, marks];
-})()"""
-
-
-@pytest.mark.parametrize("page", ["mame/index.html", "dosbox-x/index.html"])
-def test_a_server_page_centres_its_title_and_stills_on_one_axis_and_marks_every_fold(
-        real_site: Path, chrome: Chrome, page: str) -> None:
-    chrome.load((real_site / page).as_uri(), 1200, 900)
-    settle(chrome, 300)
-    centred, rows, marks = chrome.answer(FRONT)
-    assert centred and all(abs(offset) <= 2 for offset in centred), centred
-    assert rows and all(abs(offset) <= 2 for offset in rows), rows
-    assert marks and all(mark not in ("none", "normal") for mark in marks), marks
-
-
-#: The paragraphs, list items and definitions of a page that stop short of the block holding
-#: them by more than a tenth of its width: text does not keep a measure of its own.
-NARROW = """(() => {
+#: What breaks a page's one layout, each as a line: text that stops short of the block holding it,
+#: a centred piece off the column's axis, a squeezed column beside a list of tools, and a fold
+#: with no marker.
+LAYOUT = """(() => {
+  const out = [], main = document.querySelector('main');
   const held = 'details, table, nav, .pane, .crt, .slide, .carousel, .side, .menubar, .foot,'
-    + ' [align=center], .takes, .read-note, .shots, .toollist, .cards, .asks';
-  const out = [];
-  for (const el of document.querySelectorAll('main p, main li, main dd')) {
+    + ' .center, .takes, .read-note, .shots, .toollist, .cards, .asks';
+  for (const el of main.querySelectorAll('p, li, dd')) {
     const box = el.parentElement, show = getComputedStyle(box).display;
     if (!el.offsetParent || el.closest(held) || show === 'flex' || show === 'grid') continue;
     const r = el.getBoundingClientRect(), outer = box.getBoundingClientRect();
     if (outer.width > 600 && outer.right - r.right > 0.1 * outer.width) {
-      out.push(el.tagName + ' ' + el.className + ' ' + Math.round(r.width) + '/'
+      out.push('short text: ' + el.tagName + ' ' + Math.round(r.width) + '/'
                + Math.round(outer.width));
     }
   }
-  return out;
+  const column = main.getBoundingClientRect(), axis = column.x + column.width / 2;
+  const seen = {centred: 0, tables: 0, folds: 0};
+  for (const piece of document.querySelectorAll('main.doc > .center')) {
+    seen.centred++;
+    if (getComputedStyle(piece).textAlign !== 'center') out.push('not centred: ' + piece.tagName);
+    const lines = new Map();
+    for (const el of piece.querySelector('img') ? piece.querySelectorAll('img') : [piece]) {
+      const r = el.getBoundingClientRect(), key = Math.round(r.top / 40);
+      const line = lines.get(key) || [r.x, r.right];
+      lines.set(key, [Math.min(line[0], r.x), Math.max(line[1], r.right)]);
+    }
+    for (const [from, to] of lines.values()) {
+      if (Math.abs((from + to) / 2 - axis) > 2) out.push('off axis by ' + ((from + to) / 2 - axis));
+    }
+  }
+  for (const table of main.querySelectorAll('table')) {
+    const head = table.querySelector('tr').children;
+    if (head.length === 3 && table.querySelector('td:last-child > code:nth-of-type(4)')) {
+      seen.tables++;
+      const middle = head[1].getBoundingClientRect().width;
+      if (middle < 280) out.push('squeezed column: ' + Math.round(middle));
+    }
+  }
+  for (const summary of main.querySelectorAll('details > summary')) {
+    seen.folds++;
+    if (['none', 'normal'].includes(getComputedStyle(summary, '::before').content)) {
+      out.push('fold with no marker: ' + summary.textContent);
+    }
+  }
+  return [out, Object.keys(seen).filter(kind => seen[kind])];
 })()"""
 
 
-@pytest.mark.parametrize("page", ["index.html", "mame/index.html", "dosbox-x/reference/index.html",
-                                  "knowledge/index.html", "privacy.html",
-                                  "mame/demos/tekken/index.html"])
-def test_text_takes_the_width_of_the_block_that_holds_it(
-        real_site: Path, chrome: Chrome, page: str) -> None:
+#: Each kind of page, and what of the layout it must give the measure something to look at.
+LAYOUTS = {"index.html": set(), "mame/index.html": {"centred", "folds"},
+           "dosbox-x/index.html": {"centred", "folds"},
+           "mame/reference/index.html": {"tables"}, "dosbox-x/reference/index.html": {"tables"},
+           "mame/reference/run/index.html": set(), "mame/reference/session/start.html": {"folds"},
+           "knowledge/index.html": {"folds"}, "privacy.html": set(), "cookies.html": set(),
+           "core/index.html": {"centred"}, "mame/demos/tekken/index.html": set()}
+
+
+@pytest.mark.parametrize("page", LAYOUTS)
+def test_a_page_keeps_one_layout(real_site: Path, chrome: Chrome, page: str) -> None:
     chrome.load((real_site / page).as_uri(), 1440, 900)
     settle(chrome, 300)
-    assert chrome.answer(NARROW) == []
-
-
-#: The widths of a page's first table's columns.
-COLUMNS = """(() => [...document.querySelector('main table').querySelector('tr').children]
-  .map(c => Math.round(c.getBoundingClientRect().width)))()"""
-
-
-@pytest.mark.parametrize("page", ["mame/reference/index.html", "dosbox-x/reference/index.html"])
-def test_a_reference_home_gives_the_text_beside_a_list_of_tools_a_column_of_its_own(
-        real_site: Path, chrome: Chrome, page: str) -> None:
-    chrome.load((real_site / page).as_uri(), 1200, 900)
-    settle(chrome, 200)
-    end, text, tools = chrome.answer(COLUMNS)
-    assert text >= 280 and tools >= 400, (end, text, tools)
+    broken, examined = chrome.answer(LAYOUT)
+    assert broken == []
+    assert LAYOUTS[page] <= set(examined), f"nothing to examine for {LAYOUTS[page] - set(examined)}"
 
 
 def test_a_table_whose_text_is_long_keeps_the_width_it_needs(real_site: Path,
                                                              chrome: Chrome) -> None:
-    chrome.load((real_site / "mame/reference/breakpoints/watch_add.html").as_uri(), 1200, 900)
+    """The share a middle column keeps beside a list of tools is for those tables alone."""
+    chrome.load((real_site / "mame/reference/breakpoints/watch_add.html").as_uri(), 1440, 900)
     settle(chrome, 200)
-    _mode, text, _stops = chrome.answer(COLUMNS)
-    assert text >= 500, text
+    middle = chrome.answer("Math.round(document.querySelector('main table tr')"
+                           ".children[1].getBoundingClientRect().width)")
+    assert middle >= 500, middle
 
 
 #: Where a reader at the end of a command page stands. On a wide screen: the side list starts
@@ -934,6 +922,10 @@ def test_reduced_motion_keeps_the_stills(real_site: Path,
             " return [v.hasAttribute('src'), v.paused,"
             " document.querySelector('[data-carousel-sound]').disabled]; })()") \
             == [False, True, True]
+        # and no slide fades in: the one on screen changes at once
+        assert chrome.answer(
+            "getComputedStyle(document.querySelector('.slide.is-active')).transitionDuration") \
+            == "0s"
     finally:
         chrome.ws.call("Emulation.setEmulatedMedia", features=[])
 

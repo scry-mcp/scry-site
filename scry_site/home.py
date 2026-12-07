@@ -22,6 +22,9 @@ CAROUSEL = (("dosbox-x", "mines"), ("mame", "lineup"), ("dosbox-x", "monkey"),
             ("mame", "tekken"))
 #: The most words one demo card's sentence carries.
 DEMO_WORDS = 20
+#: A transparent pixel: the `src` of a picture whose clip waits to be reached, so the markup is
+#: whole and nothing is fetched until the carousel reaches it.
+BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="
 #: What a developer can do with the machine, and the tools that do it, spelled the same by every
 #: server. A tool named here is in both references; a capability without a shared name names none.
 CAPABILITIES = (
@@ -209,10 +212,10 @@ def _picture(s: Slide, first: bool) -> str:
     pad = (0.75 - 1 / s.clip.aspect) / 2 * 100
     style = f"--ar:{s.clip.aspect:.4f};--pad:{pad:.2f}%"
     if s.video:
-        return (f'<div class="crt" style="{style}"><video muted autoplay loop playsinline '
-                f'preload="none" poster="{s.base}screen.png" data-src="{s.base}loop.webm" '
-                f'aria-label="{html.escape(s.alt)}"></video></div>')
-    load = f' src="{s.base}loop.webp"' if first else f' data-src="{s.base}loop.webp"'
+        return (f'<div class="crt" style="{style}" role="img" aria-label="{html.escape(s.alt)}">'
+                f'<video muted autoplay loop playsinline preload="none" '
+                f'poster="{s.base}screen.png" data-src="{s.base}loop.webm"></video></div>')
+    load = f' src="{s.base}loop.webp"' if first else f' src="{BLANK}" data-src="{s.base}loop.webp"'
     return (f'<div class="crt" style="{style}"><picture>'
             '<source media="(prefers-reduced-motion: reduce)" '
             f'srcset="{s.base}screen.png"><img{load} width="{s.clip.width}" '
@@ -254,7 +257,7 @@ def carousel(slides: list[Slide]) -> str:
         'data-carousel-sound aria-pressed="false" aria-label="Turn the sound on" '
         'title="Turn the sound on"')
     return (
-        '<div class="carousel" role="region" data-carousel aria-roledescription="carousel" '
+        '<section class="carousel" data-carousel aria-roledescription="carousel" '
         'aria-label="Demos of MAME and DOSBox-X">\n'
         '<div class="carousel-stage">\n' + sound + "\n" + "\n".join(shown) + "\n</div>\n"
         '<div class="carousel-row" role="group" aria-label="Demos">\n'
@@ -263,7 +266,7 @@ def carousel(slides: list[Slide]) -> str:
         '<ol class="carousel-picker">\n' + "\n".join(picks) + "\n</ol>\n"
         '<button type="button" class="c-btn" data-carousel-next aria-label="Next demo">'
         '&#9654;&#xFE0E;</button>\n'
-        '</div>\n</div>')
+        '</div>\n</section>')
 
 
 def slots(servers: list[Server], slides: list[Slide], *, demos: str, knowledge_html: str

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import functools
 import html
+import os
 import re
 import subprocess
 from dataclasses import dataclass, field
@@ -70,11 +71,18 @@ def repos(base: Path) -> list[Repo]:
     return found
 
 
+#: What git sets for a hook to find the repository it runs in. `-C` overrides none of them, so
+#: left in place another checkout is read through the caller's index.
+_CALLERS_GIT = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR",
+                "GIT_OBJECT_DIRECTORY")
+
+
 def tracked(repo: Repo) -> list[str]:
     """The files git tracks, symbolic links left out: a copy follows a link out of the tree."""
+    own = {k: v for k, v in os.environ.items() if k not in _CALLERS_GIT}
     try:
         out = subprocess.run(["git", "-C", str(repo.root), "ls-files", "-s", "-z"], check=True,
-                             capture_output=True, text=True).stdout
+                             capture_output=True, text=True, env=own).stdout
     except (OSError, subprocess.CalledProcessError) as e:
         raise Invalid(f"{repo.root} is not a git checkout git can list: {e}") from e
     rows = (row.split("\t", 1) for row in out.split("\0") if row)

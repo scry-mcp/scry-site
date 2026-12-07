@@ -1,3 +1,4 @@
+/* global gtag -- defined here, and later by gtag.js itself */
 /* Consent and Google Analytics. Nothing is requested from Google until the visitor accepts, and
    only on the host named in data-host. The page reads the same without this file. */
 (() => {
@@ -10,15 +11,15 @@
   // A browser can deny storage for the origin: nothing is remembered and every page asks again.
   const store = {
     get() { try { return localStorage.getItem(KEY); } catch { return null; } },
-    set(v) { try { localStorage.setItem(KEY, v); } catch {} },
-    del() { try { localStorage.removeItem(KEY); } catch {} },
+    set(v) { try { localStorage.setItem(KEY, v); } catch { /* denied: nothing is remembered */ } },
+    del() { try { localStorage.removeItem(KEY); } catch { /* denied: nothing to remove */ } },
   };
   const read = () => {
     try {
       const r = JSON.parse(store.get());
       if ((r.decision === "granted" || r.decision === "denied") && Number.isFinite(r.at)
           && r.at <= Date.now() && Date.now() - r.at <= LIFE) return r.decision;
-    } catch {}
+    } catch { /* unreadable or absent: the visitor is asked */ }
     return null;
   };
 

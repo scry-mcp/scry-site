@@ -32,8 +32,14 @@ class Unreadable(Exception):
     """The stylesheet does not hold what the table is computed from."""
 
 
+def _six(h: str) -> str:
+    """`#abc` and `#aabbcc` as the six digits the profile's table writes."""
+    h = h.lstrip("#").lower()
+    return "#" + ("".join(c * 2 for c in h) if len(h) == 3 else h)
+
+
 def _rgb(h: str) -> list[float]:
-    h = h.lstrip("#")
+    h = _six(h).lstrip("#")
     return [int(h[i:i + 2], 16) for i in (0, 2, 4)]
 
 
@@ -63,16 +69,18 @@ def tokens(css: str) -> dict[str, str]:
     """The colour tokens of `:root`, with the two grounds the texture makes: the fog at its centre
     under a scan line and a grain at full strength, and black under a grain."""
     root = re.search(r":root\{(.*?)\}", css, re.S)
-    t = dict(re.findall(r"--([a-z0-9]+):(#[0-9a-fA-F]{6})\b", root[1] if root else ""))
+    found = re.findall(r"--([a-z0-9]+):(#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{3}))\b",
+                       root[1] if root else "")
+    t = {name: _six(value) for name, value in found}
     if not t:
         raise Unreadable("no colour token read from :root")
-    fog = re.search(r"--fog:(\d+),(\d+),(\d+)", css)
+    fog = re.search(r"--fog:(\d+) (\d+) (\d+)", css)
     if not fog:
         raise Unreadable("the fog's colour not found")
-    fog_a = _number(css, r"radial-gradient\(70% 75% at 22% 12%,rgba\(var\(--fog\),(\.\d+)\)",
-                    "the fog's alpha")
+    fog_a = _number(css, r"radial-gradient\(70% 75% at 22% 12%,rgb\(var\(--fog\) / (\d+)%\)",
+                    "the fog's alpha") / 100
     line_a = _number(css, r"\.band::before\{.*?repeating-linear-gradient\(0deg,"
-                          r"rgba\(255,255,255,(\.\d+)\)", "the scan line's alpha")
+                          r"rgb\(255 255 255 / (\d+)%\)", "the scan line's alpha") / 100
     grain_a = _number(css, r"body::before\{[^}]*?opacity:(\.\d+)", "the grain's opacity") \
         * _number(css, r"0 0 0 (\.\d+) 0'/%3E", "the grain's alpha")
     white = [255.0] * 3

@@ -277,6 +277,7 @@ def test_the_carousel_shows_each_demo_once_with_its_clip_and_its_two_blocks(
     first = first[:first.index("</article>")]
     assert 'aria-label="1 of 10: Mines, DOSBox-X"' in first
     assert 'data-src="dosbox-x/demos/mines/loop.webm"' in first
+    assert 'role="img" aria-label="' in first, "the video's picture is named for who cannot see it"
     assert 'poster="dosbox-x/demos/mines/screen.png"' in first
     assert '<b>You ask</b><div class="said">What is the mines score?</div>' in first
     assert ('<b>SCRY</b><div class="said">It scans the game\'s score and reads it back.'
@@ -321,7 +322,7 @@ def test_the_carousels_controls_are_one_row_of_two_arrows_and_the_demos(repos: P
                                               (1280, 960)])
 def test_a_pictures_cap_follows_its_file_between_two_bounds(width: int, shown: int) -> None:
     tube = motion.picture("", motion.Clip(width, width * 3 // 4, (1000,)), "a run")
-    assert f'max-width:{shown}px"' in tube
+    assert f'--cap:{shown}px"' in tube
     assert f'width="{width}" height="{width * 3 // 4}"' in tube
 
 
@@ -329,9 +330,9 @@ def test_a_small_clip_is_not_shown_small_on_its_page_or_its_card(
         repos: Path, demos_root: Path, tmp_path: Path) -> None:
     (demos_root / "mame/gridlee/loop.webp").write_bytes(webp(160, 120, (500, 500, 1000, 2000)))
     page = built(repos, tmp_path, "mame/demos/gridlee/index.html")
-    assert '<figure class="shot" style="max-width:640px">' in page
-    assert "max-width:160px" not in page
-    assert "max-width:160px" not in (tmp_path / "site/index.html").read_text()
+    assert '<figure class="shot" style="--cap:640px">' in page
+    assert "--cap:160px" not in page
+    assert "--cap:160px" not in (tmp_path / "site/index.html").read_text()
 
 
 def test_a_slide_whose_moments_are_not_its_clip_is_invalid(
@@ -462,8 +463,8 @@ def test_the_side_list_nests_the_open_tools_sections_under_it(repos: Path,
                                                              tmp_path: Path) -> None:
     page = built(repos, tmp_path, "mame/reference/breakpoints/scan.html")
     side = side_of(page)
-    current = side[side.index("aria-current=page"):]
-    assert current.index(">scan</a>") < current.index('<ul class=sub><li><a href="#try-it">')
+    current = side[side.index('aria-current="page"'):]
+    assert current.index(">scan</a>") < current.index('<ul class="sub"><li><a href="#try-it">')
     assert side.index(">watch_add</a>") < side.index(">scan</a>")
     assert "Breakpoints and watches." in side
     assert '<summary>Breakpoints: 3 tools</summary>' in page
@@ -489,7 +490,7 @@ def test_a_tool_side_list_opens_on_the_servers_reference_and_ends_on_every_famil
     up = '<a class="up" href="../index.html"><span aria-hidden="true">&#9664;</span> ' \
          'MAME reference</a>'
     fams = ('<p class="grp">Families</p><ul><li><a href="../session/index.html">Session</a></li>'
-            '<li><a aria-current=true href="index.html">Breakpoints</a></li>'
+            '<li><a aria-current="true" href="index.html">Breakpoints</a></li>'
             '<li><a href="../names/index.html">Names</a></li>'
             '<li><a href="../machine/index.html">Machine</a></li></ul>')
     for page in ("scan.html", "index.html"):
@@ -510,7 +511,7 @@ def test_the_families_are_named_and_ordered_by_the_servers_own_index(
             "- [Knowledge](docs/reference/names.md): Names and what they mean.")
     page = built(repos, tmp_path, "mame/reference/session/index.html")
     assert side_of(page).split('<p class="grp">Families</p>')[1].startswith(
-        '<ul><li><a aria-current=true href="index.html">Session</a></li>'
+        '<ul><li><a aria-current="true" href="index.html">Session</a></li>'
         '<li><a href="../breakpoints/index.html">Breakpoints</a></li>'
         '<li><a href="../names/index.html">Knowledge</a></li>'
         '<li><a href="../machine/index.html">Machine</a></li></ul>')
@@ -617,7 +618,7 @@ def test_a_demo_page_moves_with_its_moments_and_tells_what_was_asked_and_done(
     page = built(repos, tmp_path, "mame/demos/gridlee/index.html")
     assert '<source media="(prefers-reduced-motion: reduce)" srcset="screen.png">' in page
     assert '<img src="loop.webp" width="640" height="400" alt="gridlee in play">' in page
-    assert '<div class="crt tape" style="--ar:1.3333;--pad:0.00%;max-width:640px">' in page
+    assert '<div class="crt tape" style="--ar:1.3333;--pad:0.00%;--cap:640px">' in page
     assert ('<h2 id="your-request">You ask</h2><p class="requested">&ldquo;What is the gridlee '
             "score?&rdquo;</p>") in page
     assert "<li><span>The state is loaded back.</span></li>" in page
@@ -971,6 +972,35 @@ def test_a_template_key_inside_a_page_is_left_alone(repos: Path, tmp_path: Path)
     assert "<code>{{credits}}</code> and {{body}}." in page
 
 
+def test_a_blank_line_inside_a_code_block_keeps_its_spaces(repos: Path, tmp_path: Path) -> None:
+    f = repos / "scry-mame/CONTRIBUTING.md"
+    f.write_text(f.read_text() + "\n```python\nif a:\n    b()\n    \n    c()\n```\n")
+    page = built(repos, tmp_path, "mame/contributing.html")
+    assert "    b()\n    \n    c()" in page
+
+
+def test_the_build_lists_each_checkout_with_its_own_index_whatever_git_set_for_the_caller(
+        repos: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A git hook runs with this repository's index and directory set; read with them, every other
+    checkout would be listed through the wrong repository."""
+    monkeypatch.setenv("GIT_INDEX_FILE", str(tmp_path / "somebody-elses-index"))
+    monkeypatch.setenv("GIT_DIR", str(tmp_path / "somebody-elses-dir"))
+    build.build(repos, tmp_path / "site")
+    assert (tmp_path / "site/index.html").is_file()
+
+
+@pytest.mark.parametrize(("written", "shown"), [
+    ('<p align="center">a</p>', '<p class="center">a</p>'),
+    ("<div align='center'>a</div>", '<div class="center">a</div>'),
+    ('<p id="x" align="center">a</p>', '<p id="x" class="center">a</p>'),
+    ('<h2 align=center>a</h2>', '<h2 class="center">a</h2>'),
+    ('<p align="center" class="wide">a</p>', '<p class="center wide">a</p>'),
+    ('<p class="wide" align="center">a</p>', '<p class="center wide">a</p>'),
+])
+def test_whatever_a_readme_centres_is_centred_by_a_class(written: str, shown: str) -> None:
+    assert shown in render.markdown(written + "\n")
+
+
 def test_a_wav_a_page_links_is_copied_so_the_site_plays_it(
         repos: Path, demos_root: Path, tmp_path: Path) -> None:
     edit_demo(demos_root, "mame", "gridlee", story="Held to [music.wav](music.wav).")
@@ -1012,7 +1042,7 @@ def test_the_page_doc_side_lists_the_repositorys_pages_with_the_open_ones_sectio
         repos: Path, tmp_path: Path) -> None:
     page = built(repos, tmp_path, "mame/index.html")
     side = side_of(page)
-    assert '<a aria-current=page href="index.html">scry-mame</a><ul class=sub>' in side
+    assert '<a aria-current="page" href="index.html">scry-mame</a><ul class="sub">' in side
     assert '<a href="#install">Install</a>' in side
     assert side.index(">Overview<") < side.index(">Demos<") < side.index(">Reference<")
 
@@ -1251,7 +1281,7 @@ def test_the_not_found_page_links_from_the_site_root_so_it_works_at_any_address(
         repos: Path, tmp_path: Path) -> None:
     page = built(repos, tmp_path, "404.html")
     assert "<h1>Page not found</h1>" in page
-    assert "<p class=lead>There is no page at this address." in page
+    assert '<p class="lead">There is no page at this address.' in page
     assert 'href="/site.css"' in page and 'href="/index.html#install"' in page
     assert 'href="#top"' in page and 'href="#content"' in page
     assert not re.search(r"""(?:href|src)="(?!/|#|https://)""", page)
@@ -1440,7 +1470,7 @@ def test_the_knowledge_base_is_a_page_and_a_section_called_what_it_is(
     assert "<h1>Knowledge base</h1>" in page
     assert '<h2>The knowledge base</h2>' in home
     assert 'href="knowledge/index.html">Knowledge base</a>' in home
-    assert '<a href="../reference/index.html" aria-current=page>Reference' in page
+    assert '<a href="../reference/index.html" aria-current="page">Reference' in page
     for text in (page, home, (site / "reference/index.html").read_text()):
         assert "Names for numbers" not in text and "Numbers come with" not in text
 

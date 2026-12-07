@@ -15,6 +15,10 @@ paths:
   - "scry_site/reference.py"
   - "scry_site/example.py"
   - "scry_site/sources.py"
+  - "stylelint.config.mjs"
+  - "eslint.config.mjs"
+  - ".htmlvalidate.mjs"
+  - ".githooks/**"
 ---
 
 > **This is the public-face profile of this repository.** It loads when one of the files below is
@@ -205,7 +209,7 @@ Tokens, as `site.css` declares them in `:root`.
 | `--screenok`, `--screenbad` | `#55ff55`, `#ff5555` | `ok` and the shell prompt, `INVALID` |
 | `--mamebox`, `--onmame`, `--onmame2` | `#12182a`, `#ffffff`, `#ffff55` | the MAME box |
 | `--dos`, `--ondos`, `--ondos2` | `#000000`, `#aaaaaa`, `#ffffff` | the DOS screen |
-| `--glow`, `--fog` | `255,45,40`, `193,18,31` | the colour of every glow and of the hero's fog, as `rgba()` parts |
+| `--glow`, `--fog` | `255 45 40`, `193 18 31` | the colour of every glow and of the hero's fog, as `rgb(var(--x) / n%)` parts |
 
 A pane's five syntax colours are the bright half of the CGA and VGA text palette.
 
@@ -326,6 +330,13 @@ page's moments lit and a tube under the pointer. Nothing else.
 
 ### Space and layout
 
+- The site has three kinds of page: the home; a page with a side list (a document, a reference
+  home, a family, a command); and a single column (a demo, the knowledge base, the reference
+  index, privacy, cookies, the 404). One content width holds them all.
+- Text takes the width of the block that holds it. Nothing sets a measure on paragraphs, lists or
+  definitions, so a page ends in one line with its panes, rules and tables.
+- A server's front page is its README: a block it centres is a class here (`.center`), and its
+  pictures declare their real shape.
 - Spacing steps: 4, 8, 12, 16, 24, 32, 48, 64, 96 px. Nothing else.
 - Breakpoints: 640 px (two columns of cards), 960 px (the hero and the documentation's side list
   beside the text, and the top bar on one row), 1100 px (three and four columns of cards).
@@ -550,6 +561,17 @@ Kept and explained where they first appear, never renamed by a document:
 - The families, by the names the servers send, which are read from each server's `REFERENCE.md` index and never written here: the tools that let the program run and stop it again; breakpoints and watches, saved by name and set again by the server; the tools that run several calls as one (`perform`, `drive`); the tool that saves into the repository's `.scry/` folder (`promote`); and MAME's tools that show the frames in which a write happened. "Screen map" names the `screen_map_*` tools and the file they read: a program's screens and the named areas of each, explained where it first appears.
 - The names: `promote`, `kept`, `draft`, `not_settled`, `settle_seconds`, `verdict`, `OTHER_STOP`, `ELAPSED`, `TARGET`, `TIMEOUT`, `altered`, `control`, `control_silent`, `anchor`, `mark`, `since_mark`, `ref`, `held`, `recorded`, `diverged`, `route`, `armed`, `pending`, `unresolved`, `unarmable`, `stale`, `foreign`, `inherited`, `orphan`, `declaration`, `regpoint`, `shared`, `presence`, `tally`, `show`, `change`, `count`, `capture`, `freeze`, `consolidated`, `verified`, `perform`, `drive`, `e9`, `no_channel`, `enrichment`, `unaccounted`, `surveyed`, `superseded`, `cut`, `posted`, `arrived`, `pen`, `profile`, `keep_noise`, `heavy_debug`, and every other tool, argument, field and value the reference lists.
 - What a reply prints: "survivors"; "posted, unverified / effect seen"; "retraces"; "kept N (promote to review)"; "<volatile>, <host>, <run>, <time>".
+
+## Which check holds what
+
+A finding is fixed where it was born, never silenced where it shows.
+
+| a fault in | held by | rules in |
+|---|---|---|
+| the stylesheet: a duplicate selector, a value that means nothing, an old notation | Stylelint | `stylelint.config.mjs` |
+| a script, in a file or inside a template: a name nobody defined, an empty block | ESLint | `eslint.config.mjs` |
+| a built page: markup, labels, landmarks, a missing attribute | html-validate | `.htmlvalidate.mjs` |
+| the layout and behaviour a browser shows | `tests/test_real.py` | the tests themselves |
 
 ## Limits
 

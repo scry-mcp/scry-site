@@ -1,40 +1,63 @@
 /* The SCRY site: a black ground, red neon titles, VHS and CRT texture.
    Fonts are served with the site (SIL OFL, fonts/OFL-*.txt). */
-@font-face{font-family:"Fraunces";src:url(fonts/fraunces-latin.woff2) format("woff2");font-weight:100 900;font-display:swap}
-@font-face{font-family:"VT323";src:url(fonts/vt323.woff2) format("woff2");font-weight:400;font-display:swap}
-@font-face{font-family:"IBM Plex Sans";src:url(fonts/ibm-plex-sans.woff2) format("woff2");font-weight:400 700;font-display:swap}
-@font-face{font-family:"IBM Plex Mono";src:url(fonts/ibm-plex-mono-400.woff2) format("woff2");font-weight:400;font-display:swap}
-@font-face{font-family:"IBM Plex Mono";src:url(fonts/ibm-plex-mono-600.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:Fraunces;src:url("fonts/fraunces-latin.woff2") format("woff2");font-weight:100 900;font-display:swap}
+
+@font-face{font-family:"VT323";src:url("fonts/vt323.woff2") format("woff2");font-weight:400;font-display:swap}
+
+@font-face{font-family:"IBM Plex Sans";src:url("fonts/ibm-plex-sans.woff2") format("woff2");font-weight:400 700;font-display:swap}
+
+@font-face{font-family:"IBM Plex Mono";src:url("fonts/ibm-plex-mono-400.woff2") format("woff2");font-weight:400;font-display:swap}
+
+@font-face{font-family:"IBM Plex Mono";src:url("fonts/ibm-plex-mono-600.woff2") format("woff2");font-weight:600;font-display:swap}
+
+/* Contents, in cascade order:
+     1. tokens, base
+     2. the top bar, the foot, the consent banner (every page)
+     3. components: buttons, panes, an example, the CRT, tables
+     4. the home: hero, install, what you can ask, demos, the emulators, the carousel
+     5. pages with a side list: the list, the document, a command's entry
+     6. a demo's page
+     7. the knowledge base
+     8. reduced motion
+   One layout rule: text takes the width of the block that holds it; nothing sets a measure. */
 
 /* ---- tokens: one scheme, dark ------------------------------------------------------------ */
 :root{color-scheme:dark;
+
   --sans:"IBM Plex Sans",system-ui,sans-serif;
   --mono:"IBM Plex Mono",ui-monospace,monospace;
   --pixel:"VT323","IBM Plex Mono",monospace;
-  --display:"Fraunces",Georgia,serif;
+  --display:"Fraunces",georgia,serif;
+
   /* the page */
-  --bg:#000000;--surface:#0e0e10;--surface2:#1a1a1e;--line:#2a2a30;--edge:#77777f;
+  --bg:#000;--surface:#0e0e10;--surface2:#1a1a1e;--line:#2a2a30;--edge:#77777f;
   --fg:#ece8e1;--muted:#a9a59d;--link:#ffb0a8;--red:#ff4a40;--blood:#c1121f;
-  --btn:#c8161d;--onbtn:#ffffff;--focus:#55ffff;
+  --btn:#c8161d;--onbtn:#fff;--focus:#5ff;
+
   /* a pane: a call, a reply, a shell line */
   --screen:#08080a;--screenbar:#17171a;--screenlabel:#c9c5bd;--screenfg:#ece8e1;--screendim:#9a968e;
-  --screenkey:#55ffff;--screennum:#ffff55;--screencall:#ff5555;--screenok:#55ff55;--screenbad:#ff5555;
+  --screenkey:#5ff;--screennum:#ff5;--screencall:#f55;--screenok:#5f5;--screenbad:#f55;
+
   /* the two emulators */
-  --mamebox:#12182a;--onmame:#ffffff;--onmame2:#ffff55;
-  --dos:#000000;--ondos:#aaaaaa;--ondos2:#ffffff;
+  --mamebox:#12182a;--onmame:#fff;--onmame2:#ff5;
+  --dos:#000;--ondos:#aaa;--ondos2:#fff;
+
   /* light and texture: decoration only */
-  --glow:255,45,40;--fog:193,18,31;
+  --glow:255 45 40;--fog:193 18 31;
+
   /* spacing: 4 8 12 16 24 32 48 64 96 */
   --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;--s8:64px;--s9:96px;
   --wide:1200px}
 
 /* ---- base -------------------------------------------------------------------------------- */
 *{box-sizing:border-box}
-html{scroll-padding-top:136px;-webkit-text-size-adjust:100%;background:var(--bg);scrollbar-color:var(--line) var(--bg)}
+html{scroll-padding-top:136px;-webkit-text-size-adjust:100%;text-size-adjust:100%;background:var(--bg);scrollbar-color:var(--line) var(--bg)}
 body{margin:0;background:var(--bg);color:var(--fg);font:400 1.0625rem/1.6 var(--sans);-webkit-font-smoothing:antialiased;position:relative;isolation:isolate}
+
 /* film grain, under everything: it never lies over a letter */
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.07;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .7 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+
 @media (min-width:960px){body{font-size:1.125rem}}
 ::selection{background:var(--btn);color:var(--onbtn)}
 a{color:var(--link);text-decoration-color:var(--red);text-underline-offset:.18em}
@@ -52,11 +75,16 @@ small code{font-size:1em}
 .skip{position:absolute;left:-9999px;top:8px;z-index:20;padding:12px;min-height:44px;background:var(--btn);color:var(--onbtn)}
 .skip:focus{left:8px}
 .wrap{max-width:var(--wide);margin:0 auto;padding:0 var(--s4)}
+
 @media (min-width:640px){.wrap{padding:0 var(--s5)}}
 .muted{color:var(--muted)}
 
+/* the sentence under a page's or a section's title */
+.lead{color:var(--muted);margin-bottom:var(--s5);font-size:1.1875rem}
+
 /* ---- the top bar: black, a red line of light under it, every link on screen ---------------- */
-.menubar{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--blood);box-shadow:0 0 22px rgba(var(--fog),.5)}
+.menubar{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--blood);box-shadow:0 0 22px rgb(var(--fog) / 50%)}
+
 /* two rows under 960 px: the logo and a server's door or the home's two, then the links in
    equal cells, so five labels fit a phone whole and nothing is left off */
 .menubar .wrap{display:flex;flex-wrap:wrap;align-items:stretch;padding:0}
@@ -64,14 +92,16 @@ small code{font-size:1em}
 .menubar .brand img{display:block;height:24px;width:auto}
 .menubar nav{flex:1 0 100%;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);border-top:1px solid var(--line)}
 .menubar nav a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 2px;text-align:center;white-space:normal;color:var(--fg);text-decoration:none;font:600 .8125rem/1.15 var(--mono);letter-spacing:0;text-transform:uppercase;border-bottom:2px solid transparent;transition:border-color .12s,box-shadow .12s}
+
 /* a phosphor line lights under the link the pointer is on */
-.menubar nav a:hover,.menubar nav a[aria-current]{border-bottom-color:var(--red);box-shadow:0 10px 14px -10px rgba(var(--glow),.9)}
+.menubar nav a:hover,.menubar nav a[aria-current]{border-bottom-color:var(--red);box-shadow:0 10px 14px -10px rgb(var(--glow) / 90%)}
 .menubar .bar-doors{display:flex;align-items:center;gap:4px;padding:0 var(--s2)}
 .menubar .bar-doors a{display:flex;align-items:center;min-height:44px;padding:0 8px;border:1px solid var(--edge);font:600 .8125rem/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-decoration:none}
 .menubar .bar-doors a:hover,.menubar .bar-doors a:focus-visible{background:var(--btn);border-color:var(--btn);color:var(--onbtn)}
 .menubar .srv-tag{display:flex;align-items:center;padding:0 var(--s2)}
 .menubar.gateway .brand{margin-right:0}
 .menubar.gateway .bar-doors{margin-left:auto}
+
 @media (min-width:960px){
   .menubar .wrap{flex-wrap:nowrap;padding:0 var(--s5)}
   .menubar .brand{min-height:52px;padding:0 var(--s4)}
@@ -91,15 +121,16 @@ small code{font-size:1em}
 .keybar b{background:var(--bg);color:var(--red);display:flex;align-items:center;padding:0 var(--s2);font-weight:600}
 .keybar span{flex:1;background:var(--surface2);color:var(--fg);display:flex;align-items:center;padding:0 var(--s3) 0 var(--s2);min-width:6.5em}
 .keybar a:hover span,.keybar a:focus-visible span{background:var(--btn);color:var(--onbtn)}
+
 @media (min-width:640px){.keybar li{flex:0 0 auto}}
-.foot p{max-width:none;margin:0 0 var(--s3)}
+.foot p{margin:0 0 var(--s3)}
 .foot-id{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s3) var(--s4);margin:0 0 var(--s3)}
 .foot-id img{display:block;height:24px;width:auto}
 .foot-id p{margin:0}
 .eject{display:flex;justify-content:space-between;align-items:center;margin:var(--s5) 0 0;padding-top:var(--s3);border-top:1px solid var(--line);font:400 1.375rem/1 var(--pixel);letter-spacing:.06em}
 .eject span{color:var(--red)}
 .eject a{display:inline-flex;align-items:center;min-height:44px;color:var(--fg);text-decoration:none}
-.eject a:hover{color:var(--onbtn);text-shadow:0 0 8px rgba(255,255,255,.45)}
+.eject a:hover{color:var(--onbtn);text-shadow:0 0 8px rgb(255 255 255 / 45%)}
 
 /* ---- the consent banner: above the bar and in the flow, so it covers no control ---------- */
 .consent{background:var(--surface);border-bottom:1px solid var(--line);padding:var(--s4) 0}
@@ -108,25 +139,29 @@ small code{font-size:1em}
 .consent .choices{display:flex;flex-wrap:wrap;gap:var(--s3)}
 button.btn{cursor:pointer}
 .legal a+a{margin-left:var(--s4)}
+
 @media (max-width:959px){.legal a{display:inline-flex;align-items:center;min-height:44px}}
 
 /* ---- buttons ----------------------------------------------------------------------------- */
-.btn{display:inline-flex;align-items:center;gap:var(--s2);min-height:48px;padding:0 var(--s5);background:var(--btn);color:var(--onbtn);font:700 1rem/1 var(--sans);text-decoration:none;border:2px solid var(--btn);box-shadow:0 0 24px rgba(var(--glow),.35);transition:box-shadow .15s,border-color .15s}
+.btn{display:inline-flex;align-items:center;gap:var(--s2);min-height:48px;padding:0 var(--s5);background:var(--btn);color:var(--onbtn);font:700 1rem/1 var(--sans);text-decoration:none;border:2px solid var(--btn);box-shadow:0 0 24px rgb(var(--glow) / 35%);transition:box-shadow .15s,border-color .15s}
 .btn.ghost{background:transparent;color:var(--fg);border-color:var(--edge);box-shadow:none}
 .btn.ghost span{color:var(--red);font-size:.875em}
-.btn:hover{box-shadow:0 0 34px rgba(var(--glow),.6)}
-.btn.ghost:hover{border-color:var(--red);box-shadow:0 0 18px rgba(var(--glow),.3)}
+.btn:hover{box-shadow:0 0 34px rgb(var(--glow) / 60%)}
+.btn.ghost:hover{border-color:var(--red);box-shadow:0 0 18px rgb(var(--glow) / 30%)}
 .btn:active{transform:translateY(1px)}
 
 /* ---- panes: a call, a reply, a shell line ------------------------------------------------- */
 .pane{background:var(--screen);border:1px solid var(--line);margin:0 0 var(--s3)}
 .pane-h{display:flex;justify-content:flex-start;align-items:center;background:var(--screenbar);color:var(--screenlabel);font:600 .8125rem/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:0 var(--s3);min-height:36px;border-bottom:1px solid var(--line)}
-.pane-h::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--blood);box-shadow:0 0 8px rgba(var(--glow),.8);margin-right:var(--s2);flex:none}
+.pane-h::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--blood);box-shadow:0 0 8px rgb(var(--glow) / 80%);margin-right:var(--s2);flex:none}
 .pane-h small{font:400 .8125rem/1 var(--mono);text-transform:none;letter-spacing:0;margin-left:auto}
 pre{margin:0;padding:var(--s3) var(--s4);color:var(--screenfg);background:var(--screen);font:400 .875rem/1.55 var(--mono);overflow-x:auto;tab-size:2}
+
 @media (min-width:960px){pre{font-size:.9375rem}}
+
 /* a pane wraps its lines at every width: nothing in it is reached by scrolling sideways */
-.pane pre,pre.wrapping{white-space:pre-wrap;overflow-wrap:anywhere}
+.pane pre{white-space:pre-wrap;overflow-wrap:anywhere}
+
 /* a shell line that wraps hangs under its command, not under its prompt */
 pre .l{display:block;padding-left:2ch;text-indent:-2ch}
 pre .nb{white-space:nowrap}
@@ -149,29 +184,33 @@ pre .bad{color:var(--screenbad)}
 .try .steps{padding:var(--s4) var(--s4) var(--s2)}
 .ask{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:var(--s3);align-items:start;margin:0 0 var(--s4)}
 .ask p{grid-column:2;grid-row:1/span 2;margin:0;font-size:1.125rem;line-height:1.45;font-weight:600}
-.ask .tag{grid-column:1;grid-row:1;margin-top:3px;justify-self:start}
+.ask .tag{grid-column:1;grid-row:1;margin-top:3px;justify-self:start;background:var(--btn);color:var(--onbtn)}
 .ask .copy{grid-column:1;grid-row:2;margin:var(--s2) 0 0;justify-self:start}
+
 @media (min-width:640px){
   .ask{grid-template-columns:auto minmax(0,1fr) auto}
   .ask p{grid-row:1}
   .ask .copy{grid-column:3;grid-row:1;margin:0}}
 .tag{font:600 .8125rem/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--bg);background:var(--fg);padding:5px 8px 4px}
-.ask .tag{background:var(--btn);color:var(--onbtn)}
 .tag.mame{background:var(--mamebox);color:var(--onmame);box-shadow:inset 0 0 0 1px var(--onmame)}
 .tag.dos{background:var(--dos);color:var(--ondos);box-shadow:inset 0 0 0 1px var(--ondos)}
+
 /* a call and its reply read as one thing: the reply hangs under its call */
 .pair{margin:0 0 var(--s4)}
 .pair .pane{margin:0}
 .pair .pane+.pane{border-top:0}
 .then{margin:0 0 var(--s2);font-size:.9375rem;color:var(--muted)}
 .reads{margin:0 0 var(--s4);padding-left:var(--s4);border-left:3px solid var(--blood)}
+
 /* the sentence that reads the reply, and the call's arguments as a short list beside it */
 .read-note{display:grid;gap:var(--s3) var(--s5);margin:0 0 var(--s4)}
 .read-note .reads{margin:0}
+
 .args{margin:0;padding-left:1.1em;display:grid;gap:var(--s2);color:var(--muted);
   font-size:.9375rem;line-height:1.5}
 .args li{padding-left:var(--s1)}
 .args li::marker{color:var(--red)}
+
 @media (min-width:760px){.read-note{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:start}}
 details.whole{margin:0 0 var(--s3)}
 details.whole>summary{cursor:pointer;color:var(--link);font-size:.9375rem;min-height:44px;display:flex;align-items:center}
@@ -180,24 +219,31 @@ details.whole[open]>summary::before{content:"\25BE"}
 details.whole[open]>summary{margin-bottom:var(--s2)}
 
 /* ---- the CRT: a demo's picture, moving ---------------------------------------------------- */
+
 /* a full screen fills a 4:3 tube, as it did on the monitor it was made for; a band cut from one
    keeps that screen's pixel shape (--ar, from the file's size) */
-.crt{position:relative;margin:0;background:#000;border:10px solid #121214;border-radius:14px;box-shadow:0 0 0 1px #2a2a30,0 0 60px rgba(var(--glow),.2),0 18px 40px rgba(0,0,0,.6);overflow:hidden;aspect-ratio:var(--ar,4/3);transition:box-shadow .2s}
+.crt{position:relative;max-width:var(--cap,none);margin:0;background:#000;border:10px solid #121214;border-radius:14px;box-shadow:0 0 0 1px #2a2a30,0 0 60px rgb(var(--glow) / 20%),0 18px 40px rgb(0 0 0 / 60%);overflow:hidden;aspect-ratio:var(--ar,4/3);transition:box-shadow .2s}
 .crt picture{display:block;height:100%}
 .crt img{display:block;width:100%;height:100%;object-fit:fill;image-rendering:pixelated;transition:filter .2s}
-.crt::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.2) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 58%,rgba(0,0,0,.45) 100%)}
-/* a tape's tracking band, on the hero's screen only */
-.crt.tape::before{content:"";position:absolute;z-index:1;left:0;right:0;top:-18%;height:14%;pointer-events:none;background:linear-gradient(transparent,rgba(255,255,255,.05) 40%,rgba(255,255,255,.1) 50%,rgba(255,255,255,.05) 60%,transparent);animation:track 8s linear infinite}
+.crt::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgb(0 0 0 / 20%) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 58%,rgb(0 0 0 / 45%) 100%)}
+
+/* a tape's tracking band, on a demo page's screen */
+.crt.tape::before{content:"";position:absolute;z-index:1;left:0;right:0;top:-18%;height:14%;pointer-events:none;background:linear-gradient(transparent,rgb(255 255 255 / 5%) 40%,rgb(255 255 255 / 10%) 50%,rgb(255 255 255 / 5%) 60%,transparent);animation:track 8s linear infinite}
+
 @keyframes track{to{top:118%}}
+
 /* under the pointer a tube warms up: the picture blooms once, its scan lines roll, its glow rises */
-.crt:hover,a:hover .crt,a:focus-visible .crt{box-shadow:0 0 0 1px var(--blood),0 0 54px rgba(var(--glow),.5),0 18px 40px rgba(0,0,0,.6)}
+.crt:hover,a:hover .crt,a:focus-visible .crt{box-shadow:0 0 0 1px var(--blood),0 0 54px rgb(var(--glow) / 50%),0 18px 40px rgb(0 0 0 / 60%)}
 .crt:hover img,a:hover .crt img,a:focus-visible .crt img{filter:brightness(1.12) saturate(1.12);animation:bloom .32s ease-out}
 .crt:hover::after,a:hover .crt::after,a:focus-visible .crt::after{animation:roll .45s linear infinite}
+
 @keyframes bloom{from{filter:brightness(1.9) saturate(.6)}}
+
 @keyframes roll{to{background-position:0 3px,0 0}}
-figure.shot{margin:0;position:relative}
+figure.shot{margin:0;position:relative;max-width:var(--cap,none)}
 .shot .crt video{display:block;width:100%;height:100%;object-fit:fill;image-rendering:pixelated;background:#000}
 figure.shot figcaption{margin-top:var(--s3);font-size:.9375rem;color:var(--muted)}
+
 /* what the picture shows, moment by moment; the one on screen is lit while it plays */
 .takes{counter-reset:take;list-style:none;margin:0;padding:0;display:grid;gap:var(--s2) var(--s4);color:var(--fg)}
 .takes.row{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -206,21 +252,41 @@ figure.shot figcaption{margin-top:var(--s3);font-size:.9375rem;color:var(--muted
 .live .takes li{color:var(--muted)}
 .live .takes li::before{color:var(--edge)}
 
+/* ---- tables ---------------------------------------------------------------------------------- */
+table{border-collapse:collapse;width:100%;font-size:1rem}
+th,td{text-align:left;vertical-align:top;padding:var(--s2) var(--s3) var(--s2) 0;border-top:1px solid var(--line)}
+th{font:600 .8125rem/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-top:0}
+
+/* a long value (a digest) breaks anywhere; a name in the first column breaks only at a space */
+td code{overflow-wrap:anywhere}
+td:first-child code{overflow-wrap:normal}
+tbody tr:last-child td{border-bottom:1px solid var(--line)}
+
+/* beside a last column that lists tools, which takes whatever width it is left, the middle
+   column keeps a share of its own instead of shrinking to a sliver */
+@media (min-width:640px){
+  table:has(td:last-child>code:nth-of-type(4)):not(:has(th:nth-child(4)))
+    :is(th,td):nth-child(2):not(:last-child){width:36%}}
+
 /* ---- home -------------------------------------------------------------------------------- */
 .band{position:relative;isolation:isolate;overflow:hidden}
+
 /* red fog and scan lines behind the hero, fading out: light, not a layer over the text */
 .band::before{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;
-  background:repeating-linear-gradient(0deg,rgba(255,255,255,.03) 0 1px,transparent 1px 4px),radial-gradient(70% 75% at 22% 12%,rgba(var(--fog),.26),transparent 70%);
-  -webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
+  background:repeating-linear-gradient(0deg,rgb(255 255 255 / 3%) 0 1px,transparent 1px 4px),radial-gradient(70% 75% at 22% 12%,rgb(var(--fog) / 26%),transparent 70%);-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
 .hero{display:grid;gap:var(--s6);padding:var(--s6) var(--s4) var(--s5)}
+
 @media (min-width:640px){.hero{padding:var(--s6) var(--s5) var(--s5)}}
+
 @media (min-width:960px){.hero{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:var(--s7);align-items:start;padding-top:var(--s8);padding-bottom:var(--s6)}}
 .hero-intro{min-width:0}
 .kicker{font:600 .875rem/1.3 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 var(--s4)}
-.hero .logo{display:block;width:min(64vw,100%,460px);height:auto;margin:0 0 var(--s4) -6px;filter:drop-shadow(0 0 22px rgba(var(--glow),.55));animation:neon 9s infinite}
+.hero .logo{display:block;width:min(64vw,100%,460px);height:auto;margin:0 0 var(--s4) -6px;filter:drop-shadow(0 0 22px rgb(var(--glow) / 55%));animation:neon 9s infinite}
+
 @keyframes neon{0%,40%,43%,47%,49%,100%{opacity:1}41.5%{opacity:.86}48%{opacity:.9}}
+
 .hero h1{font:800 clamp(2.125rem,1.2rem + 4.2vw,4rem)/1.04 var(--display);font-variation-settings:"SOFT" 0,"WONK" 0;letter-spacing:.05em;text-transform:uppercase;color:var(--red);margin:0 0 var(--s4);
-  text-shadow:0 0 2px rgba(255,214,206,.55),0 0 14px rgba(var(--glow),.65),0 0 44px rgba(var(--glow),.42),-1px 0 0 rgba(85,255,255,.28),1px 0 0 rgba(255,0,70,.3)}
+  text-shadow:0 0 2px rgb(255 214 206 / 55%),0 0 14px rgb(var(--glow) / 65%),0 0 44px rgb(var(--glow) / 42%),-1px 0 0 rgb(85 255 255 / 28%),1px 0 0 rgb(255 0 70 / 30%)}
 .cta{display:flex;flex-wrap:wrap;gap:var(--s3);margin:var(--s5) 0 0}
 .exchange{margin:var(--s4) 0 0;padding:0;list-style:none;border:1px solid var(--line);background:var(--surface)}
 .exchange li{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:var(--s3);padding:var(--s3) var(--s4);border-top:1px solid var(--line);align-items:baseline}
@@ -229,77 +295,111 @@ figure.shot figcaption{margin-top:var(--s3);font-size:.9375rem;color:var(--muted
 .exchange code{background:none;padding:0;overflow-wrap:anywhere}
 .exchange .said{font-weight:600}
 .section-h{display:flex;align-items:baseline;gap:var(--s3);margin:var(--s8) 0 var(--s4);padding-bottom:var(--s3);border-bottom:1px solid transparent;border-image:linear-gradient(90deg,var(--blood),transparent 70%) 1}
+
 @media (min-width:960px){.section-h{margin-top:var(--s9)}}
-.section-h h2{margin:0;font:700 clamp(1.5rem,1.25rem + 1.2vw,2rem)/1.15 var(--display);font-variation-settings:"SOFT" 0,"WONK" 0;letter-spacing:.1em;text-transform:uppercase;color:var(--red);text-shadow:0 0 12px rgba(var(--glow),.5),0 0 34px rgba(var(--glow),.3)}
+.section-h h2{margin:0;font:700 clamp(1.5rem,1.25rem + 1.2vw,2rem)/1.15 var(--display);font-variation-settings:"SOFT" 0,"WONK" 0;letter-spacing:.1em;text-transform:uppercase;color:var(--red);text-shadow:0 0 12px rgb(var(--glow) / 50%),0 0 34px rgb(var(--glow) / 30%)}
 .section-h .n{font:400 1.75rem/1 var(--pixel);color:var(--muted);letter-spacing:.04em}
-.lead{color:var(--muted);margin-bottom:var(--s5)}
 
 /* install: the emulator switch above the steps, the client strip inside the step it changes */
 .install fieldset{border:0;padding:0;margin:0 0 var(--s5);min-width:0;display:grid;gap:var(--s2)}
 .install legend{float:left;grid-column:1/-1;width:100%;padding:0;margin:0 0 var(--s1);font:600 .8125rem/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .install .switch{grid-template-columns:repeat(2,minmax(0,1fr));max-width:24rem}
 .install .clients{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:var(--s4)}
+
 @media (min-width:640px){.install .clients{grid-template-columns:repeat(5,minmax(0,1fr))}}
 .install label{position:relative;display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:0 var(--s2);border:1px solid var(--edge);font:600 .9375rem/1.15 var(--sans);cursor:pointer;background:var(--bg);transition:border-color .12s}
 .install label:hover{border-color:var(--red)}
 .install input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
-.install label:has(input:checked){background:var(--btn);color:var(--onbtn);border-color:var(--btn);box-shadow:0 0 18px rgba(var(--glow),.4)}
+.install label:has(input:checked){background:var(--btn);color:var(--onbtn);border-color:var(--btn);box-shadow:0 0 18px rgb(var(--glow) / 40%)}
 .install label:has(input:focus-visible){outline:2px solid var(--focus);outline-offset:2px}
 .steps-n{counter-reset:step;list-style:none;margin:0;padding:0}
 .steps-n>li{counter-increment:step;position:relative;margin:0 0 var(--s6)}
 .steps-n h3{display:flex;align-items:center;gap:var(--s3);margin:0 0 var(--s3);font-size:1.1875rem}
-.steps-n h3::before{content:counter(step);flex:none;font:400 2rem/1 var(--pixel);color:var(--red);background:var(--bg);border:1px solid var(--blood);width:2rem;height:2rem;display:grid;place-items:center;box-shadow:0 0 12px rgba(var(--glow),.25)}
+.steps-n h3::before{content:counter(step);flex:none;font:400 2rem/1 var(--pixel);color:var(--red);background:var(--bg);border:1px solid var(--blood);width:2rem;height:2rem;display:grid;place-items:center;box-shadow:0 0 12px rgb(var(--glow) / 25%)}
 .steps-n p{margin-bottom:var(--s3)}
+
 /* from a tablet up the steps hang from one line, their text clear of the numerals */
 @media (min-width:640px){
   .steps-n>li{padding-left:calc(2rem + var(--s4))}
   .steps-n h3::before{position:absolute;left:0;top:-.1em}
   .steps-n h3{min-height:1.9rem}
   .steps-n>li:not(:last-child)::after{content:"";position:absolute;left:1rem;top:2.4rem;bottom:calc(-1 * var(--s5));width:1px;background:var(--line)}}
+
 /* which client's block shows, and which emulator's: the home's own style, one rule a client */
 .panel{display:none}
 .install .muted p{margin-bottom:var(--s3)}
 
 /* what you can ask */
 .asks{display:grid;gap:var(--s4);grid-template-columns:minmax(0,1fr);margin:0;padding:0;list-style:none}
+
 @media (min-width:640px){.asks{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 @media (min-width:1100px){.asks{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .asks li{background:var(--surface);border:1px solid var(--line);border-top:2px solid var(--blood);padding:var(--s4);transition:box-shadow .15s}
 .asks .tag{display:inline-block;margin:0 0 var(--s3)}
-.asks li:hover{box-shadow:0 -8px 22px -12px rgba(var(--glow),.8)}
+.asks li:hover{box-shadow:0 -8px 22px -12px rgb(var(--glow) / 80%)}
 .asks q{display:block;font-weight:600;font-size:1.0625rem;line-height:1.4;margin:0 0 var(--s2);quotes:"\201C" "\201D"}
 .asks p{margin:0;color:var(--muted);font-size:.9375rem}
 .asks .tools{margin:0 0 var(--s2);font:400 .875rem/1.5 var(--mono);color:var(--muted)}
 .asks .tools a{display:inline-block;padding:var(--s1) 0}
 .more{margin:var(--s5) 0 0}
 
-/* demos: a row a demo on a phone, cards from a tablet up, one column per server */
+.caps li{display:flex;flex-direction:column}
+.caps h3{margin:0 0 var(--s2);font:700 1.125rem/1.35 var(--sans);color:var(--fg)}
+.caps p:not(.tools){margin-top:auto}
+.caps .tools{margin:var(--s3) 0 0;font:400 .875rem/1.5 var(--mono);color:var(--muted)}
+
+/* demos: a row a demo on a phone, cards from a tablet up */
 .demo-servers{display:grid;gap:var(--s6)}
 .demo-servers h3{display:flex;align-items:center;gap:var(--s3);font:700 1.25rem/1.2 var(--sans);margin:0 0 var(--s3)}
 .shots{display:grid;gap:var(--s5);grid-template-columns:minmax(0,1fr);margin:0;padding:0;list-style:none}
 .shots a{color:var(--fg);text-decoration:none;display:grid;grid-template-columns:42% minmax(0,1fr);gap:var(--s4);align-items:center}
+
 @media (min-width:640px){
   .shots{grid-template-columns:repeat(2,minmax(0,1fr))}
   .shots a{display:block}
   .shots a>div+div{padding-top:var(--s3)}}
+
 @media (min-width:1100px){.shots{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .shots b{display:block;font-size:1.0625rem}
 .shots b::after{content:"\25B6";margin-left:.5em;font-size:.7em;color:var(--red);opacity:0;transition:opacity .15s}
 .shots a:hover b::after,.shots a:focus-visible b::after{opacity:1}
 .shots span{display:block;color:var(--muted);font-size:.9375rem;line-height:1.45}
 .shots small.on{display:block;margin-top:var(--s1);font:600 .8125rem/1.4 var(--mono);letter-spacing:.04em;color:var(--muted)}
-.shots .crt{border-width:7px;border-radius:10px;box-shadow:0 0 0 1px #2a2a30,0 0 30px rgba(var(--glow),.12)}
+.shots .crt{border-width:7px;border-radius:10px;box-shadow:0 0 0 1px #2a2a30,0 0 30px rgb(var(--glow) / 12%)}
+
 /* a tube cut to its picture stays level with its neighbours in a row of cards */
 @media (min-width:640px){.shots .crt{margin-block:var(--pad,0)}}
-.shots a:hover .crt,.shots a:focus-visible .crt{box-shadow:0 0 0 1px var(--blood),0 0 44px rgba(var(--glow),.45)}
+.shots a:hover .crt,.shots a:focus-visible .crt{box-shadow:0 0 0 1px var(--blood),0 0 44px rgb(var(--glow) / 45%)}
+
+/* The demos' shelves: from two columns up, each server's cards are one row that scrolls, the
+   next card showing past the edge, so no count of demos leaves one alone on a line. */
+.demo-servers>div{min-width:0}
+.shelf-head{display:flex;align-items:center;justify-content:space-between;gap:var(--s4);margin:0 0 var(--s3)}
+.shelf-head h3{margin:0}
+.shelf-nav{display:flex;border:1px solid var(--edge)}
+.shelf-nav[hidden]{display:none}
+.shelf-nav .c-btn{height:44px}
+.shelf-nav .c-btn+.c-btn{border-left:1px solid var(--edge)}
+
+@media (max-width:639.98px){.shelf-nav{display:none}}
+
+@media (min-width:640px){
+  .demo-servers .shots{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding:var(--s3) 0}
+  .demo-servers .shots li{flex:0 0 calc((100% - 2 * var(--s5)) / 2.3);scroll-snap-align:start;margin:0}
+  .demo-servers .shelf .shots{scrollbar-width:none}
+  .demo-servers .shelf .shots::-webkit-scrollbar{display:none}}
+
+@media (min-width:1100px){.demo-servers .shots li{flex-basis:calc((100% - 3 * var(--s5)) / 3.4)}}
 
 /* the two emulators */
 .machines{display:grid;gap:var(--s5);grid-template-columns:minmax(0,1fr)}
+
 @media (min-width:960px){.machines{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .mame-box{background:var(--mamebox);color:var(--onmame);border:2px solid var(--onmame);border-radius:10px;padding:var(--s4) var(--s5) var(--s5)}
 .mame-box h3,.dos-box h3{font:400 2rem/1 var(--pixel);margin:0 0 var(--s3);letter-spacing:.03em}
 .mame-box h3{text-align:center;border-bottom:1px solid var(--onmame);padding-bottom:var(--s3)}
-.mame-box p,.dos-box p{max-width:none;margin:0 0 var(--s3)}
+.mame-box p,.dos-box p{margin:0 0 var(--s3)}
 .menu{list-style:none;margin:var(--s3) 0 0;padding:0;font:400 1rem/1 var(--mono)}
 .menu a{display:flex;align-items:center;min-height:44px;padding:0 var(--s3);text-decoration:none;color:inherit}
 .menu a::before{content:"\25B6";visibility:hidden;margin-right:var(--s2);font-size:.7em}
@@ -311,180 +411,45 @@ figure.shot figcaption{margin-top:var(--s3);font-size:.9375rem;color:var(--muted
 .dos-box .menu a:hover,.dos-box .menu a:focus-visible{background:var(--ondos);color:var(--dos)}
 .prompt{font:400 1.375rem/1.2 var(--pixel);margin:var(--s3) 0 0;color:var(--ondos)}
 .prompt .cur{display:inline-block;width:.55em;height:.12em;background:var(--ondos);margin-left:.1em;animation:blink 1.1s steps(1) infinite}
+
 @keyframes blink{50%{opacity:0}}
 
-/* ---- documentation pages ------------------------------------------------------------------ */
-/* no right column: the open page's sections nest under it in the side list, and the text takes
-   the width */
-.docframe{display:grid;gap:var(--s5);grid-template-columns:minmax(0,1fr);padding-top:var(--s5)}
-@media (min-width:960px){.docframe{gap:var(--s7);grid-template-columns:250px minmax(0,1fr)}}
-.solo{padding-top:var(--s5)}
-.crumbs{font:400 .875rem/1.4 var(--mono);color:var(--muted);margin:0 0 var(--s4);display:flex;flex-wrap:wrap;gap:var(--s2)}
-.crumbs a{color:var(--muted)}
-/* under 960 px a finger takes the crumbs: each link 44 px high, the rows touching */
-@media (max-width:959.98px){.crumbs{row-gap:0;align-items:center}.crumbs a{display:inline-flex;align-items:center;min-height:44px}}
-.side{font-size:.9375rem;min-width:0}
-.side details{border:1px solid var(--line);background:var(--surface)}
-.side summary{cursor:pointer;min-height:48px;display:flex;align-items:center;padding:0 var(--s4);font-weight:600}
-.side ul{list-style:none;margin:0;padding:0 0 var(--s2)}
-.side li a{display:flex;align-items:center;min-height:44px;padding:0 var(--s4);color:var(--fg);text-decoration:none;font-family:var(--mono);font-size:.9375rem;border-left:3px solid transparent;overflow-wrap:anywhere}
-.side.docs li a{font-family:var(--sans)}
-.side li a:hover{color:var(--link);border-left-color:var(--line)}
-.side li a[aria-current]{border-left-color:var(--red);background:var(--surface2);font-weight:600}
-/* the open page's sections, under it: a rail, the page's own words */
-.side ul.sub{margin:0 0 var(--s2) var(--s4);padding:var(--s1) 0;border-left:1px solid var(--line)}
-.side ul.sub a{font:400 .875rem/1.35 var(--sans);color:var(--muted);padding:var(--s1) var(--s3);border-left:0}
-.side ul.sub a:hover{color:var(--fg);box-shadow:inset 2px 0 0 var(--red)}
-.side .grp{margin:0;padding:var(--s3) var(--s4) var(--s1);font:600 .8125rem/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-.side-d{display:none;border:1px solid var(--line);background:var(--surface)}
-.side-d>p:first-child{margin:0;padding:var(--s3) var(--s4) var(--s1);font:600 .8125rem/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--fg)}
-.side .about{margin:0;padding:0 var(--s4) var(--s3);color:var(--muted);font-size:.9375rem;line-height:1.45}
-/* a tool's list opens on the way up to its server's reference, outside the list's own scroll */
-.side .up{display:flex;align-items:center;gap:var(--s2);min-height:44px;padding:0 var(--s4);font:600 .8125rem/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--fg);text-decoration:none;border-bottom:1px solid var(--line)}
-.side .up span{color:var(--red)}
-.side .up:hover{color:var(--link)}
-.side-top{display:none}
-/* the script fits the wide list's height; a phone's folded list takes what it needs */
-@media (max-width:959.98px){.side{max-height:none!important}}
-@media (min-width:960px){
-  .side{position:sticky;top:72px;align-self:start;margin-bottom:var(--s5);display:flex;flex-direction:column;max-height:calc(100vh - 88px)}.side-m{display:none}
-  .side-top{display:block;flex:none;border:1px solid var(--line);border-bottom:0;background:var(--surface)}
-  .side-d{display:block;min-height:0;overflow-y:auto;scrollbar-width:thin}
-  .side a:focus-visible{outline-offset:-2px}
-  .side li a,.side .up{min-height:36px}.side ul.sub a{min-height:0}}
-/* the section being read, marked in the list as the page's script follows the reader */
-.side ul.sub a[aria-current]{color:var(--fg);box-shadow:inset 2px 0 0 var(--red)}
-/* on a phone, a way back to the folded list from anywhere in the text; the foot leaves it room */
-.tolist{position:fixed;right:var(--s4);bottom:var(--s4);z-index:9;display:flex;align-items:center;gap:var(--s2);min-height:44px;padding:0 var(--s4);background:var(--bg);border:1px solid var(--edge);color:var(--fg);text-decoration:none;font:600 .8125rem/1 var(--mono);letter-spacing:.06em;text-transform:uppercase}
-.tolist span{color:var(--red)}
-.tolist:hover{border-color:var(--red)}
-body:has(.tolist) .foot{padding-bottom:var(--s8)}
-html:has(.tolist){scroll-padding-bottom:var(--s8)}
-@media (min-width:960px){.tolist{display:none}body:has(.tolist) .foot{padding-bottom:var(--s5)}html:has(.tolist){scroll-padding-bottom:0}}
-.doc{min-width:0}
-/* the foot's gap belongs to the frame's row, so the sticky side list may use it at the page's end */
-.docframe>.doc{padding-bottom:var(--s9)}
-.docframe+.foot{margin-top:0}
-.doc>h1{margin-bottom:var(--s4)}
-/* a centred piece spans the column, so every one of them centres on the same axis */
-.doc [align=center]{text-align:center;max-width:none}
-.doc table[align]{margin:0 auto var(--s4)}
-.lead{font-size:1.1875rem}
-.toollist{list-style:none;margin:0;padding:0;max-width:none;border-bottom:1px solid var(--line)}
-.doc .toollist{padding:0;max-width:none}
-.toollist li{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s1) var(--s4);padding:var(--s3) 0;margin:0;border-top:1px solid var(--line)}
-@media (min-width:640px){.toollist li{grid-template-columns:13rem minmax(0,1fr)}}
-.toollist a{font:600 1rem/1.5 var(--mono);overflow-wrap:anywhere}
-.toollist a code{background:none;padding:0;font-size:1em}
-.toollist span{color:var(--muted)}
-.refcols{display:grid;gap:var(--s5) var(--s7);grid-template-columns:minmax(0,1fr)}
-@media (min-width:960px){.refcols{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.refcols .toollist li{grid-template-columns:minmax(0,1fr)}
-.doc>h2{border-top:1px solid var(--line);padding-top:var(--s5);margin-top:var(--s7)}
-.doc>h2::before{content:"";display:inline-block;width:.5em;height:.5em;margin-right:.5em;background:var(--blood);box-shadow:0 0 10px rgba(var(--glow),.7);vertical-align:.08em}
-/* the section a link jumped to: its lamp burns brighter */
-.doc>h2:target::before{background:var(--red);box-shadow:0 0 16px 2px rgba(var(--glow),.95)}
-.doc ul{padding-left:1.2em}
-.doc li{margin:0 0 var(--s2)}
-.doc ul.related,.doc ul.shots{padding-left:0;max-width:none}
+.doors{display:grid;gap:var(--s5);margin-top:var(--s4)}
 
-/* a command's entry */
-.cmd-head{margin:0 0 var(--s6)}
-.cmd-head .tags{display:flex;flex-wrap:wrap;gap:var(--s2);margin:0 0 var(--s3)}
-.cmd-name{font:600 clamp(1.75rem,1.3rem + 1.8vw,2.5rem)/1.1 var(--mono);margin:0 0 var(--s3);overflow-wrap:anywhere}
-.cmd-what{font-size:1.1875rem;line-height:1.5;margin:0 0 var(--s4)}
-@media (min-width:960px){.lead,.cmd-what{font-size:1.3125rem}}
-.sig{font:400 .9375rem/1.5 var(--mono);color:var(--muted);margin:0;padding:var(--s3) var(--s4);border-left:3px solid var(--line);background:var(--surface);overflow-wrap:anywhere;max-width:none}
-dl.args{margin:0;padding:0;max-width:none;border-bottom:1px solid var(--line)}
-dl.args>div{padding:var(--s3) 0;border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s1) var(--s4)}
-@media (min-width:640px){dl.args>div{grid-template-columns:13rem minmax(0,1fr)}}
-dl.args dt{font:600 1rem/1.5 var(--mono)}
-dl.args dt small{display:block;font:400 .875rem/1.4 var(--mono);color:var(--muted)}
-dl.args dd{margin:0;line-height:1.6;color:var(--fg)}
-.req{color:var(--red);font:600 .8125rem/1 var(--mono);letter-spacing:.04em;text-transform:uppercase}
-table{border-collapse:collapse;width:100%;font-size:1rem}
-th,td{text-align:left;vertical-align:top;padding:var(--s2) var(--s3) var(--s2) 0;border-top:1px solid var(--line)}
-th{font:600 .8125rem/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-top:0}
-/* a long value (a digest) breaks anywhere; a name in the first column breaks only at a space */
-td code{overflow-wrap:anywhere}
-td:first-child code{overflow-wrap:normal}
-tbody tr:last-child td{border-bottom:1px solid var(--line)}
-/* beside a last column that lists tools, which takes whatever width it is left, the middle
-   column keeps a share of its own instead of shrinking to a sliver */
-@media (min-width:640px){
-  table:has(td:last-child>code:nth-of-type(4)):not(:has(th:nth-child(4)))
-    :is(th,td):nth-child(2):not(:last-child){width:36%}}
-.related{display:flex;flex-wrap:wrap;gap:var(--s2);list-style:none;margin:0;padding:0}
-.related a{display:inline-flex;align-items:center;min-height:44px;padding:0 var(--s3);border:1px solid var(--edge);font:600 .9375rem/1 var(--mono);text-decoration:none;color:var(--fg);background:var(--bg);transition:border-color .12s}
-.related a:hover{border-color:var(--red);color:var(--link)}
+@media (min-width:640px){.doors{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.doors .door{display:flex;flex-direction:column}
+.doors .door .menu{margin-top:auto}
+.doors .door .lede{font:400 1rem/1.6 var(--sans)}
+.door-plain{border:1px solid var(--edge);padding:var(--s5)}
 
-/* a demo's page */
-/* on a phone: what it is, the picture, then its moments right under it; beside the picture from 960 px */
-.demo-top{display:grid;gap:var(--s5);grid-template-columns:minmax(0,1fr);grid-template-areas:"intro" "pic" "watch";margin:0 0 var(--s6)}
-.demo-top>figure{grid-area:pic}
-.demo-top>.intro{grid-area:intro;margin:0}
-.demo-top>.intro p:last-child{margin-bottom:0}
-.demo-top>.watch{grid-area:watch}
-@media (min-width:960px){.demo-top{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);grid-template-areas:"pic intro" "pic watch";grid-template-rows:auto 1fr;column-gap:var(--s7);align-items:start}}
-.demo-top h2{margin:0 0 var(--s3);font-size:1.125rem}
-.demo-top .takes{gap:0;font-size:1rem}
-.demo-top .takes li{grid-template-columns:2.2rem minmax(0,1fr);gap:var(--s3);padding:var(--s3) 0;border-top:1px solid var(--line)}
-.demo-top .takes li::before{font-size:1.75rem}
-.demo-top .takes li:last-child{border-bottom:1px solid var(--line)}
-.demo-top .requested{font-size:1.1875rem}
-/* what SCRY did and how to try it, side by side on the grid of the top of the page; a page with
-   only one of them is a single column across the page */
-@media (min-width:960px){.two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);column-gap:var(--s7);align-items:start}}
-.two>section>h2{border-top:1px solid var(--line);padding-top:var(--s5);margin-top:var(--s7)}
-.two>section>h2::before{content:"";display:inline-block;width:.5em;height:.5em;margin-right:.5em;background:var(--blood);box-shadow:0 0 10px rgba(var(--glow),.7);vertical-align:.08em}
-.two.one{display:block}
-.two.one p{max-width:none}
-
-@media (prefers-reduced-motion:reduce){
-  .hero .logo,.prompt .cur{animation:none}
-  .crt.tape::before{display:none}
-  .crt:hover img,a:hover .crt img,a:focus-visible .crt img,.crt:hover::after,a:hover .crt::after,a:focus-visible .crt::after{animation:none}
-  .btn,.crt,.crt img{transition:none}
-  .live .takes li,.live .takes li::before{animation:none!important;color:inherit}
-  .live .takes li::before{color:var(--red)}}
-/* The knowledge base's example is the column's width, with air above the card. */
-.known{display:block;margin-top:var(--s7)}
-.known .try{margin:0}
-.served{display:grid;gap:var(--s4);margin:0;padding:0;list-style:none}
-.served li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--s4);align-items:center;background:var(--surface);border:1px solid var(--line);border-top:2px solid var(--blood);padding:var(--s4)}
-.served b{font:400 3rem/1 var(--pixel);color:var(--red);letter-spacing:.03em;min-width:3ch;text-align:right}
-.served span{display:block}
-.served small{display:block;margin-top:var(--s1);color:var(--muted);font-size:.9375rem}
-.refcols .toollist.kinds li{grid-template-columns:6rem minmax(0,1fr)}
-.toollist.kinds code{background:none;padding:0;font:600 1rem/1.5 var(--mono)}
-.doc ul.cited{max-width:none}
-
-/* The gateway: the demos' carousel in the hero, the capability cards, the knowledge switch. One
-   measure for every paragraph: the column's width, with no section overriding it. */
+/* The demos' carousel, in the home's hero. */
 .carousel{border:1px solid var(--line);background:var(--surface);margin:0;min-width:0}
+
 /* Every slide lies in one grid cell, so the stage is as tall as the tallest and the row under
    it never moves. */
 .carousel-stage{position:relative;display:grid;min-width:0;overflow:hidden}
+
 .slide{grid-area:1/1;align-self:start;display:flex;flex-direction:column;margin:0;opacity:0;visibility:hidden;
   transition:opacity .5s ease,visibility 0s linear .5s}
 .slide.is-active{opacity:1;visibility:visible;z-index:1;transition:opacity .5s ease}
-.slide .crt{border-width:7px;border-radius:10px;margin:var(--s4) var(--s4) 0;max-width:none;box-shadow:none}
+.slide .crt{border-width:7px;border-radius:10px;margin:var(--s4) var(--s4) 0;box-shadow:none}
 .slide .crt video{display:block;width:100%;height:100%;object-fit:fill;background:#000}
+
 /* The sound control sits on the picture, at the clip's top corner, where the eye already is:
-   one icon, always the active clip's, above the scan lines. Its shape is the row's arrow and
+   one icon, one switch for every demo, above the scan lines. Its shape is the row's arrow and
    the icon inside it is half that, so the picture keeps its room. */
 .sound-btn{position:absolute;z-index:3;top:19px;right:19px;
   appearance:none;display:inline-flex;align-items:center;justify-content:center;
-  width:44px;height:44px;padding:0;background:rgba(10,10,13,.86);color:var(--fg);
-  border:1px solid var(--edge);border-radius:4px;box-shadow:0 2px 10px rgba(0,0,0,.55),
-  inset 0 0 0 1px rgba(255,255,255,.06);backdrop-filter:blur(4px);cursor:pointer}
+  width:44px;height:44px;padding:0;background:rgb(10 10 13 / 86%);color:var(--fg);
+  border:1px solid var(--edge);border-radius:4px;box-shadow:0 2px 10px rgb(0 0 0 / 55%),
+  inset 0 0 0 1px rgb(255 255 255 / 6%);backdrop-filter:blur(4px);cursor:pointer}
 .carousel-stage .sound-btn{top:calc(var(--s4) + 9px);right:calc(var(--s4) + 9px)}
 .sound-btn[hidden]{display:none}
 .sound-btn:hover{background:var(--btn);color:var(--onbtn);border-color:var(--btn)}
-.sound-btn:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.sound-btn:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .sound-btn:active{transform:translateY(1px)}
-.sound-btn:disabled{cursor:default;color:var(--muted);background:rgba(10,10,13,.72);border-color:var(--line)}
-.sound-btn:disabled:hover{background:rgba(10,10,13,.72);color:var(--muted);border-color:var(--line)}
+.sound-btn:disabled{cursor:default;color:var(--muted);background:rgb(10 10 13 / 72%);border-color:var(--line)}
+.sound-btn:disabled:hover{background:rgb(10 10 13 / 72%);color:var(--muted);border-color:var(--line)}
 .sound-btn .ico{display:block;width:22px;height:22px;flex:0 0 auto}
 .sound-btn .off-slash{display:inline}
 .sound-btn .on-waves{display:none}
@@ -495,9 +460,12 @@ tbody tr:last-child td{border-bottom:1px solid var(--line)}
 .slide-head b{font-size:1.0625rem}
 .slide-exchange{margin:var(--s2) 0 0;background:var(--bg)}
 .slide-exchange li{grid-template-columns:8.5em minmax(0,1fr);padding:var(--s2) var(--s3);font-size:.9375rem}
+
 @media (max-width:639px){.slide-exchange li{grid-template-columns:7em minmax(0,1fr)}}
+
 /* The demos' one row: an arrow at each end, the tabs scrolling between them. */
 .carousel-row{display:flex;align-items:stretch;border-top:1px solid var(--edge);background:var(--surface2);min-width:0}
+
 .c-btn{appearance:none;flex:0 0 44px;display:inline-flex;align-items:center;justify-content:center;
   min-height:44px;padding:0;background:var(--bg);border:0;color:var(--fg);font:600 .8125rem/1 var(--mono);cursor:pointer}
 .c-btn[data-carousel-prev]{border-right:1px solid var(--edge)}
@@ -505,37 +473,171 @@ tbody tr:last-child td{border-bottom:1px solid var(--line)}
 .c-btn:hover,.c-btn:focus-visible{background:var(--btn);color:var(--onbtn)}
 .c-btn:active{transform:translateY(1px)}
 .c-btn:disabled,.c-btn:disabled:hover{cursor:default;background:var(--bg);color:var(--edge)}
+
 .carousel-picker{position:relative;flex:1;min-width:0;display:flex;margin:0;padding:0;list-style:none;
   overflow-x:auto;scrollbar-width:none}
 .carousel-picker::-webkit-scrollbar{display:none}
 .carousel-picker li{flex:0 0 auto;display:flex;margin:0}
+
 .carousel-picker button{appearance:none;min-width:44px;min-height:44px;padding:0 var(--s4);background:transparent;
   border:0;border-bottom:2px solid transparent;color:var(--muted);font:600 .875rem/1.2 var(--sans);
   white-space:nowrap;cursor:pointer}
 .carousel-picker button:hover{color:var(--fg)}
 .carousel-picker button:focus-visible{outline-offset:-2px}
-.carousel-picker button[aria-current="true"]{color:var(--fg);border-bottom-color:var(--red);
-  box-shadow:inset 0 -10px 14px -10px rgba(var(--glow),.9)}
 
-/* The demos' shelves: from two columns up, each server's cards are one row that scrolls, the
-   next card showing past the edge, so no count of demos leaves one alone on a line. */
-.demo-servers>div{min-width:0}
-.shelf-head{display:flex;align-items:center;justify-content:space-between;gap:var(--s4);margin:0 0 var(--s3)}
-.shelf-head h3{margin:0}
-.shelf-nav{display:flex;border:1px solid var(--edge)}
-.shelf-nav[hidden]{display:none}
-.shelf-nav .c-btn{height:44px}
-.shelf-nav .c-btn+.c-btn{border-left:1px solid var(--edge)}
-@media (max-width:639.98px){.shelf-nav{display:none}}
-@media (min-width:640px){
-  .demo-servers .shots{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding:var(--s3) 0}
-  .demo-servers .shots li{flex:0 0 calc((100% - 2 * var(--s5)) / 2.3);scroll-snap-align:start;margin:0}
-  .demo-servers .shelf .shots{scrollbar-width:none}
-  .demo-servers .shelf .shots::-webkit-scrollbar{display:none}}
-@media (min-width:1100px){.demo-servers .shots li{flex-basis:calc((100% - 3 * var(--s5)) / 3.4)}}
+.carousel-picker button[aria-current="true"]{color:var(--fg);border-bottom-color:var(--red);
+  box-shadow:inset 0 -10px 14px -10px rgb(var(--glow) / 90%)}
+
+/* ---- pages with a side list (and the single column's top) ------------------------------------ */
+
+/* no right column: the open page's sections nest under it in the side list, and the text takes
+   the width */
+.docframe{display:grid;gap:var(--s5);grid-template-columns:minmax(0,1fr);padding-top:var(--s5)}
+
+@media (min-width:960px){.docframe{gap:var(--s7);grid-template-columns:250px minmax(0,1fr)}}
+.solo{padding-top:var(--s5)}
+.crumbs{font:400 .875rem/1.4 var(--mono);color:var(--muted);margin:0 0 var(--s4);display:flex;flex-wrap:wrap;gap:var(--s2)}
+.crumbs a{color:var(--muted)}
+
+/* under 960 px a finger takes the crumbs: each link 44 px high, the rows touching */
+@media (max-width:959.98px){.crumbs{row-gap:0;align-items:center}.crumbs a{display:inline-flex;align-items:center;min-height:44px}}
+.side{font-size:.9375rem;min-width:0}
+.side details{border:1px solid var(--line);background:var(--surface)}
+.side summary{cursor:pointer;min-height:48px;display:flex;align-items:center;padding:0 var(--s4);font-weight:600}
+.side ul{list-style:none;margin:0;padding:0 0 var(--s2)}
+.side li a{display:flex;align-items:center;min-height:44px;padding:0 var(--s4);color:var(--fg);text-decoration:none;font-family:var(--mono);font-size:.9375rem;border-left:3px solid transparent;overflow-wrap:anywhere}
+.side.docs li a{font-family:var(--sans)}
+.side li a:hover{color:var(--link);border-left-color:var(--line)}
+.side li a[aria-current]{border-left-color:var(--red);background:var(--surface2);font-weight:600}
+
+/* the open page's sections, under it: a rail, the page's own words */
+.side ul.sub{margin:0 0 var(--s2) var(--s4);padding:var(--s1) 0;border-left:1px solid var(--line)}
+.side ul.sub a{font:400 .875rem/1.35 var(--sans);color:var(--muted);padding:var(--s1) var(--s3);border-left:0}
+.side ul.sub a:hover{color:var(--fg);box-shadow:inset 2px 0 0 var(--red)}
+.side .grp{margin:0;padding:var(--s3) var(--s4) var(--s1);font:600 .8125rem/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.side-d{display:none;border:1px solid var(--line);background:var(--surface)}
+.side-d>p:first-child{margin:0;padding:var(--s3) var(--s4) var(--s1);font:600 .8125rem/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--fg)}
+.side .about{margin:0;padding:0 var(--s4) var(--s3);color:var(--muted);font-size:.9375rem;line-height:1.45}
+
+/* a tool's list opens on the way up to its server's reference, outside the list's own scroll */
+.side .up{display:flex;align-items:center;gap:var(--s2);min-height:44px;padding:0 var(--s4);font:600 .8125rem/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--fg);text-decoration:none;border-bottom:1px solid var(--line)}
+.side .up span{color:var(--red)}
+.side .up:hover{color:var(--link)}
+.side-top{display:none}
+
+/* the script fits the wide list's height; a phone's folded list takes what it needs */
+@media (max-width:959.98px){.side{max-height:none!important}}
+
+@media (min-width:960px){
+  .side{position:sticky;top:72px;align-self:start;margin-bottom:var(--s5);display:flex;flex-direction:column;max-height:calc(100vh - 88px)}.side-m{display:none}
+  .side-top{display:block;flex:none;border:1px solid var(--line);border-bottom:0;background:var(--surface)}
+  .side-d{display:block;min-height:0;overflow-y:auto;scrollbar-width:thin}
+  .side a:focus-visible{outline-offset:-2px}
+  .side li a,.side .up{min-height:36px}.side ul.sub a{min-height:0}}
+
+/* the section being read, marked in the list as the page's script follows the reader */
+.side ul.sub a[aria-current]{color:var(--fg);box-shadow:inset 2px 0 0 var(--red)}
+
+/* on a phone, a way back to the folded list from anywhere in the text; the foot leaves it room */
+.tolist{position:fixed;right:var(--s4);bottom:var(--s4);z-index:9;display:flex;align-items:center;gap:var(--s2);min-height:44px;padding:0 var(--s4);background:var(--bg);border:1px solid var(--edge);color:var(--fg);text-decoration:none;font:600 .8125rem/1 var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.tolist span{color:var(--red)}
+.tolist:hover{border-color:var(--red)}
+body:has(.tolist) .foot{padding-bottom:var(--s8)}
+html:has(.tolist){scroll-padding-bottom:var(--s8)}
+
+@media (min-width:960px){.tolist{display:none}body:has(.tolist) .foot{padding-bottom:var(--s5)}html:has(.tolist){scroll-padding-bottom:0}}
+.doc{min-width:0}
+
+/* the foot's gap belongs to the frame's row, so the sticky side list may use it at the page's end */
+.docframe>.doc{padding-bottom:var(--s9)}
+.docframe+.foot{margin-top:0}
+.doc>h1{margin-bottom:var(--s4)}
+
+/* a centred piece spans the column, so every one of them centres on the same axis */
+.doc .center{text-align:center}
+.doc table.center{margin:0 auto var(--s4)}
+.toollist{list-style:none;margin:0;padding:0;border-bottom:1px solid var(--line)}
+.doc .toollist{padding:0}
+.toollist li{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s1) var(--s4);padding:var(--s3) 0;margin:0;border-top:1px solid var(--line)}
+
+@media (min-width:640px){.toollist li{grid-template-columns:13rem minmax(0,1fr)}}
+.toollist a{font:600 1rem/1.5 var(--mono);overflow-wrap:anywhere}
+.toollist a code{background:none;padding:0;font-size:1em}
+.toollist span{color:var(--muted)}
+.refcols{display:grid;gap:var(--s5) var(--s7);grid-template-columns:minmax(0,1fr)}
+
+@media (min-width:960px){.refcols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.refcols .toollist li{grid-template-columns:minmax(0,1fr)}
+.doc>h2{border-top:1px solid var(--line);padding-top:var(--s5);margin-top:var(--s7)}
+.doc>h2::before{content:"";display:inline-block;width:.5em;height:.5em;margin-right:.5em;background:var(--blood);box-shadow:0 0 10px rgb(var(--glow) / 70%);vertical-align:.08em}
+
+/* the section a link jumped to: its lamp burns brighter */
+.doc>h2:target::before{background:var(--red);box-shadow:0 0 16px 2px rgb(var(--glow) / 95%)}
+.doc ul{padding-left:1.2em}
+.doc li{margin:0 0 var(--s2)}
+.doc ul.related,.doc ul.shots{padding-left:0}
+
+/* a command's entry */
+.cmd-head{margin:0 0 var(--s6)}
+.cmd-head .tags{display:flex;flex-wrap:wrap;gap:var(--s2);margin:0 0 var(--s3)}
+.cmd-name{font:600 clamp(1.75rem,1.3rem + 1.8vw,2.5rem)/1.1 var(--mono);margin:0 0 var(--s3);overflow-wrap:anywhere}
+.cmd-what{font-size:1.1875rem;line-height:1.5;margin:0 0 var(--s4)}
+
+@media (min-width:960px){.lead,.cmd-what{font-size:1.3125rem}}
+.sig{font:400 .9375rem/1.5 var(--mono);color:var(--muted);margin:0;padding:var(--s3) var(--s4);border-left:3px solid var(--line);background:var(--surface);overflow-wrap:anywhere}
+dl.args{margin:0;padding:0;border-bottom:1px solid var(--line)}
+dl.args>div{padding:var(--s3) 0;border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s1) var(--s4)}
+
+@media (min-width:640px){dl.args>div{grid-template-columns:13rem minmax(0,1fr)}}
+dl.args dt{font:600 1rem/1.5 var(--mono)}
+dl.args dt small{display:block;font:400 .875rem/1.4 var(--mono);color:var(--muted)}
+dl.args dd{margin:0;line-height:1.6;color:var(--fg)}
+.req{color:var(--red);font:600 .8125rem/1 var(--mono);letter-spacing:.04em;text-transform:uppercase}
+
+.related{display:flex;flex-wrap:wrap;gap:var(--s2);list-style:none;margin:0;padding:0}
+.related a{display:inline-flex;align-items:center;min-height:44px;padding:0 var(--s3);border:1px solid var(--edge);font:600 .9375rem/1 var(--mono);text-decoration:none;color:var(--fg);background:var(--bg);transition:border-color .12s}
+.related a:hover{border-color:var(--red);color:var(--link)}
+
+/* ---- a demo's page ---------------------------------------------------------------------------- */
+
+/* on a phone: what it is, the picture, then its moments right under it; beside the picture from 960 px */
+.demo-top{display:grid;gap:var(--s5);grid-template-columns:minmax(0,1fr);grid-template-areas:"intro" "pic" "watch";margin:0 0 var(--s6)}
+.demo-top>figure{grid-area:pic}
+.demo-top>.intro{grid-area:intro;margin:0}
+.demo-top>.intro p:last-child{margin-bottom:0}
+.demo-top>.watch{grid-area:watch}
+
+@media (min-width:960px){.demo-top{grid-template:"pic intro" auto "pic watch" 1fr / minmax(0,1.1fr) minmax(0,.9fr);column-gap:var(--s7);align-items:start}}
+.demo-top h2{margin:0 0 var(--s3);font-size:1.125rem}
+.demo-top .takes{gap:0;font-size:1rem}
+.demo-top .takes li{grid-template-columns:2.2rem minmax(0,1fr);gap:var(--s3);padding:var(--s3) 0;border-top:1px solid var(--line)}
+.demo-top .takes li::before{font-size:1.75rem}
+.demo-top .takes li:last-child{border-bottom:1px solid var(--line)}
+.demo-top .requested{font-size:1.1875rem}
+
+/* what SCRY did and how to try it, side by side on the grid of the top of the page; a page with
+   only one of them is a single column across the page */
+@media (min-width:960px){.two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);column-gap:var(--s7);align-items:start}}
+.two>section>h2{border-top:1px solid var(--line);padding-top:var(--s5);margin-top:var(--s7)}
+.two>section>h2::before{content:"";display:inline-block;width:.5em;height:.5em;margin-right:.5em;background:var(--blood);box-shadow:0 0 10px rgb(var(--glow) / 70%);vertical-align:.08em}
+.two.one{display:block}
+
+/* ---- the knowledge base ------------------------------------------------------------------------ */
+
+/* The knowledge base's example is the column's width, with air above the card. */
+.known{display:block;margin-top:var(--s7)}
+.known .try{margin:0}
+.served{display:grid;gap:var(--s4);margin:0;padding:0;list-style:none}
+.served li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--s4);align-items:center;background:var(--surface);border:1px solid var(--line);border-top:2px solid var(--blood);padding:var(--s4)}
+.served b{font:400 3rem/1 var(--pixel);color:var(--red);letter-spacing:.03em;min-width:3ch;text-align:right}
+.served span{display:block}
+.served small{display:block;margin-top:var(--s1);color:var(--muted);font-size:.9375rem}
+.refcols .toollist.kinds li{grid-template-columns:6rem minmax(0,1fr)}
+.toollist.kinds code{background:none;padding:0;font:600 1rem/1.5 var(--mono)}
 
 /* The knowledge base: one server's entry at a time. */
 .kb-tabs{display:flex;flex-wrap:wrap;margin:0 0 var(--s5);border-bottom:1px solid var(--line)}
+
 .kb-tabs button{appearance:none;margin:0 0 -1px;padding:0 var(--s5);min-height:44px;cursor:pointer;
   background:var(--bg);border:1px solid var(--line);border-bottom:0;color:var(--muted);
   font:600 .8125rem/1 var(--mono);letter-spacing:.06em;text-transform:uppercase}
@@ -548,19 +650,19 @@ tbody tr:last-child td{border-bottom:1px solid var(--line)}
 .kb-list dt{font:600 .8125rem/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0}
 .kb-list dd{margin:0}
 .kb-list code{overflow-wrap:anywhere}
+
 @media (max-width:639px){.kb-list div{grid-template-columns:1fr;gap:var(--s1)}}
-@media (prefers-reduced-motion: reduce){
-  .slide{transition:none}
-}
-.caps li{display:flex;flex-direction:column}
-.caps h3{margin:0 0 var(--s2);font:700 1.125rem/1.35 var(--sans);color:var(--fg)}
-.caps p:not(.tools){margin-top:auto}
-.caps .tools{margin:var(--s3) 0 0;font:400 .875rem/1.5 var(--mono);color:var(--muted)}
+
 .kb-sell{margin:var(--s3) 0 0}
 .kb-sell+.kb-sell{margin-top:var(--s3)}
-.doors{display:grid;gap:var(--s5);margin-top:var(--s4)}
-@media (min-width:640px){.doors{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.doors .door{display:flex;flex-direction:column}
-.doors .door .menu{margin-top:auto}
-.doors .door .lede{font:400 1rem/1.6 var(--sans)}
-.door-plain{border:1px solid var(--edge);padding:var(--s5)}
+
+/* ---- reduced motion: nothing moves by itself and no picture fades ---------------------------- */
+@media (prefers-reduced-motion:reduce){
+  .hero .logo,.prompt .cur{animation:none}
+  .crt.tape::before{display:none}
+  .crt:hover img,a:hover .crt img,a:focus-visible .crt img,.crt:hover::after,a:hover .crt::after,a:focus-visible .crt::after{animation:none}
+  .btn,.crt,.crt img{transition:none}
+  .live .takes li,.live .takes li::before{animation:none!important;color:inherit}
+  .live .takes li::before{color:var(--red)}
+  .slide,.slide.is-active{transition:none}
+}

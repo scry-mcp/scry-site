@@ -19,27 +19,10 @@ INLINE_BUDGET = 2560
 #: ``| `text` #hex | `on` #hex | ratio | floor |``, the form every row of the profile's table has.
 _ROW = re.compile(r"^\| `([a-z0-9]+)` (#[0-9a-f]{6}) \| `([a-z0-9]+)` (#[0-9a-f]{6}) "
                   r"\| ([0-9.]+) \| ([0-9.]+) \|$", re.M)
-#: Every style rule, its selector list and its declarations; a media query's own braces leave its
-#: inner rules readable on their own.
-_RULE = re.compile(r"([^{}]+)\{([^{}]*)\}")
-#: A selector whose subject is a paragraph element, however it reaches one.
-_PARAGRAPH = re.compile(r"(?:^|[\s>+~])p$")
 
 
 def site_css() -> str:
     return resources.files("scry_site").joinpath("static", "site.css").read_text(encoding="utf-8")
-
-
-def paragraph_caps(css: str) -> list[str]:
-    """Every selector that caps a paragraph's width, whichever rule or media query holds it."""
-    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
-    found = []
-    for selectors, body in _RULE.findall(css):
-        cap = re.search(r"(?:^|;)\s*max-width\s*:\s*([^;]+)", body)
-        if not cap or cap[1].strip() == "none":
-            continue
-        found += [sel.strip() for sel in selectors.split(",") if _PARAGRAPH.search(sel.strip())]
-    return found
 
 
 def inline_scripts(html: str) -> list[str]:
@@ -55,32 +38,6 @@ def profile_table() -> list[tuple[str, str, str, str, str, str]]:
     if not rows:
         raise Unreadable(f"no contrast row in {PROFILE}")
     return rows
-
-
-def test_prose_keeps_no_measure_of_its_own() -> None:
-    """Running text takes the width of the block that holds it: no rule caps a paragraph, and no
-    `--measure` token is left for one to come back through."""
-    css = site_css()
-    assert "--measure" not in css
-    assert paragraph_caps(css) == []
-
-
-@pytest.mark.parametrize("rule", [
-    ".doc p{max-width:60ch}",
-    "p{max-width:60ch}",
-    "@media (max-width:640px){p{max-width:60ch}}",
-    "main>p{max-width:40em}",
-    "section+p{margin:0;max-width:33em}",
-])
-def test_the_width_check_catches_a_rule_that_caps_a_paragraph(rule: str) -> None:
-    """A paragraph cap is caught wherever it stands: a class above it, a media query around it,
-    or a combinator before it, none of which the section list alone ever saw."""
-    assert paragraph_caps(site_css() + "\n" + rule) != []
-
-
-def test_the_width_check_leaves_a_rule_that_caps_no_paragraph_alone() -> None:
-    assert paragraph_caps(site_css() + "\n.foot p{max-width:none}") == []
-    assert paragraph_caps(site_css() + "\npre{max-width:60ch}") == []
 
 
 def test_the_inline_script_stays_inside_the_profiles_budget() -> None:

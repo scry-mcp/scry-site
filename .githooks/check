@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Every check of this repository, cheapest first: the Python, then the CSS and the scripts, then
+# the built HTML. The pre-commit hook, the CI and the deploy all run this one script. It reads the
+# working tree, and builds from whatever the other repositories hold here; the CI builds from their
+# main. `pytest -q` is not in it: it takes minutes and runs on its own and in the CI.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+# the three repositories the site is built from, chosen as the tests choose them: `repos/` when it
+# holds all three (where the workflows clone them), else the directory this one sits in
+checkouts="${SCRY_SITE_CHECKOUTS:-}"
+if [ -z "$checkouts" ]; then
+  checkouts=repos
+  for name in scry-core scry-mame scry-dosbox-x; do
+    [ -f "repos/$name/README.md" ] || checkouts=..
+  done
+fi
+
+uv run --locked ruff check .
+uv run --locked mypy --strict .
+npx --no-install stylelint "scry_site/static/*.css" --max-warnings 0
+npx --no-install eslint --max-warnings 0
+
+out="$(mktemp -d)"
+trap 'rm -rf "$out"' EXIT
+uv run --locked scry-site "$checkouts" --out "$out/site" > /dev/null
+npx --no-install html-validate --config .htmlvalidate.mjs --max-warnings 0 --ext=html "$out/site"

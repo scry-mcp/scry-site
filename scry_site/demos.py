@@ -32,7 +32,7 @@ def main(page: Page, m: Motion, c: motion.Clip, guide: Guide, ask: str, *, scrip
         f'{crumbs}<header class="cmd-head"><p class="tags"><span class="tag {tag}">'
         f"{html.escape(server)}</span></p><h1>{html.escape(page.title)}</h1></header>"
         '<div class="demo-top timed">'
-        f'<figure class="shot" style="max-width:{motion.cap(c)}px">'
+        f'<figure class="shot" style="--cap:{motion.cap(c)}px">'
         f'{sound}{motion.picture("", c, m.alt, tape=True)}</figure>'
         '<div class="intro"><h2 id="your-request">You ask</h2>'
         f'<p class="requested">&ldquo;{inline(ask)}&rdquo;</p></div>'

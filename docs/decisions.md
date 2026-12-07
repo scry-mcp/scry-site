@@ -1,6 +1,6 @@
 # Decisions
 
-Why the site shows the knowledge base the way it does. Each section is one decision, its reason,
+Why the site is the way it is, one decision a section. Each section is one decision, its reason,
 and the date it was taken; the code and the checks are what keep it true.
 
 ## 2026-11-29: the page is built from the published file
@@ -129,4 +129,19 @@ shrank to a sliver.
 The carousel's sound control was disabled on a slide with no video, so a reader who turned the
 sound on could not change it there. It is now one switch for every demo: it stays enabled, shows
 the reader's choice, and the choice is heard on the next clip with sound.
+
+## 2026-12-07: the web side is checked like the Python, in one script
+
+The stylesheet had grown by patches, with rules that only undid other rules and notes about rules
+that were gone, and nothing looked: the pipeline checked the Python alone. Stylelint, ESLint and
+html-validate now run from `.githooks/check` together with ruff and mypy, with zero warnings. The
+pre-commit hook, the CI and the publish workflow run that one script, so a fault is caught before
+it is committed and again before it is served. The tools are
+development dependencies; the site keeps no build step.
+
+The stylesheet is ordered by kind of page under a table of contents, and the site has one layout
+rule: text takes the width of its block.
+
+The project moved to the latest stable Python: it is built only here, so no older floor served
+anyone.
 

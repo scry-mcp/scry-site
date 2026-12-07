@@ -1,4 +1,4 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en" id="top">
 <head>
 <meta charset="utf-8">
@@ -44,7 +44,7 @@ if (timed && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
   const img = timed.querySelector("img"), go = () => {
     timed.classList.remove("live");
     img.onload = () => { void timed.offsetWidth; timed.classList.add("live"); };
-    img.src = img.src; };
+    img.setAttribute("src", img.getAttribute("src")); };
   go(); document.addEventListener("visibilitychange", () => document.hidden || go());
 }
 const sd = document.querySelector(".side-d"), back = document.querySelector(".tolist");

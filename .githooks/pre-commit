@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# The pre-commit of this repository is its checks. Enable once per clone:
+#     git config core.hooksPath .githooks
+set -euo pipefail
+exec "$(dirname "$0")/check"

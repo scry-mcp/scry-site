@@ -24,6 +24,9 @@ _MD.add_render_rule("code_block", lambda self, tokens, idx, options, env: exampl
     "text", tokens[idx].content))
 # Raw HTML in markdown may quote an attribute either way; markdown-it's own output uses double.
 _LINK = re.compile(r"""\b(href|src|srcset)=(?:"([^"]*)"|'([^']*)')""")
+_TAG = re.compile(r"<[a-zA-Z][^<>]*\balign=[^<>]*>")
+_ALIGN = re.compile(r"""\s+align=(?:"center"|'center'|center\b)""")
+_CLASS = re.compile(r'''class="([^"]*)"''')
 _HEADING = re.compile(r'<h2 id="([^"]+)"[^>]*>(.*?)</h2>', re.S)
 _SCHEME = re.compile(r"[a-z][a-z0-9+.-]*:|//", re.I)
 # Marks a reference use among the links markdown-it reads; a real destination never holds NUL.
@@ -43,10 +46,21 @@ class Links:
     broken: list[str] = field(default_factory=list)
 
 
+def _centred(tag: re.Match[str]) -> str:
+    """A tag a README centres with `align`, which GitHub needs, centred by a class here."""
+    attrs, found = _ALIGN.subn("", tag[0])
+    if not found:
+        return tag[0]
+    attrs, joined = _CLASS.subn(r'class="center \1"', attrs, count=1)
+    return attrs if joined else re.sub(r"^<([a-zA-Z0-9]+)((?:[^>]*?))(/?)>$",
+                                       r'<\1\2 class="center"\3>', attrs)
+
+
 def markdown(md: str) -> str:
     """`md` as HTML: a fenced block is a pane, a `<details>` folds like every other on the site."""
+    page = _TAG.sub(_centred, str(_MD.render(md)))
     return re.sub(r"<details( open)?>(?=\s*<summary>)",
-                  lambda m: f'<details class="whole"{m.group(1) or ""}>', str(_MD.render(md)))
+                  lambda m: f'<details class="whole"{m.group(1) or ""}>', page)
 
 
 def heading_ids(md: str) -> list[tuple[int, str]]:

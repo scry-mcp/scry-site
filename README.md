@@ -123,11 +123,24 @@ It lists every one of these:
 
 ## Checks
 
+One script holds every static check, and one command runs the tests:
+
 ```sh
-uv run ruff check .
-uv run mypy --strict .
+npm ci                                  # once per clone: the web checks' tools
+git config core.hooksPath .githooks     # once per clone: the checks run before each commit
+.githooks/check
 uv run pytest -q
 ```
+
+`.githooks/check` runs ruff and mypy over the Python, [Stylelint](https://stylelint.io/) over the
+stylesheet, [ESLint](https://eslint.org/) over the script files and the scripts inside the templates,
+then builds the site into a temporary folder and runs
+[html-validate](https://html-validate.org/) over it. All of them take zero warnings. It needs the
+three checkouts, found as the tests find them. The pre-commit hook, the CI and the publish workflow
+run this same script. Each tool's
+rules are in its own file at the root (`stylelint.config.mjs`, `eslint.config.mjs`,
+`.htmlvalidate.mjs`); a rule turned off says there why. The tools are development dependencies
+only: the site has no build step and no bundler.
 
 Most tests build sites from small git repositories they create. `tests/test_real.py` builds
 the site from the real checkouts and checks it against the design rules:
@@ -138,6 +151,9 @@ the site from the real checkouts and checks it against the design rules:
   counted once, duplicates included;
 - in a headless Chrome, at 390 and 1440 px: no page scrolls sideways, no code block is wider
   than its box, and no text is under 13 px;
+- in a headless Chrome, one layout on every kind of page: text reaches the edge of the block that
+  holds it, centred pieces share one axis, a column beside a list of tools is not squeezed, and
+  every fold has its marker;
 - at the end of a command page, the tool list in reach: on a wide screen the open command, the
   section being read and the next command show in it; on a phone the corner link shows, takes
   the reader to the list opened, and hides no focused control;
@@ -170,8 +186,8 @@ gh workflow run deploy-site.yml --ref main
 ```
 
 Run it whenever a server's documents change; this repository needs no new commit. The run
-repeats the checks, builds from the three repositories' `main`, serves the result and clears
-the cache.
+builds from the three repositories' `main`, publishes only what passes the checks script and the
+tests, serves the result and clears the cache.
 
 "Deploy site" does none of the work itself: it calls `publish-site.yml` in the `production`
 environment, and that workflow holds every step. It builds and uploads the release with the
@@ -206,8 +222,9 @@ site measures nothing. After each publish the workflow also tells IndexNow, the 
 and other engines read, which pages are served; the key it uses is public and is served at the
 site's root.
 
-A pull request and every push to `main` run the checks and the build in `ci.yml`. Both
-workflows clone the three repositories without a token, so they must stay public.
+A pull request and every push to `main` run `ci.yml`: the checks script and the tests. Both
+workflows clone the three repositories without a token, so they must stay public. A rollback
+serves a release already published, so it runs no check.
 
 ## Licence
 

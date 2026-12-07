@@ -9,6 +9,8 @@ __pycache__/
 .coverage.*
 **/._*
 **/.DS_Store
+# The web checks' tools (package.json): installed with `npm ci`, never tracked.
+node_modules/
 # The built site: generated, never tracked.
 _site/
 # The three repositories the publishing workflow clones to build from.
