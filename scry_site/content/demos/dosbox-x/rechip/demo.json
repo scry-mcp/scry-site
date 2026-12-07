@@ -23,7 +23,7 @@
     },
     {
       "text": "The AY conversion carries the melody, uncut, to the end of the film.",
-      "ms": 3997
+      "ms": 3740
     }
   ],
   "story": "This is a test of SCRY on **a program we are developing now**. As we go, we **generate the\nscreen maps and the information SCRY needs**, which makes testing easier and helps it understand\nthe application.\n\nSCRY **opened *PopCorn* in ReChip!** and, while the song played, switched several times between\nthe original MIDI and its **conversion for the AY sound chip**, so that both can be heard and\ncompared.\n\nIt did all of it with the mouse. SCRY's **screen map**\n([`screen_map_write`](../../docs/reference/read.md#screen_map_write)) gives a name to each\ncontrol of the program, and [`send_mouse`](../../docs/reference/input.md#send_mouse) clicks on\nthe one it is asked for.\n\nReChip! writes a **log** of what it is doing. SCRY reads it\n([`log_wait`](../../docs/reference/machine.md#log_wait)) to know that the song has opened and is\nplaying before it carries on.",
