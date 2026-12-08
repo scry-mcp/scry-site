@@ -516,7 +516,7 @@ class Site:
                  solo(body), nav="reference")
 
     def names(self) -> None:
-        """The page of what the servers name and what their bases serve, under the reference."""
+        """The page of what the servers name and what their bases serve."""
         out = knowledge.OUT
         cols = []
         for s in self.served:
@@ -531,9 +531,8 @@ class Site:
                       rel(self.linked(key, "disassemble"), out))]
             others = [o for o in self.served if o is not s]
             cols.append(knowledge.column(s, others, links))
-        body = knowledge.page(crumbs(out, [("SCRY", "index.html"),
-                                           ("Reference", "reference/index.html"),
-                                           (knowledge.TITLE, out)]), cols)
+        body = knowledge.page(crumbs(out, [("SCRY", "index.html"), (knowledge.TITLE, out)]),
+                              cols)
         self.put(out, f"{knowledge.TITLE} · SCRY",
                  knowledge.DESCRIPTION, solo(body), nav="knowledge")
 

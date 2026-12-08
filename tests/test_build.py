@@ -1584,6 +1584,8 @@ def test_the_knowledge_base_is_a_page_and_a_section_called_what_it_is(
     assert "<h1>Knowledge base</h1>" in page
     assert '<h2>The knowledge base</h2>' in home
     assert 'href="knowledge/index.html">Knowledge base</a>' in home
+    crumb = re.search(r'<p class="crumbs">(.*?)</p>', page)
+    assert crumb and re.findall(r">([^<>/]+)<", crumb[1]) == ["SCRY", "Knowledge base"]
     for text in (page, home, (site / "reference/index.html").read_text()):
         assert "Names for numbers" not in text and "Numbers come with" not in text
 
