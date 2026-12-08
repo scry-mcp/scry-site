@@ -85,12 +85,12 @@ small code{font-size:1em}
 /* ---- the top bar: black, a red line of light under it, every link on screen ---------------- */
 .menubar{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--blood);box-shadow:0 0 22px rgb(var(--fog) / 50%)}
 
-/* two rows under 960 px: the logo and a server's door or the home's two, then the links in
-   equal cells, so five labels fit a phone whole and nothing is left off */
+/* two rows under 960 px: the logo and a server's door or the home's two, then the links, each
+   cell its word plus an equal share of the room left, so the words sit evenly apart */
 .menubar .wrap{display:flex;flex-wrap:wrap;align-items:stretch;padding:0}
 .menubar .brand{flex:0 0 auto;display:flex;align-items:center;justify-content:flex-start;min-height:44px;padding:0 var(--s3)}
 .menubar .brand img{display:block;height:24px;width:auto}
-.menubar nav{flex:1 0 100%;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);border-top:1px solid var(--line)}
+.menubar nav{flex:1 0 100%;display:grid;grid-auto-flow:column;grid-auto-columns:auto;border-top:1px solid var(--line)}
 .menubar nav a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 2px;text-align:center;white-space:normal;color:var(--fg);text-decoration:none;font:600 .8125rem/1.15 var(--mono);letter-spacing:0;text-transform:uppercase;border-bottom:2px solid transparent;transition:border-color .12s,box-shadow .12s}
 
 /* a phosphor line lights under the link the pointer is on */
@@ -106,7 +106,7 @@ small code{font-size:1em}
   .menubar .wrap{flex-wrap:nowrap;padding:0 var(--s5)}
   .menubar .brand{min-height:52px;padding:0 var(--s4)}
   .menubar .brand img{height:28px}
-  .menubar nav{flex:0 0 auto;border-top:0}
+  .menubar nav{flex:0 0 auto;grid-auto-columns:minmax(0,1fr);border-top:0}
   .menubar nav a{min-height:52px;padding:0 var(--s4);font-size:.875rem;letter-spacing:.08em;white-space:nowrap;line-height:1}
   .menubar .srv-tag{margin-right:auto}
   .menubar.gateway nav{flex:1 1 auto;order:1;column-gap:var(--s2);margin-left:var(--s4)}
@@ -121,6 +121,7 @@ small code{font-size:1em}
 .keybar b{background:var(--bg);color:var(--red);display:flex;align-items:center;padding:0 var(--s2);font-weight:600}
 .keybar span{flex:1;background:var(--surface2);color:var(--fg);display:flex;align-items:center;padding:0 var(--s3) 0 var(--s2);min-width:6.5em}
 .keybar a:hover span,.keybar a:focus-visible span{background:var(--btn);color:var(--onbtn)}
+.keybar a[aria-current]{border-color:var(--red)}
 
 @media (min-width:640px){.keybar li{flex:0 0 auto}}
 .foot p{margin:0 0 var(--s3)}
@@ -223,7 +224,7 @@ details.whole[open]>summary{margin-bottom:var(--s2)}
 .crt img{display:block;width:100%;height:100%;object-fit:fill;image-rendering:pixelated;transition:filter .2s}
 .crt::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgb(0 0 0 / 20%) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 58%,rgb(0 0 0 / 45%) 100%)}
 
-/* a tape's tracking band, on a demo page's screen */
+/* a tape's tracking band, on the carousel's slides and a demo page's screen */
 .crt.tape::before{content:"";position:absolute;z-index:1;left:0;right:0;top:-18%;height:14%;pointer-events:none;background:linear-gradient(transparent,rgb(255 255 255 / 5%) 40%,rgb(255 255 255 / 10%) 50%,rgb(255 255 255 / 5%) 60%,transparent);animation:track 8s linear infinite}
 
 @keyframes track{to{top:118%}}

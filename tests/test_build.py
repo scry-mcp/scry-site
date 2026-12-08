@@ -295,6 +295,13 @@ def test_the_carousel_shows_each_demo_once_with_its_clip_and_its_two_blocks(
     assert 'data-src="mame/demos/lineup/loop.webm"' in lineup
 
 
+def test_every_slide_of_the_carousel_wears_the_tapes_band(repos: Path, tmp_path: Path) -> None:
+    home = built(repos, tmp_path, "index.html")
+    tubes = re.findall(r'data-slide [^>]*>\s*<div class="([^"]+)"', home)
+    assert tubes == ["crt tape"] * home.count("data-slide ")
+    assert len(tubes) == 10
+
+
 def test_each_slide_lasts_its_own_clip_with_no_rest_after_it(repos: Path,
                                                             tmp_path: Path) -> None:
     """A slide's time is its clip's own: the markup carries that clip's milliseconds."""
@@ -519,7 +526,8 @@ def test_the_families_are_named_and_ordered_by_the_servers_own_index(
 
 def test_no_server_page_links_the_other_server(repos: Path, tmp_path: Path) -> None:
     """A server's site is complete on its own: no page of it names the other server's pages,
-    and the crumbs start at its own root."""
+    and the crumbs start at its own root. Besides the logo, the one way out is its half of the
+    knowledge base."""
     build.build(repos, tmp_path / "site")
     site = tmp_path / "site"
     for page in sorted(site.glob("mame/**/*.html")) + sorted(site.glob("dosbox-x/**/*.html")):
@@ -536,7 +544,8 @@ def test_no_server_page_links_the_other_server(repos: Path, tmp_path: Path) -> N
                 continue
             target = posixpath.normpath(posixpath.join(
                 posixpath.dirname(rel), url.split("#")[0]))
-            assert target == key or target.startswith(key + "/"), \
+            half = target == "knowledge/index.html" and url.endswith(f"#{key}")
+            assert half or target == key or target.startswith(key + "/"), \
                 f"{rel}: {url} leaves its server"
     crumb = re.search(r'<p class="crumbs">(.*?)</p>',
                       (site / "mame/reference/breakpoints/scan.html").read_text())
@@ -1118,6 +1127,58 @@ def test_no_page_says_the_readme_as_a_link_or_an_entry(repos: Path, tmp_path: Pa
     assert '<a href="../index.html">scry-core</a>' in side_of(core)
 
 
+def keys_and_bar(page: str, out: str) -> dict[str, list[tuple[str, str, bool]]]:
+    """The bar's and the key bar's links: label, target from the site's root, marked or not."""
+    found = {}
+    for part, pattern in (("bar", r"<nav aria-label=[^>]*>(.*?)</nav></div></header>"),
+                          ("keys", r'<ul class="keybar">(.*?)</ul>')):
+        block = re.search(pattern, page, re.S)
+        assert block, (out, part)
+        links = []
+        for href, attrs, inner in re.findall(r'<a href="([^"]*)"([^>]*)>(.*?)</a>', block[1]):
+            path, mark, fragment = href.partition("#")
+            if not path.startswith("https://"):
+                path = (posixpath.normpath(posixpath.join(posixpath.dirname(out), path))
+                        if path else out).lstrip("/")
+            label = re.sub(r"<b>F\d</b>|<[^>]+>", "", inner)
+            links.append((label, path + mark + fragment, 'aria-current="page"' in attrs))
+        found[part] = links
+    return found
+
+
+@pytest.mark.parametrize(("out", "server", "current"), [
+    ("index.html", "", ""), ("privacy.html", "", ""), ("404.html", "", ""),
+    ("core/index.html", "", ""), ("reference/index.html", "", "Reference"),
+    ("knowledge/index.html", "", "Knowledge"), ("mame/index.html", "mame", ""),
+    ("mame/demos/index.html", "mame", "Demos"),
+    ("mame/demos/gridlee/index.html", "mame", "Demos"),
+    ("dosbox-x/demos/index.html", "dosbox-x", "Demos"),
+    ("mame/reference/index.html", "mame", "Reference"),
+    ("mame/reference/breakpoints/index.html", "mame", "Reference"),
+    ("mame/reference/breakpoints/scan.html", "mame", "Reference"),
+])
+def test_the_bar_and_the_keys_are_the_same_five_with_the_section_marked(
+        repos: Path, tmp_path: Path, out: str, server: str, current: str) -> None:
+    root = f"{server}/" if server else ""
+    targets = [f"{root}index.html#install",
+               f"{server}/demos/index.html" if server else "index.html#demos",
+               f"{root}reference/index.html",
+               f"knowledge/index.html#{server}" if server else "knowledge/index.html",
+               "https://github.com/scry-mcp" + (f"/scry-{server}" if server else "")]
+    five = [(label, target, label == current) for label, target in zip(
+        ("Install", "Demos", "Reference", "Knowledge", "GitHub"), targets, strict=True)]
+    page = built(repos, tmp_path, out)
+    assert keys_and_bar(page, out) == {"bar": five, "keys": five}
+    assert re.findall(r"<b>(F\d)</b>", page) == ["F1", "F2", "F3", "F4", "F5"]
+
+
+def test_a_door_leads_to_its_servers_demos_index_not_its_first_demo(
+        repos: Path, tmp_path: Path) -> None:
+    home = built(repos, tmp_path, "index.html")
+    assert re.findall(r'<li><a href="([^"]+)">Demos</a></li>', home) == [
+        "mame/demos/index.html", "dosbox-x/demos/index.html"]
+
+
 def test_a_page_describes_itself_by_its_first_paragraph(repos: Path, tmp_path: Path) -> None:
     build.build(repos, tmp_path / "site")
     core = (tmp_path / "site/core/index.html").read_text()
@@ -1478,7 +1539,7 @@ def test_the_legal_pages_stay_at_the_gateway_and_link_each_other(
     assert 'href="/privacy.html">Privacy' in (site / "404.html").read_text()
     assert 'href="privacy.html"' in (site / "cookies.html").read_text()
     assert 'href="cookies.html"' in (site / "privacy.html").read_text()
-    # a server's site does not link out of itself: the logo is the way back
+    # a server's pages link no legal page: the logo is the way back to them
     demo = (site / "mame/demos/gridlee/index.html").read_text()
     assert 'class="legal"' not in demo and "privacy.html" not in demo
     assert 'class="brand" href="../../../index.html"' in demo
@@ -1526,7 +1587,6 @@ def test_the_knowledge_base_is_a_page_and_a_section_called_what_it_is(
     assert "<h1>Knowledge base</h1>" in page
     assert '<h2>The knowledge base</h2>' in home
     assert 'href="knowledge/index.html">Knowledge base</a>' in home
-    assert '<a href="../reference/index.html" aria-current="page">Reference' in page
     for text in (page, home, (site / "reference/index.html").read_text()):
         assert "Names for numbers" not in text and "Numbers come with" not in text
 

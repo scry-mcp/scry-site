@@ -928,10 +928,15 @@ def test_reduced_motion_keeps_the_stills(real_site: Path,
         assert chrome.answer(
             "getComputedStyle(document.querySelector('.slide.is-active')).transitionDuration") \
             == "0s"
+        assert chrome.answer(BAND) == "none"
     finally:
         chrome.ws.call("Emulation.setEmulatedMedia", features=[])
+    chrome.load((real_site / "index.html").as_uri(), 1200, 900)
+    assert chrome.answer(BAND) == "block"
 
 
+#: Whether the active slide draws the tape's band.
+BAND = "getComputedStyle(document.querySelector('.slide.is-active .crt'), '::before').display"
 #: The files the page fetched, as its own resource timing saw them.
 FETCHED = "[...new Set(performance.getEntriesByType('resource')" \
           ".map(e => new URL(e.name).pathname))]"
@@ -1029,17 +1034,32 @@ def test_the_paragraph_measure_counts_a_long_paragraph_a_long_sentence_and_nothi
         paragraph_limits("<pre>no paragraph here</pre>")
 
 
+def test_the_key_of_the_open_section_is_the_one_framed_in_red(real_site: Path,
+                                                            chrome: Chrome) -> None:
+    chrome.load((real_site / "mame/demos/gridlee/index.html").as_uri(), 1200, 900)
+    assert chrome.answer(
+        "[...document.querySelectorAll('.keybar a')].map("
+        "a => getComputedStyle(a).borderTopColor === 'rgb(255, 74, 64)')") == [
+            False, True, False, False, False]
+
+
+#: The room between each two neighbouring words of the bar.
+TEXT_GAPS = """(() => {
+  const r = [...document.querySelectorAll('.menubar nav a')].map(a => {
+    const text = document.createRange(); text.selectNodeContents(a);
+    return text.getBoundingClientRect(); });
+  return r.slice(1).map((x, i) => x.left - r[i].right);
+})()"""
+
+
 def test_the_bar_shows_every_link_at_a_phone_a_tablet_and_a_desktop(real_site: Path,
                                                                    chrome: Chrome) -> None:
     """At 390 and 760 px the bar is two rows, the logo with the home's two server doors and then
     the links in one row; at 1200 px it is one. Every link is whole and at least 44 px high,
     and no width scrolls sideways."""
-    expected = {
-        "index.html": ["Demos", "Reference", "Knowledge base", "Install", "GitHub"],
-        "mame/demos/gridlee/index.html": ["Install", "Demos", "Reference", "GitHub"],
-    }
+    links = ["Install", "Demos", "Reference", "Knowledge", "GitHub"]
     for width in (390, 760, 1200):
-        for page, links in expected.items():
+        for page in ("index.html", "mame/demos/gridlee/index.html"):
             chrome.load((real_site / page).as_uri(), width, 844)
             found = chrome.answer(
                 "[...document.querySelectorAll('.menubar nav a')].map(a => {"
@@ -1052,6 +1072,9 @@ def test_the_bar_shows_every_link_at_a_phone_a_tablet_and_a_desktop(real_site: P
             assert len({f[3] for f in found}) == 1, ("the links share a row", page, width, found)
             assert all(left >= 0 and right <= width for *_, left, right in found), (page, width)
             assert chrome.answer("document.documentElement.scrollWidth") == width, (page, width)
+            if width < 960:
+                gaps = chrome.answer(TEXT_GAPS)
+                assert max(gaps) - min(gaps) <= 1, ("uneven words", page, width, gaps)
             if page == "index.html":
                 doors = chrome.answer(
                     "[...document.querySelectorAll('.bar-doors a')].map(a => {"

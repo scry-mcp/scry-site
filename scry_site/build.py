@@ -189,16 +189,26 @@ def tool_side(f: Family, fams: list[Family], ts: list[reference.Tool], current: 
                 [("", top), ("Tools", items), ("Families", others)], "tools", out, head)
 
 
-def _keybar(items: list[tuple[str, str]]) -> str:
-    return ('<ul class="keybar">' + "".join(
-        f'<li><a href="{html.escape(href)}"><b>F{i}</b><span>{html.escape(text)}</span></a></li>'
-        for i, (href, text) in enumerate(items, start=1)) + "</ul>")
+#: What the bar and the key bar offer on every page, in this order, and the section each marks.
+SECTIONS = (("Install", ""), ("Demos", "demos"), ("Reference", "reference"),
+            ("Knowledge", "knowledge"), ("GitHub", ""))
+
+
+def _menu(hrefs: tuple[str, str, str, str, str], current: str) -> tuple[str, str]:
+    """The bar's links and the key bar, one href for each of `SECTIONS`."""
+    links = [(html.escape(href), text, mark_here(mark, current))
+             for href, (text, mark) in zip(hrefs, SECTIONS, strict=True)]
+    menu = "".join(f'<a href="{href}"{here}>{text}</a>' for href, text, here in links)
+    keys = "".join(f'<li><a href="{href}"{here}><b>F{i}</b><span>{text}</span></a></li>'
+                   for i, (href, text, here) in enumerate(links, start=1))
+    return menu, f'<ul class="keybar">{keys}</ul>'
 
 
 def chrome(out: str, current: str) -> tuple[str, str, str]:
     """The bar, the key bar and the identity of the place `out` belongs to: the gateway (the
     home, the legal pages and the 404), a chooser of the gateway, a server's site or scry-core's
-    own documents. A server's bar keeps every href inside its root; the logo is its way back."""
+    own documents. A server's links stay on that server, the knowledge base's on its half; its
+    logo is the way back."""
     site = "" if out == NOT_FOUND else rel(".", out) if posixpath.dirname(out) else "."
     key = out.split("/", 1)[0] if "/" in out else ""
     servers = [(k, n, label) for k, n, label in sources.SERVERS]
@@ -210,30 +220,22 @@ def chrome(out: str, current: str) -> tuple[str, str, str]:
         name, label = next((n, text) for k, n, text in servers if k == key)
         tag = "mame" if key == "mame" else "dos"
         home = rel(key, out)
-        links = [(f"{home}/index.html#install", "Install", ""),
-                 (f"{home}/demos/index.html", "Demos", "demos"),
-                 (f"{home}/reference/index.html", "Reference", "reference"),
-                 (f"https://github.com/scry-mcp/{name}", "GitHub", "")]
+        menu, keybar = _menu((f"{home}/index.html#install", f"{home}/demos/index.html",
+                              f"{home}/reference/index.html",
+                              f"{rel(knowledge.OUT, out)}#{key}",
+                              f"https://github.com/scry-mcp/{name}"), current)
         bar = (f'<header class="menubar"><div class="wrap">{brand}'
                f'<span class="srv-tag"><span class="tag {tag}">{html.escape(label)}</span></span>'
-               f'<nav aria-label="{html.escape(label)}">' + "".join(
-                   f'<a href="{href}"{mark_here(mark, current)}>'
-                   f"{html.escape(text)}</a>" for href, text, mark in links)
-               + "</nav></div></header>")
+               f'<nav aria-label="{html.escape(label)}">{menu}</nav></div></header>')
         identity = (f'MCP server for {html.escape(label)}: '
                     f'<a href="https://github.com/scry-mcp/{name}">{name}</a>, and the package '
                     f"it uses, {core_line}.")
-        return bar, _keybar([(href, text) for href, text, _ in links]), identity
+        return bar, keybar, identity
     here = "" if out == "index.html" else f"{site}/index.html"
-    links = [(f"{here}#demos", "Demos", "demos"),
-             (f"{site}/reference/index.html", "Reference", "reference"),
-             (f"{site}/knowledge/index.html", "Knowledge base", ""),
-             (f"{here}#install", "Install", ""),
-             ("https://github.com/scry-mcp", "GitHub", "")]
+    menu, keybar = _menu((f"{here}#install", f"{here}#demos", f"{site}/reference/index.html",
+                          f"{site}/{knowledge.OUT}", "https://github.com/scry-mcp"), current)
     doors = "".join(f'<a href="{site}/{k}/index.html">{html.escape(label)}</a>'
                     for k, _, label in servers)
-    menu = "".join(f'<a href="{href}"{mark_here(mark, current)}>'
-                   f"{html.escape(text)}</a>" for href, text, mark in links)
     if key == "core":
         bar = (f'<header class="menubar"><div class="wrap">{brand}'
                f'<nav aria-label="Site">{menu}</nav></div></header>')
@@ -248,10 +250,7 @@ def chrome(out: str, current: str) -> tuple[str, str, str]:
         + (", " if i < len(servers) - 1 else ", and the package they share, ")
         for i, (_, n, _) in enumerate(servers)) + core_line
     identity = f"MCP servers for {labels}: {items}."
-    return bar, _keybar([(f"{here}#install", "Install"),
-                         *[(f"{site}/{k}/index.html", label) for k, _, label in servers],
-                         (f"{site}/reference/index.html", "Reference"),
-                         ("https://github.com/scry-mcp", "GitHub")]), identity
+    return bar, keybar, identity
 
 
 def shell(*, title: str, description: str, out: str, body: str, credits: str, head: str = "",
@@ -259,8 +258,8 @@ def shell(*, title: str, description: str, out: str, body: str, credits: str, he
     root = "" if out == NOT_FOUND else rel(".", out) if posixpath.dirname(out) else "."
     key = out.split("/", 1)[0] if "/" in out else ""
     bar, keybar, identity = chrome(out, nav)
-    # The legal pages stay at the gateway: a server's site does not link out of it, and its
-    # logo is the way back.
+    # The legal pages stay at the gateway: a server's pages do not link them, and the logo is
+    # the way back.
     legal = ("" if key in {k for k, _, _ in sources.SERVERS} else
              f'<p class="legal"><a href="{root}/privacy.html">Privacy</a> '
              f'<a href="{root}/cookies.html">Cookies</a></p>')
@@ -431,7 +430,8 @@ class Site:
                 one, many = self.writers(p)
                 body = many(p.markdown)
                 self.put(p.out, f"{p.title} · SCRY", describe(p),
-                         framed(doc_side(self.pages, p, render.sections(body)), body))
+                         framed(doc_side(self.pages, p, render.sections(body)), body),
+                         nav="reference" if p.group == "reference" else "")
 
     def family_pages(self, f: Family) -> None:
         p = f.page
@@ -544,7 +544,7 @@ class Site:
                                            ("Reference", "reference/index.html"),
                                            (knowledge.TITLE, out)]), cols)
         self.put(out, f"{knowledge.TITLE} · SCRY",
-                 knowledge.DESCRIPTION, solo(body), nav="reference")
+                 knowledge.DESCRIPTION, solo(body), nav="knowledge")
 
     def legal(self) -> None:
         """The privacy and cookies pages the foot links to."""
@@ -573,15 +573,14 @@ class Site:
             one, many = self.writers(at_home)
             needs, clone = sources.get_server(md, where)
             q = sources.first_question(md, where)
-            demo_pages = [p for p in self.pages if p.repo is r and p.group == "demos"]
-            if not demo_pages:
+            if not self.server_demos(r):
                 raise Invalid(f"{r.name}: no demo, and the home leads to each server's demos")
             servers.append(home.Server(
                 r, sources.lede(md, where), one(needs), example.pane("sh", clone.code),
                 tuple((c.name, one(c.says), c.fence.language, c.fence.code)
                       for c in sources.clients(md, where)),
                 (many(q.before), one(q.ask), many(q.after)),
-                f"{r.key}/reference/index.html", demo_pages[0].out))
+                f"{r.key}/reference/index.html", demos_index(r.key)))
         for _head, _says, tools in home.CAPABILITIES:
             for key in ("mame", "dosbox-x"):
                 for tool in tools:

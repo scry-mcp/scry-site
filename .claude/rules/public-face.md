@@ -356,9 +356,11 @@ page's moments lit and a tube under the pointer. Nothing else.
   closed summary. The foot leaves it room under its last line, and no focused control sits
   under it.
 - The page is 1200 px wide at most, with 16 px at its sides on a phone and 24 px above 640 px.
-- The top bar reaches every section at every width: Install, Demos, Reference, Knowledge base
-  and GitHub, and on the home the two server doors beside the logo. Under 960 px it is two rows:
-  the logo and the doors, then the links in equal cells, 44 px high, every label whole; from
+- The top bar and the key bar offer the same five on every page, in this order: Install, Demos,
+  Reference, Knowledge and GitHub, and both mark the section the page belongs to. On a server's
+  pages each leads to that server's own (Knowledge to its half of the knowledge base page);
+  elsewhere to the site's. The gateway's pages also carry the two server doors beside the logo. Under 960 px the top bar is two rows:
+  the logo and the doors, then the links evenly apart, 44 px high, every label whole; from
   960 px it is one row. The bar stays at the top as the page scrolls, and no link is hidden at
   any width.
 - On a phone the hero's first screen holds the bar, the logo, the heading, the sentence, the two
@@ -397,7 +399,7 @@ page's moments lit and a tube under the pointer. Nothing else.
 | the tape | a rented VHS | over the hero's picture and a demo page's | the tape band over the tube, with no line under it. `▶` before "See it run". |
 | the CRT | an arcade monitor, a PC's monitor | every demo's picture | a dark bezel with round corners, scan lines and a vignette; the picture fills a 4:3 tube, as it did on the monitor it was made for |
 | the pane | a debugger's window | every call, reply and shell line | a dark title strip with a red lamp and a capital label, a near-black screen, the sixteen-colour text palette for its syntax |
-| the key bar | a DOS file manager's function-key line | the foot of every page | `F1` to `F5` in red on black, a label beside each, each a real link; on a phone the keys grow to fill their two rows |
+| the key bar | a DOS file manager's function-key line | the foot of every page | `F1` to `F5` in red on black, a label beside each, each a real link, the current section's key framed in `--red`; on a phone the keys grow to fill their rows |
 | the MAME box | MAME's in-emulator menu | the MAME server's card | a slate box with a white rule and round corners, a centred pixel title, a marker beside the item under the pointer |
 | the DOS screen | the DOS prompt | the DOSBox-X server's card | black, light grey text, a double grey rule, `C:\>` before the name, a `C:\SCRY>` line with a blinking cursor, the item under the pointer in inverse video |
 | the numerals | a terminal | section numbers, the install's steps, a picture's moments | VT323: `01` to `04` in `--muted` for a section, red in a red frame for an install step, red for a moment |

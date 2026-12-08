@@ -71,7 +71,7 @@ class Server:
     clients: tuple[tuple[str, str, str, str], ...]
     question: tuple[str, str, str]
     reference: str
-    first_demo: str
+    demos: str
 
 
 @dataclass(frozen=True)
@@ -197,7 +197,7 @@ def doors(servers: list[Server]) -> str:
             f'<article class="{_motif(s.repo.key)} door"><h3>{html.escape(s.repo.label)}</h3>'
             f'<p class="lede">{s.lede}</p><ul class="menu">'
             f'<li><a href="#install" data-srv="srv-{s.repo.key}">Install</a></li>'
-            f'<li><a href="{s.first_demo}">Demos</a></li>'
+            f'<li><a href="{s.demos}">Demos</a></li>'
             f'<li><a href="{s.reference}">Reference</a></li>'
             '<li><a href="knowledge/index.html">Knowledge base</a></li>'
             f'<li><a href="https://github.com/scry-mcp/{s.repo.name}">GitHub</a></li>'
@@ -212,11 +212,12 @@ def _picture(s: Slide, first: bool) -> str:
     pad = (0.75 - 1 / s.clip.aspect) / 2 * 100
     style = f"--ar:{s.clip.aspect:.4f};--pad:{pad:.2f}%"
     if s.video:
-        return (f'<div class="crt" style="{style}" role="img" aria-label="{html.escape(s.alt)}">'
+        return (f'<div class="crt tape" style="{style}" role="img" '
+                f'aria-label="{html.escape(s.alt)}">'
                 f'<video muted autoplay loop playsinline preload="none" '
                 f'poster="{s.base}screen.png" data-src="{s.base}loop.webm"></video></div>')
     load = f' src="{s.base}loop.webp"' if first else f' src="{BLANK}" data-src="{s.base}loop.webp"'
-    return (f'<div class="crt" style="{style}"><picture>'
+    return (f'<div class="crt tape" style="{style}"><picture>'
             '<source media="(prefers-reduced-motion: reduce)" '
             f'srcset="{s.base}screen.png"><img{load} width="{s.clip.width}" '
             f'height="{s.clip.height}" alt="{html.escape(s.alt)}"></picture></div>')
