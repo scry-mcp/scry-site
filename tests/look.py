@@ -21,10 +21,9 @@ PAIRS = [
     *((name, ("screen",), 4.5) for name in ("screenfg", "screendim", "screenkey", "screennum",
                                             "screencall", "screenok", "screenbad")),
     ("screenok", ("bg",), 4.5),
-    ("onmame", ("mamebox",), 4.5), ("onmame2", ("mamebox",), 4.5),
-    ("ondos", ("dos",), 4.5), ("ondos2", ("dos",), 4.5), ("dos", ("ondos",), 4.5),
+    ("onmame", ("mamebox",), 4.5), ("ondos", ("dos",), 4.5),
     ("edge", ("bg", "surface", "fogpeak"), 3.0),
-    ("focus", ("bg", "surface", "surface2", "fogpeak", "mamebox"), 3.0),
+    ("focus", ("bg", "surface", "surface2", "fogpeak"), 3.0),
 ]
 
 

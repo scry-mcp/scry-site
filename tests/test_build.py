@@ -168,7 +168,6 @@ def test_the_home_reads_every_word_about_a_server_from_its_readme(repos: Path,
     assert "You need git, <a href=\"https://docs.astral.sh/uv/\">uv</a> and a MAME with its " \
            "debugger." in home
     assert '<span class="p">$ </span>git clone https://github.com/scry-mcp/scry-dosbox-x' in home
-    assert "Ask your client what a DOSBox-X program is doing." in home
     # the prompt of the first question is the README's, its two lines joined
     assert "<p>Start <code>gridlee</code> and show me the screen.</p>" in home
     # the six capabilities name the tools both references hold, spelled the same
@@ -198,7 +197,7 @@ def test_two_readmes_listing_different_clients_are_invalid(repos: Path, tmp_path
 def test_the_home_sections_are_the_validated_order(repos: Path, tmp_path: Path) -> None:
     home = built(repos, tmp_path, "index.html")
     order = [home.index(f'id="{i}"') for i in
-             ("capabilities", "demos", "knowledge", "servers", "install")]
+             ("capabilities", "demos", "knowledge", "install")]
     assert order == sorted(order)
     assert 'id="ask"' not in home and 'id="emulators"' not in home
     assert "symbols_load" not in home
@@ -413,7 +412,6 @@ def test_a_demo_the_carousel_names_and_the_site_lacks_is_invalid(
     ("scry-mame/README.md", "### Your first question", "### First",
      "no section '### Your first question'"),
     ("scry-mame/README.md", "> Start", "Start", "holds 0 quoted prompts"),
-    ("scry-mame/README.md", "<p align=\"center\"><b>", "<p><b>", "no bold opening sentence"),
     ("scry-mame/README.md", "<h1 align=\"center\">", "<div>", "no level-one heading"),
     ("scry-mame/README.md", "</details>\n<!-- scry-install:end", "\n<!-- scry-install:end",
      "holds 2 clients and 1 read"),
@@ -1117,12 +1115,6 @@ def test_no_page_says_the_readme_as_a_link_or_an_entry(repos: Path, tmp_path: Pa
     site = tmp_path / "site"
     for page in sorted(site.rglob("*.html")):
         assert ">The README</a>" not in page.read_text(), page
-    home = (site / "index.html").read_text()
-    menus = re.findall(r'<ul class="menu">(.*?)</ul>', home, re.S)
-    assert len(menus) == 2
-    for menu in menus:
-        assert re.findall(r"<li><a [^>]*>([^<]+)</a></li>", menu) == [
-            "Install", "Demos", "Reference", "Knowledge base", "GitHub"]
     core = (site / "core/docs/file-names.html").read_text()
     assert '<a href="../index.html">scry-core</a>' in side_of(core)
 
@@ -1172,11 +1164,16 @@ def test_the_bar_and_the_keys_are_the_same_five_with_the_section_marked(
     assert re.findall(r"<b>(F\d)</b>", page) == ["F1", "F2", "F3", "F4", "F5"]
 
 
-def test_a_door_leads_to_its_servers_demos_index_not_its_first_demo(
+def test_the_home_numbers_four_sections_and_its_hero_has_one_button(
         repos: Path, tmp_path: Path) -> None:
+    """The home has no section of its own for the servers and no button that leads to one."""
     home = built(repos, tmp_path, "index.html")
-    assert re.findall(r'<li><a href="([^"]+)">Demos</a></li>', home) == [
-        "mame/demos/index.html", "dosbox-x/demos/index.html"]
+    assert re.findall(r'<section id="([^"]+)"[^>]*>\n<div class="section-h">'
+                      r'<span class="n" aria-hidden="true">(\d+)</span>', home) == [
+        ("capabilities", "01"), ("demos", "02"), ("knowledge", "03"), ("install", "04")]
+    cta = re.search(r'<p class="cta">(.*?)</p>', home, re.S)
+    assert cta and re.findall(r'href="([^"]+)"', cta[1]) == ["#install"]
+    assert 'class="menu"' not in home
 
 
 def test_a_page_describes_itself_by_its_first_paragraph(repos: Path, tmp_path: Path) -> None:
@@ -1612,7 +1609,7 @@ def test_no_page_counts_the_base_or_says_what_it_holds_back(
 def test_the_knowledge_switch_shows_one_real_entry_of_each_server(
         repos: Path, tmp_path: Path) -> None:
     home = built(repos, tmp_path, "index.html")
-    section = home[home.index('<section id="knowledge">'):home.index('<section id="servers">')]
+    section = home[home.index('<section id="knowledge">'):home.index('<section id="install"')]
     assert section.index("A name in a reply is explained") < section.index('class="kb-tabs"')
     assert (section.index('id="kb-tab-mame"') < section.index('id="kb-tab-dos"')
             < section.index('id="kb-panel-mame"'))
@@ -1625,7 +1622,7 @@ def test_the_knowledge_switch_shows_one_real_entry_of_each_server(
 def test_the_example_shows_the_entry_and_not_the_bookkeeping(repos: Path,
                                                              tmp_path: Path) -> None:
     home = built(repos, tmp_path, "index.html")
-    section = home[home.index('<section id="knowledge">'):home.index('<section id="servers">')]
+    section = home[home.index('<section id="knowledge">'):home.index('<section id="install"')]
     shown = section.split("<details")[0]
     assert "Reply, an excerpt" in shown and "3 of 4 rows" in shown
     assert "A reset returns synthesis to its initial state." in shown
@@ -1638,7 +1635,7 @@ def test_the_example_shows_the_entry_and_not_the_bookkeeping(repos: Path,
 def test_the_examples_three_source_rows_are_the_entrys_own(repos: Path,
                                                            tmp_path: Path) -> None:
     home = built(repos, tmp_path, "index.html")
-    section = home[home.index('<section id="knowledge">'):home.index('<section id="servers">')]
+    section = home[home.index('<section id="knowledge">'):home.index('<section id="install"')]
     for row in ("<dt>The documents say</dt>", "<dt>What MAME does</dt>",
                 "<dt>What DOSBox-X does</dt>", "<dt>Where they differ</dt>"):
         assert row in section, row
@@ -1656,7 +1653,7 @@ def test_the_mame_example_is_the_register_the_base_answers(repos: Path,
     """The MAME half of the switch shows an entry the published base serves, chosen the way the
     prototype chose it, and its whole reply is that entry's."""
     home = built(repos, tmp_path, "index.html")
-    section = home[home.index('<section id="knowledge">'):home.index('<section id="servers">')]
+    section = home[home.index('<section id="knowledge">'):home.index('<section id="install"')]
     assert ('<span class="c">knowledge_find</span>(kind=&quot;register&quot;, '
             'key=&quot;0x100&quot;, scope=&quot;ym2608&quot;)') in section
     assert "ADPCM-B control" in section
@@ -1671,7 +1668,7 @@ def test_the_dosbox_x_example_is_the_call_the_base_answers(repos: Path,
     """The DOSBox-X half of the switch shows an entry the published base serves, with the same
     reply header and reading sentence as the MAME half, and its whole reply is that entry's."""
     home = built(repos, tmp_path, "index.html")
-    section = home[home.index('<section id="knowledge">'):home.index('<section id="servers">')]
+    section = home[home.index('<section id="knowledge">'):home.index('<section id="install"')]
     dos = section[section.index('id="kb-panel-dos"'):]
     assert ('<span class="c">knowledge_find</span>(kind=&quot;call&quot;, '
             'key=&quot;0x21/0x4C&quot;, scope=&quot;ibm-pc&quot;)') in dos
@@ -1695,7 +1692,7 @@ def test_the_mame_example_falls_back_to_a_register_of_a_chip_the_section_sells(
     holds where MAME differs, in a chip the section sells."""
     set_base(repos, "mame", entries=(("register", "ym2151"),))
     home = built(repos, tmp_path, "index.html")
-    section = home[home.index('<section id="knowledge">'):home.index('<section id="servers">')]
+    section = home[home.index('<section id="knowledge">'):home.index('<section id="install"')]
     assert "scope=&quot;ym2151&quot;" in section
     assert "scope=&quot;ym2608&quot;" not in section
     assert "Timer control" in section

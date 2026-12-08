@@ -1,4 +1,4 @@
-"""The gateway: the carousel, what it can do, the knowledge base, the doors and the install.
+"""The gateway: the carousel, what it can do, the demos, the knowledge base and the install.
 
 The section headings and their leads are `templates/landing.html`; a slide is one demo's own
 `demo.json` and its clip; every other word about a server is read out of its README."""
@@ -65,13 +65,10 @@ class Server:
     """What the gateway shows of one server, its markdown already rendered."""
 
     repo: Repo
-    lede: str
     needs: str
     clone: str
     clients: tuple[tuple[str, str, str, str], ...]
     question: tuple[str, str, str]
-    reference: str
-    demos: str
 
 
 @dataclass(frozen=True)
@@ -95,11 +92,6 @@ class Slide:
 
 def _slug(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
-
-
-def _motif(key: str) -> str:
-    """The mark a server's door wears: its own box, or the site's plain one until it has one."""
-    return {"mame": "mame-box", "dosbox-x": "dos-box"}.get(key, "door-plain")
 
 
 def _install(servers: list[Server]) -> tuple[str, str]:
@@ -186,25 +178,6 @@ def mosaic(groups: list[tuple[Repo, list[Demo]]]) -> str:
     return f'<div class="demo-servers">{"".join(columns)}</div>'
 
 
-def doors(servers: list[Server]) -> str:
-    """One door per server: its mark, its README lede and its own menu. Its install opens the
-    install with that server chosen, so the commands match what the reader came for."""
-    boxes = []
-    for s in servers:
-        prompt = ('<p class="prompt" aria-hidden="true">C:\\SCRY&gt;<span class="cur"></span></p>'
-                  if _motif(s.repo.key) == "dos-box" else "")
-        boxes.append(
-            f'<article class="{_motif(s.repo.key)} door"><h3>{html.escape(s.repo.label)}</h3>'
-            f'<p class="lede">{s.lede}</p><ul class="menu">'
-            f'<li><a href="#install" data-srv="srv-{s.repo.key}">Install</a></li>'
-            f'<li><a href="{s.demos}">Demos</a></li>'
-            f'<li><a href="{s.reference}">Reference</a></li>'
-            '<li><a href="knowledge/index.html">Knowledge base</a></li>'
-            f'<li><a href="https://github.com/scry-mcp/{s.repo.name}">GitHub</a></li>'
-            f"</ul>{prompt}</article>")
-    return f'<div class="doors">{"".join(boxes)}</div>'
-
-
 def _picture(s: Slide, first: bool) -> str:
     """The slide's moving picture: its clip as a muted video where it has one, its animated WebP
     otherwise, and the still through the reduced-motion source or the video's poster. Only the
@@ -276,7 +249,5 @@ def slots(servers: list[Server], slides: list[Slide], *, demos: str, knowledge_h
     install, css = _install(servers)
     labels = [s.repo.label for s in servers]
     return {"install": install, "carousel": carousel(slides), "demos": demos,
-            "capabilities": capabilities(), "doors": doors(servers),
-            "knowledge": knowledge_html,
-            "kicker": f"MCP servers for {' and '.join(labels)}",
-            "pick": f"Pick {' or '.join(labels)}"}, css
+            "capabilities": capabilities(), "knowledge": knowledge_html,
+            "kicker": f"MCP servers for {' and '.join(labels)}"}, css

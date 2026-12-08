@@ -1,11 +1,4 @@
-/* The gateway's own behaviour: the demos' carousel, the knowledge base's switch and a door's
-   install. The page reads without it; this adds the moving picture's control and the tabs. */
-
-/* A door's Install opens the install with that server chosen, so the commands below match it. */
-for (const a of document.querySelectorAll(".door a[data-srv]")) a.addEventListener("click", () => {
-  const r = document.getElementById(a.dataset.srv);
-  if (r) r.checked = true;
-});
+/* The gateway's own behaviour: the demos' carousel and the knowledge base's switch. The page reads without it; this adds the moving picture's control and the tabs. */
 
 /* The hero's carousel: each slide stays its clip's own length and a crossfade joins it to the
    next. A pointer, the focus or a reduced-motion setting holds it, and a reader who picks a demo

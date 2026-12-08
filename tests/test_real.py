@@ -51,7 +51,7 @@ def test_the_real_checkouts_build(real_site: Path) -> None:
 
 def test_every_text_meets_its_contrast_floor_as_the_stylesheet_declares_it() -> None:
     rows = contrast(CSS)
-    assert len(rows) == 44
+    assert len(rows) == 40
     assert [r for r in rows if r[2] < r[3]] == []
 
 
@@ -1017,7 +1017,7 @@ def test_the_knowledge_sections_sell_paragraphs_hold_the_profiles_limits(
     """Each paragraph the section sells the base with is at most three sentences and 60 words,
     and each of its sentences at most 30, as every page of the site is."""
     home = (real_site / "index.html").read_text()
-    section = home[home.index('<section id="knowledge">'):home.index('<section id="servers">')]
+    section = home[home.index('<section id="knowledge">'):home.index('<section id="install"')]
     sell = re.findall(r'<p class="kb-sell">(.*?)</p>', section, re.S)
     assert sell, "the knowledge section carries no paragraph to measure"
     assert paragraph_limits("".join(f"<p>{text}</p>" for text in sell)) == []
@@ -1054,12 +1054,12 @@ TEXT_GAPS = """(() => {
 
 def test_the_bar_shows_every_link_at_a_phone_a_tablet_and_a_desktop(real_site: Path,
                                                                    chrome: Chrome) -> None:
-    """At 390 and 760 px the bar is two rows, the logo with the home's two server doors and then
-    the links in one row; at 1200 px it is one. Every link is whole and at least 44 px high,
-    and no width scrolls sideways."""
+    """At 390 and 760 px the bar is two rows, the logo and then the links; at 1200 px it is one,
+    the links at its right. The words sit evenly apart, every link is whole and at least 44 px
+    high, and no width scrolls sideways."""
     links = ["Install", "Demos", "Reference", "Knowledge", "GitHub"]
     for width in (390, 760, 1200):
-        for page in ("index.html", "mame/demos/gridlee/index.html"):
+        for page in ("index.html", "mame/demos/gridlee/index.html", "core/index.html"):
             chrome.load((real_site / page).as_uri(), width, 844)
             found = chrome.answer(
                 "[...document.querySelectorAll('.menubar nav a')].map(a => {"
@@ -1072,17 +1072,15 @@ def test_the_bar_shows_every_link_at_a_phone_a_tablet_and_a_desktop(real_site: P
             assert len({f[3] for f in found}) == 1, ("the links share a row", page, width, found)
             assert all(left >= 0 and right <= width for *_, left, right in found), (page, width)
             assert chrome.answer("document.documentElement.scrollWidth") == width, (page, width)
-            if width < 960:
-                gaps = chrome.answer(TEXT_GAPS)
-                assert max(gaps) - min(gaps) <= 1, ("uneven words", page, width, gaps)
-            if page == "index.html":
-                doors = chrome.answer(
-                    "[...document.querySelectorAll('.bar-doors a')].map(a => {"
-                    " const r = a.getBoundingClientRect(); return [a.textContent.trim(),"
-                    " Math.round(r.width), Math.round(r.height), Math.round(r.top)]; })")
-                assert [d[0] for d in doors] == ["MAME", "DOSBox-X"], (width, doors)
-                assert all(w > 0 and h >= 44 for _, w, h, _ in doors), (width, doors)
-                brand = chrome.answer("Math.round(document.querySelector('.menubar .brand')"
-                                      ".getBoundingClientRect().bottom)")
-                assert brand <= found[0][3] if width < 960 else brand > found[0][3], (
-                    "the logo and the links share a row from 960 px only", width, brand, found)
+            gaps = chrome.answer(TEXT_GAPS)
+            assert max(gaps) - min(gaps) <= 1, ("uneven words", page, width, gaps)
+            assert chrome.answer("document.querySelectorAll('.menubar a').length") == 6, page
+            brand = chrome.answer("Math.round(document.querySelector('.menubar .brand')"
+                                  ".getBoundingClientRect().bottom)")
+            assert brand <= found[0][3] if width < 960 else brand > found[0][3], (
+                "the logo and the links share a row from 960 px only", width, brand, found)
+            if width >= 960:
+                end = chrome.answer("(() => { const w = document.querySelector('.menubar .wrap');"
+                                    " return Math.round(w.getBoundingClientRect().right"
+                                    " - parseFloat(getComputedStyle(w).paddingRight)); })()")
+                assert found[-1][5] == end, ("the links end at the right", page, width, found)

@@ -145,3 +145,16 @@ rule: text takes the width of its block.
 The project moved to the latest stable Python: it is built only here, so no older floor served
 anyone.
 
+## 2026-12-08: the home has no section and the bar no buttons for the two servers
+
+The section held one card a server, and what a card offered (the install, the demos, the
+reference, the knowledge base) already has its own place. The hero's second button, which led
+there, went with it, and so did the build's demand for a bold opening sentence in a server's
+README, which only the cards showed.
+
+The bar's two server buttons confused more than they helped, beside five links that name what a
+reader is after. No page outside a server's site now links its front page; how to offer it again
+is not decided.
+
+The bar's links sit at its right, each as wide as its word: equal cells spread across the width
+read as a table, not as a menu.

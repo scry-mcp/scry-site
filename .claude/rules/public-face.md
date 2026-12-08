@@ -29,7 +29,7 @@ paths:
 
 | layer | where it is made | audience | character |
 |---|---|---|---|
-| home | `scry_site/templates/landing.html`, its words written there and its sections filled by `scry_site/build.py` and `scry_site/home.py` | a stranger deciding in a minute whether SCRY is worth installing | one screen says what SCRY does for them, with the carousel of the demos moving and one real question answered by each; then the install per client; then what it can do, the demos, the knowledge base, the two servers |
+| home | `scry_site/templates/landing.html`, its words written there and its sections filled by `scry_site/build.py` and `scry_site/home.py` | a stranger deciding in a minute whether SCRY is worth installing | one screen says what SCRY does for them, with the carousel of the demos moving and one real question answered by each; then what it can do, the demos, the knowledge base and the install per client |
 | command page | generated, one page per tool, from the servers' reference | somebody using a server who wants one tool: what to ask, what to send, what comes back | the example first, the contract after; read on a phone |
 | family page and reference index | generated from each server's `REFERENCE.md` and `docs/reference/*.md` | somebody looking for the tool that does a thing | a list: each tool's name and its one sentence, linked |
 | demo page | written in `scry_site/content/demos/<server>/<name>/demo.json` | somebody who wants to watch one investigation and know what the server did in it | the title, the moving picture, what was asked and its moments, the story beside where to try it, and at its foot the way on to its server's next demo |
@@ -58,7 +58,7 @@ Language: English, every layer. This line is the declaration.
 | layer | limit |
 |---|---|
 | home | at most 80 words between the top of the page and the install block, the kicker and the active slide's two blocks included |
-| home | hero: the logo, one heading of at most 5 words, one paragraph of at most 40 words, two buttons |
+| home | hero: the logo, one heading of at most 5 words, one paragraph of at most 40 words, one button |
 | home | hero: the carousel, one slide a demo: its clip, its name and its server, and the two blocks `You ask` and `SCRY`; the demo's moments and its call stay on its own page |
 | home | every section opens with its number, its title and one lead of at most 25 words |
 | home | install: three numbered steps; one emulator switch and one client strip; one block showing per step |
@@ -206,8 +206,8 @@ Tokens, as `site.css` declares them in `:root`.
 | `--screenlabel`, `--screenfg`, `--screendim` | `#c9c5bd`, `#ece8e1`, `#9a968e` | a pane's label, its text, its quiet text |
 | `--screenkey`, `--screennum`, `--screencall` | `#55ffff`, `#ffff55`, `#ff5555` | a JSON key, a number, a tool's name in a call |
 | `--screenok`, `--screenbad` | `#55ff55`, `#ff5555` | `ok` and the shell prompt, `INVALID` |
-| `--mamebox`, `--onmame`, `--onmame2` | `#12182a`, `#ffffff`, `#ffff55` | the MAME box |
-| `--dos`, `--ondos`, `--ondos2` | `#000000`, `#aaaaaa`, `#ffffff` | the DOS screen |
+| `--mamebox`, `--onmame` | `#12182a`, `#ffffff` | the MAME tag |
+| `--dos`, `--ondos` | `#000000`, `#aaaaaa` | the DOSBox-X tag |
 | `--glow`, `--fog` | `255 45 40`, `193 18 31` | the colour of every glow and of the hero's fog, as `rgb(var(--x) / n%)` parts |
 
 A pane's five syntax colours are the bright half of the CGA and VGA text palette.
@@ -252,10 +252,7 @@ site is added here with its ratio.
 | `screenbad` #ff5555 | `screen` #08080a | 6.37 | 4.5 |
 | `screenok` #55ff55 | `bg` #000000 | 15.82 | 4.5 |
 | `onmame` #ffffff | `mamebox` #12182a | 17.65 | 4.5 |
-| `onmame2` #ffff55 | `mamebox` #12182a | 16.55 | 4.5 |
 | `ondos` #aaaaaa | `dos` #000000 | 9.04 | 4.5 |
-| `ondos2` #ffffff | `dos` #000000 | 21.00 | 4.5 |
-| `dos` #000000 | `ondos` #aaaaaa | 9.04 | 4.5 |
 | `edge` #77777f | `bg` #000000 | 4.73 | 3.0 |
 | `edge` #77777f | `surface` #0e0e10 | 4.34 | 3.0 |
 | `edge` #77777f | `fogpeak` #42181b | 3.43 | 3.0 |
@@ -263,10 +260,9 @@ site is added here with its ratio.
 | `focus` #55ffff | `surface` #0e0e10 | 15.73 | 3.0 |
 | `focus` #55ffff | `surface2` #1a1a1e | 14.16 | 3.0 |
 | `focus` #55ffff | `fogpeak` #42181b | 12.43 | 3.0 |
-| `focus` #55ffff | `mamebox` #12182a | 14.40 | 3.0 |
 
 Never: text in `--blood` or `--line`; red for running text; a white brighter than `--fg` for a
-paragraph; a second accent colour on the page outside a pane and the two emulators' boxes.
+paragraph; a second accent colour on the page outside a pane and the two emulators' tags.
 
 ### Type
 
@@ -285,7 +281,7 @@ and spaced wide, it carries the mood without copying any title's lettering. It i
 |---|---|---|---|
 | the home's heading | Fraunces 800, capitals, spaced 0.05 em | 36 px | 64 px |
 | the home's section titles | Fraunces 700, capitals, spaced 0.1 em | 25 px | 32 px |
-| numerals, the two emulators' titles, the tape's lines | VT323 | 22 to 32 px | 22 to 32 px |
+| numerals, the tape's lines | VT323 | 22 to 32 px | 22 to 32 px |
 | a picture's moments | IBM Plex Sans 400 beside a VT323 numeral | 15 to 16 px | 16 to 17 px |
 | page title (`h1`) | IBM Plex Sans 700 | 28 px | 40 px |
 | a tool's name | IBM Plex Mono 600 | 28 px | 40 px |
@@ -324,7 +320,7 @@ name or a value.
 | a tube warming up | a demo's picture under the pointer or the focus | the picture brightens once in 0.32 s, its scan lines roll, its glow rises | on the picture only |
 | phosphor line | the top bar's link under the pointer, and the current one | a 2 px line of `--red` with a glow under it | the bar only |
 
-Moving on a page: the flicker, the tape band, the DOS cursor, the demos' pictures, a demo
+Moving on a page: the flicker, the tape band, the demos' pictures, a demo
 page's moments lit and a tube under the pointer. Nothing else.
 
 ### Space and layout
@@ -359,12 +355,12 @@ page's moments lit and a tube under the pointer. Nothing else.
 - The top bar and the key bar offer the same five on every page, in this order: Install, Demos,
   Reference, Knowledge and GitHub, and both mark the section the page belongs to. On a server's
   pages each leads to that server's own (Knowledge to its half of the knowledge base page);
-  elsewhere to the site's. The gateway's pages also carry the two server doors beside the logo. Under 960 px the top bar is two rows:
-  the logo and the doors, then the links evenly apart, 44 px high, every label whole; from
-  960 px it is one row. The bar stays at the top as the page scrolls, and no link is hidden at
-  any width.
-- On a phone the hero's first screen holds the bar, the logo, the heading, the sentence, the two
-  buttons and the top of the moving picture.
+  elsewhere to the site's.
+- Under 960 px the top bar is two rows: the logo, then the links, 44 px high. From 960 px it is
+  one row, the links at its right, each as wide as its word. At every width the words sit evenly
+  apart and every label is whole.
+  The bar stays at the top as the page scrolls, and no link is hidden at any width.
+- On a phone the hero's first screen holds the bar, the logo, the heading, the sentence, the button and the top of the moving picture.
 - A link or control a finger takes is at least 44 px high; a pane's copy button at least 32 px.
 - On a phone the family's tool list is closed above the page (`<details>`) and opens only when
   the reader taps it or its corner link; on a desktop it stands open beside it. A page never
@@ -400,8 +396,6 @@ page's moments lit and a tube under the pointer. Nothing else.
 | the CRT | an arcade monitor, a PC's monitor | every demo's picture | a dark bezel with round corners, scan lines and a vignette; the picture fills a 4:3 tube, as it did on the monitor it was made for |
 | the pane | a debugger's window | every call, reply and shell line | a dark title strip with a red lamp and a capital label, a near-black screen, the sixteen-colour text palette for its syntax |
 | the key bar | a DOS file manager's function-key line | the foot of every page | `F1` to `F5` in red on black, a label beside each, each a real link, the current section's key framed in `--red`; on a phone the keys grow to fill their rows |
-| the MAME box | MAME's in-emulator menu | the MAME server's card | a slate box with a white rule and round corners, a centred pixel title, a marker beside the item under the pointer |
-| the DOS screen | the DOS prompt | the DOSBox-X server's card | black, light grey text, a double grey rule, `C:\>` before the name, a `C:\SCRY>` line with a blinking cursor, the item under the pointer in inverse video |
 | the numerals | a terminal | section numbers, the install's steps, a picture's moments | VT323: `01` to `04` in `--muted` for a section, red in a red frame for an install step, red for a moment |
 
 A motif is decoration around the content, never over it. The logo is SCRY's own
@@ -410,7 +404,7 @@ A motif is decoration around the content, never over it. The logo is SCRY's own
 ### One scheme, motion, scripts
 
 - The site declares `color-scheme: dark` and has no rule under `prefers-color-scheme`.
-- `prefers-reduced-motion: reduce` stops the flicker and the cursor, removes the tape band,
+- `prefers-reduced-motion: reduce` stops the flicker, removes the tape band,
   shows each demo's still, leaves every moment unlit and keeps a tube's glow under the pointer
   without its bloom or its rolling lines. The glow stays: a sign that is lit, not one that is off.
 - The site reads and works whole with scripts off: the install's switches are radio inputs read

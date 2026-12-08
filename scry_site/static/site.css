@@ -14,7 +14,7 @@
      1. tokens, base
      2. the top bar, the foot, the consent banner (every page)
      3. components: buttons, panes, an example, the CRT, tables
-     4. the home: hero, install, what you can ask, demos, the emulators, the carousel
+     4. the home: hero, install, what you can ask, demos, the carousel
      5. pages with a side list: the list, the document, a command's entry
      6. a demo's page
      7. the knowledge base
@@ -38,9 +38,9 @@
   --screen:#08080a;--screenbar:#17171a;--screenlabel:#c9c5bd;--screenfg:#ece8e1;--screendim:#9a968e;
   --screenkey:#5ff;--screennum:#ff5;--screencall:#f55;--screenok:#5f5;--screenbad:#f55;
 
-  /* the two emulators */
-  --mamebox:#12182a;--onmame:#fff;--onmame2:#ff5;
-  --dos:#000;--ondos:#aaa;--ondos2:#fff;
+  /* the two emulators' tags */
+  --mamebox:#12182a;--onmame:#fff;
+  --dos:#000;--ondos:#aaa;
 
   /* light and texture: decoration only */
   --glow:255 45 40;--fog:193 18 31;
@@ -85,8 +85,8 @@ small code{font-size:1em}
 /* ---- the top bar: black, a red line of light under it, every link on screen ---------------- */
 .menubar{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--blood);box-shadow:0 0 22px rgb(var(--fog) / 50%)}
 
-/* two rows under 960 px: the logo and a server's door or the home's two, then the links, each
-   cell its word plus an equal share of the room left, so the words sit evenly apart */
+/* two rows under 960 px, the logo and then the links; one from 960 px, the links at its right.
+   Each cell is its word plus an equal share of the room, so the words sit evenly apart */
 .menubar .wrap{display:flex;flex-wrap:wrap;align-items:stretch;padding:0}
 .menubar .brand{flex:0 0 auto;display:flex;align-items:center;justify-content:flex-start;min-height:44px;padding:0 var(--s3)}
 .menubar .brand img{display:block;height:24px;width:auto}
@@ -95,22 +95,14 @@ small code{font-size:1em}
 
 /* a phosphor line lights under the link the pointer is on */
 .menubar nav a:hover,.menubar nav a[aria-current]{border-bottom-color:var(--red);box-shadow:0 10px 14px -10px rgb(var(--glow) / 90%)}
-.menubar .bar-doors{display:flex;align-items:center;gap:4px;padding:0 var(--s2)}
-.menubar .bar-doors a{display:flex;align-items:center;min-height:44px;padding:0 8px;border:1px solid var(--edge);font:600 .8125rem/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-decoration:none}
-.menubar .bar-doors a:hover,.menubar .bar-doors a:focus-visible{background:var(--btn);border-color:var(--btn);color:var(--onbtn)}
 .menubar .srv-tag{display:flex;align-items:center;padding:0 var(--s2)}
-.menubar.gateway .brand{margin-right:0}
-.menubar.gateway .bar-doors{margin-left:auto}
 
 @media (min-width:960px){
   .menubar .wrap{flex-wrap:nowrap;padding:0 var(--s5)}
   .menubar .brand{min-height:52px;padding:0 var(--s4)}
   .menubar .brand img{height:28px}
-  .menubar nav{flex:0 0 auto;grid-auto-columns:minmax(0,1fr);border-top:0}
+  .menubar nav{flex:0 0 auto;margin-left:auto;border-top:0}
   .menubar nav a{min-height:52px;padding:0 var(--s4);font-size:.875rem;letter-spacing:.08em;white-space:nowrap;line-height:1}
-  .menubar .srv-tag{margin-right:auto}
-  .menubar.gateway nav{flex:1 1 auto;order:1;column-gap:var(--s2);margin-left:var(--s4)}
-  .menubar.gateway .bar-doors{order:2}
   html{scroll-padding-top:72px}}
 
 /* ---- the foot: the key bar, what the site is, the credits --------------------------------- */
@@ -141,10 +133,7 @@ button.btn{cursor:pointer}
 
 /* ---- buttons ----------------------------------------------------------------------------- */
 .btn{display:inline-flex;align-items:center;gap:var(--s2);min-height:48px;padding:0 var(--s5);background:var(--btn);color:var(--onbtn);font:700 1rem/1 var(--sans);text-decoration:none;border:2px solid var(--btn);box-shadow:0 0 24px rgb(var(--glow) / 35%);transition:box-shadow .15s,border-color .15s}
-.btn.ghost{background:transparent;color:var(--fg);border-color:var(--edge);box-shadow:none}
-.btn.ghost span{color:var(--red);font-size:.875em}
 .btn:hover{box-shadow:0 0 34px rgb(var(--glow) / 60%)}
-.btn.ghost:hover{border-color:var(--red);box-shadow:0 0 18px rgb(var(--glow) / 30%)}
 .btn:active{transform:translateY(1px)}
 
 /* ---- panes: a call, a reply, a shell line ------------------------------------------------- */
@@ -388,36 +377,6 @@ tbody tr:last-child td{border-bottom:1px solid var(--line)}
   .demo-servers .shelf .shots::-webkit-scrollbar{display:none}}
 
 @media (min-width:1100px){.demo-servers .shots li{flex-basis:calc((100% - 3 * var(--s5)) / 3.4)}}
-
-/* the two emulators */
-.machines{display:grid;gap:var(--s5);grid-template-columns:minmax(0,1fr)}
-
-@media (min-width:960px){.machines{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.mame-box{background:var(--mamebox);color:var(--onmame);border:2px solid var(--onmame);border-radius:10px;padding:var(--s4) var(--s5) var(--s5)}
-.mame-box h3,.dos-box h3{font:400 2rem/1 var(--pixel);margin:0 0 var(--s3);letter-spacing:.03em}
-.mame-box h3{text-align:center;border-bottom:1px solid var(--onmame);padding-bottom:var(--s3)}
-.mame-box p,.dos-box p{margin:0 0 var(--s3)}
-.menu{list-style:none;margin:var(--s3) 0 0;padding:0;font:400 1rem/1 var(--mono)}
-.menu a{display:flex;align-items:center;min-height:44px;padding:0 var(--s3);text-decoration:none;color:inherit}
-.menu a::before{content:"\25B6";visibility:hidden;margin-right:var(--s2);font-size:.7em}
-.mame-box .menu a:hover,.mame-box .menu a:focus-visible{color:var(--onmame2)}
-.menu a:hover::before,.menu a:focus-visible::before{visibility:visible}
-.dos-box{background:var(--dos);color:var(--ondos);border:4px double var(--ondos);padding:var(--s4) var(--s5) var(--s5)}
-.dos-box h3{color:var(--ondos2)}
-.dos-box h3::before{content:"C:\\>";color:var(--ondos);margin-right:.4em}
-.dos-box .menu a:hover,.dos-box .menu a:focus-visible{background:var(--ondos);color:var(--dos)}
-.prompt{font:400 1.375rem/1.2 var(--pixel);margin:var(--s3) 0 0;color:var(--ondos)}
-.prompt .cur{display:inline-block;width:.55em;height:.12em;background:var(--ondos);margin-left:.1em;animation:blink 1.1s steps(1) infinite}
-
-@keyframes blink{50%{opacity:0}}
-
-.doors{display:grid;gap:var(--s5);margin-top:var(--s4)}
-
-@media (min-width:640px){.doors{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.doors .door{display:flex;flex-direction:column}
-.doors .door .menu{margin-top:auto}
-.doors .door .lede{font:400 1rem/1.6 var(--sans)}
-.door-plain{border:1px solid var(--edge);padding:var(--s5)}
 
 /* The demos' carousel, in the home's hero. */
 .carousel{border:1px solid var(--line);background:var(--surface);margin:0;min-width:0}
@@ -666,7 +625,7 @@ dl.args dd{margin:0;line-height:1.6;color:var(--fg)}
 
 /* ---- reduced motion: nothing moves by itself and no picture fades ---------------------------- */
 @media (prefers-reduced-motion:reduce){
-  .hero .logo,.prompt .cur{animation:none}
+  .hero .logo{animation:none}
   .crt.tape::before{display:none}
   .crt:hover img,a:hover .crt img,a:focus-visible .crt img,.crt:hover::after,a:hover .crt::after,a:focus-visible .crt::after{animation:none}
   .btn,.crt,.crt img{transition:none}

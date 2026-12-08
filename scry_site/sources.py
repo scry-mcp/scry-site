@@ -120,7 +120,7 @@ def _blank(text: str) -> str:
 @functools.cache
 def masked(md: str) -> str:
     """`md` with every fenced or indented code block, fences included, blanked to spaces, same
-    length: a `# ` or `**` inside code is never a heading or a lede, and a link in it is not one.
+    length: a `# ` or `**` inside code is never a heading, and a link in it is not one.
     Which lines are code is markdown-it's own answer, so a fence in a list item counts."""
     lines = _LINE.findall(md)
     for token in _BLOCKS.parse(md):
@@ -169,14 +169,6 @@ def marked(md: str, kind: str, label: str, where: str) -> str:
     m = re.search(rf"<!-- {kind}:begin{tail} -->\n(.*?)<!-- {kind}:end{tail} -->", md, re.S)
     if not m:
         raise Invalid(f"{where}: no '<!-- {kind}:begin{tail} -->' ... 'end' block")
-    return m[1]
-
-
-def lede(md: str, where: str) -> str:
-    """The bold sentence a front door opens with, under its `<h1>`, as HTML."""
-    m = re.search(r"^<p align=\"center\"><b>(.+?)</b></p>$", md, re.M)
-    if not m:
-        raise Invalid(f"{where}: no bold opening sentence ('<p align=\"center\"><b>...</b></p>')")
     return m[1]
 
 

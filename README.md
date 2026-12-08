@@ -35,7 +35,7 @@ passes. Otherwise it leaves `--out` as it was, prints `INVALID:` with the reason
 
 It stops at the first source that is not in the shape the site reads. In a server's `README.md`:
 
-- no `<h1>`, or no bold opening sentence;
+- no `<h1>`;
 - an `## Install` that does not open with a sentence and a `sh` block;
 - no install block (`<!-- scry-install:begin -->`), a client in it without its sentence and
   one fenced block, or two READMEs listing different clients;
