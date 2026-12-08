@@ -249,7 +249,7 @@ REACH = """(async () => {
             !next || shows(next.firstElementChild, side)];
   }
   const back = document.querySelector('.tolist');
-  const credits = document.querySelector('.foot .wrap > p:last-child');
+  const credits = [...document.querySelectorAll('.foot p')].at(-1);
   const shown = inside(back) && box(back).height >= 44 && box(credits).bottom <= box(back).top;
   back.click(); await frame();
   const fold = document.querySelector('.side-m');
@@ -648,6 +648,20 @@ def test_the_legal_links_of_the_foot_are_a_finger_high_on_a_phone(
     assert len(heights) == 2 and min(heights) >= 44
 
 
+@pytest.mark.parametrize(("page", "selector"), [
+    ("mame/reference/read/read_memory.html", ".foot-links a"),
+    ("knowledge/index.html", ".foot-links a"),
+    ("index.html", ".foot .brand"),
+    ("index.html", ".foot .club"),
+])
+def test_the_links_of_a_foot_are_a_finger_high_on_a_phone(
+        real_site: Path, chrome: Chrome, page: str, selector: str) -> None:
+    chrome.load((real_site / page).as_uri(), 390, 844)
+    heights = chrome.answer(f"[...document.querySelectorAll('{selector}')]"
+                            ".map(a => a.getBoundingClientRect().height)")
+    assert heights and min(heights) >= 44, heights
+
+
 def test_the_real_site_is_built_with_no_property_whatever_the_machine_exports(
         real_site: Path) -> None:
     assert "data-ga" not in (real_site / "index.html").read_text()
@@ -968,9 +982,8 @@ def test_a_webp_slide_arriving_fetches_its_clip_unless_motion_is_reduced(
             settle(chrome)
             click_at(chrome, '[data-pick="4"]')
             settle(chrome, 900)
-            assert [f for f in chrome.answer(FETCHED) if f.endswith(".webp")] == [], (
-                "reduced motion fetched a clip: "
-                f"{[f for f in chrome.answer(FETCHED) if f.endswith('.webp')]}")
+            clips = [f for f in chrome.answer(FETCHED) if f.endswith("/loop.webp")]
+            assert clips == [], f"reduced motion fetched a clip: {clips}"
             assert chrome.answer(
                 "(() => { const img = document.querySelector('.slide.is-active .crt img');"
                 " return [img.getAttribute('src'), new URL(img.currentSrc).pathname]; })()") \
@@ -1041,6 +1054,19 @@ def test_the_key_of_the_open_section_is_the_one_framed_in_red(real_site: Path,
         "[...document.querySelectorAll('.keybar a')].map("
         "a => getComputedStyle(a).borderTopColor === 'rgb(255, 74, 64)')") == [
             False, True, False, False, False]
+
+
+@pytest.mark.parametrize("width", [390, 760])
+def test_the_keys_of_the_foot_are_one_row_of_whole_words_on_a_narrow_screen(
+        real_site: Path, chrome: Chrome, width: int) -> None:
+    chrome.load((real_site / "mame/demos/gridlee/index.html").as_uri(), width, 844)
+    rows, whole, tall = chrome.answer(
+        "(() => { const a = [...document.querySelectorAll('.keybar a')];"
+        " return [new Set(a.map(e => e.getBoundingClientRect().top)).size,"
+        " a.every(e => e.scrollWidth <= e.clientWidth),"
+        " Math.min(...a.map(e => e.getBoundingClientRect().height))]; })()")
+    assert (rows, whole) == (1, True) and tall >= 44
+    assert chrome.answer("document.documentElement.scrollWidth") == width
 
 
 #: The room between each two neighbouring words of the bar.

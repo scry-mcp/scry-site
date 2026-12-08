@@ -14,8 +14,8 @@ from that server's repository, except the demos' pages, which are written here
 `scry-kb-data` file, which the site depends on and opens by path, and a `scry-kb` checkout
 beside the three stands in when the package is not installed. Written here are the home's own
 words, the headings and the navigation labels, the page titles, the knowledge base page's title,
-lead and introduction, the family page's tool count, the reference index's lead, the 404 body,
-the privacy and cookies pages in full, and each demo's page (`scry_site/content/demos/`).
+lead and introduction, the family page's tool count, the reference index's lead, the foot's
+sentence, the 404 body, the privacy and cookies pages in full, and each demo's page (`scry_site/content/demos/`).
 `README.md` says how to build it and what a build refuses.
 
 ## What a later session must keep true

@@ -111,9 +111,10 @@ _FILES = re.compile(r'\b(?:src|srcset|data-src)="([^"]+)"')
 
 
 def motion(page: str, site: Path) -> list[tuple[str, int]]:
-    """Every demo motion file the page names, in the page's order and once per reference: an
-    animated WebP, or the clip beside its still. Each entry is the reference as the page writes
-    it and the size of the file it serves; a page that names none is unreadable, never zero."""
+    """Every WebP and clip the page names, in the page's order and once per reference: the
+    demos' motion, and any still WebP, which only makes a budget on it stricter. Each entry is
+    the reference as the page writes it and the size of the file it serves; a page that names
+    none is unreadable, never zero."""
     loaded = []
     for value in _FILES.findall(page):
         for candidate in value.split(","):

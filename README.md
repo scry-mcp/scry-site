@@ -9,7 +9,7 @@ repository at build time, except the demos: their pages are written here, in
 The site's own words live in its templates (`scry_site/templates/`) and in the modules that
 write them: the home's in `home.py`, the knowledge base page's in `knowledge.py`, the privacy
 and cookies pages' in `analytics.py`, and the page titles, the family page's tool count, the
-reference index's lead and the 404 body in `build.py`. `reference.py` fills pages whose text,
+reference index's lead, the foot's sentence and the 404 body in `build.py`. `reference.py` fills pages whose text,
 headings aside, comes from a server; `demos.py` fills each demo's page from its own file.
 
 ## Build it
@@ -228,7 +228,8 @@ serves a release already published, so it runs no check.
 
 ## Licence
 
-MIT. See `LICENSE`. The fonts keep their own licence, beside them.
+MIT. See `LICENSE`. The fonts keep their own licence, beside them. The MS-DOS Club
+logo (`scry_site/static/msdos-club.webp`) belongs to MS-DOS Club and is not under the MIT licence.
 
 ## Credits
 

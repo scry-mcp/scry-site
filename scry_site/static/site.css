@@ -12,7 +12,7 @@
 
 /* Contents, in cascade order:
      1. tokens, base
-     2. the top bar, the foot, the consent banner (every page)
+     2. the top bar, the two feet, the consent banner (every page)
      3. components: buttons, panes, an example, the CRT, tables
      4. the home: hero, install, what you can ask, demos, the carousel
      5. pages with a side list: the list, the document, a command's entry
@@ -105,21 +105,41 @@ small code{font-size:1em}
   .menubar nav a{min-height:52px;padding:0 var(--s4);font-size:.875rem;letter-spacing:.08em;white-space:nowrap;line-height:1}
   html{scroll-padding-top:72px}}
 
-/* ---- the foot: the key bar, what the site is, the credits --------------------------------- */
+/* ---- the foot: the logo and the key bar, then MS-DOS Club beside what the site is ---------- */
 .foot{margin-top:var(--s9);border-top:1px solid var(--line);padding:var(--s5) 0 var(--s5);color:var(--muted);font-size:.9375rem}
-.keybar{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 var(--s5);padding:0;list-style:none;font:600 .875rem/1 var(--mono)}
-.keybar li{flex:1 1 auto}
+.keybar{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none;font:600 .875rem/1 var(--mono)}
 .keybar a{display:flex;text-decoration:none;min-height:44px;align-items:stretch;border:1px solid var(--line)}
 .keybar b{background:var(--bg);color:var(--red);display:flex;align-items:center;padding:0 var(--s2);font-weight:600}
 .keybar span{flex:1;background:var(--surface2);color:var(--fg);display:flex;align-items:center;padding:0 var(--s3) 0 var(--s2);min-width:6.5em}
 .keybar a:hover span,.keybar a:focus-visible span{background:var(--btn);color:var(--onbtn)}
 .keybar a[aria-current]{border-color:var(--red)}
+.foot p{margin:0}
+.foot img{display:block}
+.foot-top{display:flex;align-items:center;justify-content:space-between;gap:var(--s5);margin-bottom:var(--s6)}
+.foot .brand{display:flex;align-items:center;min-height:44px}
+.foot .brand img{height:40px;width:auto}
+.foot-about{display:flex;align-items:center;gap:var(--s5)}
+.foot-about>div{display:flex;flex-direction:column;gap:var(--s2)}
+.club{flex:0 0 auto}
+.club img{height:64px;width:auto;max-width:none}
 
-@media (min-width:640px){.keybar li{flex:0 0 auto}}
-.foot p{margin:0 0 var(--s3)}
-.foot-id{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s3) var(--s4);margin:0 0 var(--s3)}
-.foot-id img{display:block;height:24px;width:auto}
-.foot-id p{margin:0}
+/* under 960 px: the keys in one row, each F over its word, and the logo under them */
+@media (max-width:959px){
+  .foot-top{flex-direction:column-reverse;align-items:stretch}
+  .foot .brand{align-self:flex-start}
+  .keybar{display:grid;grid-auto-flow:column;grid-auto-columns:auto;gap:0;border:1px solid var(--line);font-size:.8125rem}
+  .keybar a{flex-direction:column;min-height:56px;background:var(--surface2);border:0;border-bottom:2px solid transparent}
+  .keybar b{justify-content:center;padding:var(--s2) 0 var(--s1)}
+  .keybar span{background:none;min-width:0;justify-content:center;padding:0 0 var(--s2)}
+  .keybar a[aria-current]{border-bottom-color:var(--red)}}
+
+/* ---- the reading foot: the repositories and the credits, on one line where they fit ------- */
+.reading .wrap,.foot-links{display:flex;flex-wrap:wrap;align-items:center}
+.reading .wrap{justify-content:space-between;gap:var(--s2) var(--s6)}
+.foot-links{column-gap:var(--s5)}
+.foot-links a{margin-right:var(--s5)}
+.foot-links a:last-child{margin-right:0}
+.foot-links .legal a+a{margin-left:0}
 
 /* ---- the consent banner: above the bar and in the flow, so it covers no control ---------- */
 .consent{background:var(--surface);border-bottom:1px solid var(--line);padding:var(--s4) 0}
@@ -129,7 +149,7 @@ small code{font-size:1em}
 button.btn{cursor:pointer}
 .legal a+a{margin-left:var(--s4)}
 
-@media (max-width:959px){.legal a{display:inline-flex;align-items:center;min-height:44px}}
+@media (max-width:959px){.foot-links a,.legal a{display:inline-flex;align-items:center;min-height:44px}}
 
 /* ---- buttons ----------------------------------------------------------------------------- */
 .btn{display:inline-flex;align-items:center;gap:var(--s2);min-height:48px;padding:0 var(--s5);background:var(--btn);color:var(--onbtn);font:700 1rem/1 var(--sans);text-decoration:none;border:2px solid var(--btn);box-shadow:0 0 24px rgb(var(--glow) / 35%);transition:box-shadow .15s,border-color .15s}

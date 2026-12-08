@@ -1120,11 +1120,14 @@ def test_no_page_says_the_readme_as_a_link_or_an_entry(repos: Path, tmp_path: Pa
 
 
 def keys_and_bar(page: str, out: str) -> dict[str, list[tuple[str, str, bool]]]:
-    """The bar's and the key bar's links: label, target from the site's root, marked or not."""
+    """The bar's and the key bar's links: label, target from the site's root, marked or not.
+    A page with the reading foot has no key bar."""
     found = {}
     for part, pattern in (("bar", r"<nav aria-label=[^>]*>(.*?)</nav></div></header>"),
                           ("keys", r'<ul class="keybar">(.*?)</ul>')):
         block = re.search(pattern, page, re.S)
+        if part == "keys" and not block:
+            continue
         assert block, (out, part)
         links = []
         for href, attrs, inner in re.findall(r'<a href="([^"]*)"([^>]*)>(.*?)</a>', block[1]):
@@ -1160,8 +1163,66 @@ def test_the_bar_and_the_keys_are_the_same_five_with_the_section_marked(
     five = [(label, target, label == current) for label, target in zip(
         ("Install", "Demos", "Reference", "Knowledge", "GitHub"), targets, strict=True)]
     page = built(repos, tmp_path, out)
-    assert keys_and_bar(page, out) == {"bar": five, "keys": five}
-    assert re.findall(r"<b>(F\d)</b>", page) == ["F1", "F2", "F3", "F4", "F5"]
+    full = out in FULL_FOOT
+    assert keys_and_bar(page, out) == ({"bar": five, "keys": five} if full else {"bar": five})
+    assert re.findall(r"<b>(F\d)</b>", page) == (["F1", "F2", "F3", "F4", "F5"] if full else [])
+
+
+FULL_FOOT = ("index.html", "privacy.html", "cookies.html", "404.html", "mame/index.html",
+             "dosbox-x/index.html", "mame/demos/index.html", "mame/demos/gridlee/index.html",
+             "dosbox-x/demos/index.html")
+READING_FOOT = ("core/index.html", "core/docs/file-names.html", "mame/contributing.html",
+                "reference/index.html", "knowledge/index.html", "mame/reference/index.html",
+                "mame/reference/breakpoints/index.html", "mame/reference/breakpoints/scan.html")
+
+
+def foot_of(page: str) -> str:
+    found = re.search(r"<footer.*?</footer>", page, re.S)
+    assert found
+    return found[0]
+
+
+def sentence(foot: str) -> str:
+    found = re.search(r'<p class="who">(.*?)</p>', foot)
+    assert found
+    return re.sub(r"<[^>]+>", "", found[1])
+
+
+@pytest.mark.parametrize("out", FULL_FOOT)
+def test_a_full_foot_carries_the_key_bar_and_both_logos_with_their_links(
+        repos: Path, tmp_path: Path, out: str) -> None:
+    foot = foot_of(built(repos, tmp_path, out))
+    root = "" if out == "404.html" else posixpath.relpath(".", posixpath.dirname(out) or ".")
+    assert 'class="keybar"' in foot
+    assert (f'<a class="brand" href="{root}/index.html"><img src="{root}/scry-logo.png" '
+            'alt="SCRY, home"') in foot
+    assert (f'<a class="club" href="https://msdos.club/"><img src="{root}/msdos-club.webp" '
+            'alt="MS-DOS Club"') in foot
+    assert (tmp_path / "site" / "msdos-club.webp").is_file()
+
+
+@pytest.mark.parametrize("out", READING_FOOT)
+def test_a_reading_foot_is_links_and_credits_with_no_picture_and_no_keys(
+        repos: Path, tmp_path: Path, out: str) -> None:
+    foot = foot_of(built(repos, tmp_path, out))
+    assert "<img" not in foot and "keybar" not in foot
+    server = out.split("/")[0] if out.startswith(("mame/", "dosbox-x/")) else ""
+    names = [f"scry-{server}"] if server else ["scry-mame", "scry-dosbox-x"]
+    links = re.search(r'<div class="foot-links"><p>(.*?)</p>', foot)
+    assert links
+    assert re.findall(r">([^<>]+)</a>", links[1]) == [*names, "scry-core"]
+    assert ("privacy.html" in foot) is (not server)
+
+
+def test_the_foots_sentence_says_in_plain_words_what_the_site_is(
+        repos: Path, tmp_path: Path) -> None:
+    build.build(repos, tmp_path / "site")
+    site = tmp_path / "site"
+    assert sentence(foot_of((site / "index.html").read_text())) == (
+        "SCRY lets your AI client look inside MAME and DOSBox-X. "
+        "Code: scry-mame, scry-dosbox-x and scry-core.")
+    assert sentence(foot_of((site / "mame/index.html").read_text())) == (
+        "SCRY lets your AI client look inside MAME. Code: scry-mame and scry-core.")
 
 
 def test_the_home_numbers_four_sections_and_its_hero_has_one_button(

@@ -48,7 +48,7 @@ Language: English, every layer. This line is the declaration.
   time; what its knowledge base serves is read out of the published `scry-kb-data` file.
   Written here are the home's own words and section headings, the navigation labels, the
   page titles, the knowledge base page's title, lead and introduction, the family page's tool
-  count, the reference index's lead, the 404 body, the privacy and cookies pages in full, and
+  count, the reference index's lead, the foot's sentence, the 404 body, the privacy and cookies pages in full, and
   each demo's page (`scry_site/content/demos/`).
   A finding about any other generated text is a finding about the repository it came from,
   fixed there.
@@ -352,8 +352,9 @@ page's moments lit and a tube under the pointer. Nothing else.
   closed summary. The foot leaves it room under its last line, and no focused control sits
   under it.
 - The page is 1200 px wide at most, with 16 px at its sides on a phone and 24 px above 640 px.
-- The top bar and the key bar offer the same five on every page, in this order: Install, Demos,
-  Reference, Knowledge and GitHub, and both mark the section the page belongs to. On a server's
+- The top bar offers five on every page, in this order: Install, Demos, Reference, Knowledge and
+  GitHub; the key bar of the full foot offers the same five, and both mark the section the page
+  belongs to. On a server's
   pages each leads to that server's own (Knowledge to its half of the knowledge base page);
   elsewhere to the site's.
 - Under 960 px the top bar is two rows: the logo, then the links, 44 px high. From 960 px it is
@@ -381,9 +382,19 @@ page's moments lit and a tube under the pointer. Nothing else.
 - On a phone a demo page reads: its title, what was asked, the picture, its moments right under
   it. From 960 px the request and the moments stand beside the picture, and the story and where
   to try it stand in two columns on the same grid.
-- The foot holds, in this order: the key bar, the small logo with one line naming the three
-  repositories and the links to the privacy and cookies pages, and the credits line. The links share the logo's row, so the foot is no taller for them.
-  Under 960 px each of the two links is 44 px high, like any link a finger takes.
+- There are two feet. The quiet one is for the pages read: the reference index, the knowledge base
+  page, and every page with a side list but a server's front page. It holds links to the
+  repositories (and to privacy and cookies outside a server's site) and the credits, on one line
+  where they fit, with no picture and no key bar.
+- Every other page takes the full one. From 960 px: the SCRY logo at the left with the key bar at
+  the right, then the MS-DOS Club logo beside the sentence, the credits and, outside a server's
+  site, the privacy and cookies links. Under 960 px the key bar is one row, then the SCRY logo,
+  then the rest.
+- The sentence says what SCRY does in plain words and names the repositories: `SCRY lets your AI
+  client look inside MAME. Code: scry-mame and scry-core.` Outside a server's site it names both
+  emulators and all three repositories.
+- The SCRY logo leads to the home, as the bar's does; the MS-DOS Club logo to msdos.club.
+  Under 960 px each link of a foot's own list is 44 px high.
 - The consent banner is in the page's flow above the top bar, never fixed over the text, so it
   covers no control and no side list. Its two buttons are 48 px high.
 
@@ -395,11 +406,11 @@ page's moments lit and a tube under the pointer. Nothing else.
 | the tape | a rented VHS | over the hero's picture and a demo page's | the tape band over the tube, with no line under it. `▶` before "See it run". |
 | the CRT | an arcade monitor, a PC's monitor | every demo's picture | a dark bezel with round corners, scan lines and a vignette; the picture fills a 4:3 tube, as it did on the monitor it was made for |
 | the pane | a debugger's window | every call, reply and shell line | a dark title strip with a red lamp and a capital label, a near-black screen, the sixteen-colour text palette for its syntax |
-| the key bar | a DOS file manager's function-key line | the foot of every page | `F1` to `F5` in red on black, a label beside each, each a real link, the current section's key framed in `--red`; on a phone the keys grow to fill their rows |
+| the key bar | a DOS file manager's function-key line | the full foot | `F1` to `F5` in red on black, a label beside each, each a real link, the current section's key framed in `--red`; under 960 px one row, each `F` over its label, the current one underlined in `--red` |
 | the numerals | a terminal | section numbers, the install's steps, a picture's moments | VT323: `01` to `04` in `--muted` for a section, red in a red frame for an install step, red for a moment |
 
 A motif is decoration around the content, never over it. The logo is SCRY's own
-(`scry-logo.png`): small in the bar, large and lit in the home's hero.
+(`scry-logo.png`): small in the bar and the full foot, large and lit in the home's hero.
 
 ### One scheme, motion, scripts
 

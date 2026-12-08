@@ -158,3 +158,17 @@ is not decided.
 
 The bar's links sit at its right, each as wide as its word: equal cells spread across the width
 read as a table, not as a menu.
+
+## 2026-12-08: two feet, one for reading and one for the rest
+
+A page somebody reads to the end of closes with one quiet line, the repositories and the credits:
+a reference entry, a document or the knowledge base. Keys and logos there compete with the text,
+and the bar with the same five links stays on screen anyway. The reference index counts as reading
+although it has no side list, because a reader there is looking for a tool. A server's front page
+is a document too, but it is the door to that server's site, so it does not.
+
+The other pages keep the key bar and carry both logos, SCRY's and MS-DOS Club's. On a narrow screen
+the five keys are one row with each `F` over its word: wrapped rows left one key alone on the last.
+
+The sentence naming the repositories became one that says what SCRY does, because "and the package
+it uses" told a visitor nothing.
