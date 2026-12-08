@@ -94,8 +94,7 @@ Language: English, every layer. This line is the declaration.
 ## A command page: its fields and their order
 
 1. The emulator and the family, as two tags. Beside the page (closed above it on a phone) the
-   family's tools, headed by one sentence saying in plain words what the family holds. The
-   crumbs above end, where the other server has the same tool, on `Also in <server>`.
+   family's tools, headed by one sentence saying in plain words what the family holds.
 2. The tool's name, in mono.
 3. What it does for a person: one sentence, at most 25 words.
 4. The signature, in muted mono, on its own line.
