@@ -71,7 +71,7 @@ def replace(f: Path, old: str, new: str) -> None:
 def test_builds_every_page_and_lands_every_link(repos: Path, tmp_path: Path) -> None:
     report = build.build(repos, tmp_path / "site")
     site = tmp_path / "site"
-    assert report["pages"] == 60
+    assert report["pages"] == 62
     assert report["links"] > 0
     for page in ("index.html", "404.html", "reference/index.html", "mame/index.html",
                  "mame/reference/index.html", "mame/reference/breakpoints/index.html",
@@ -92,7 +92,7 @@ def test_builds_every_page_and_lands_every_link(repos: Path, tmp_path: Path) -> 
 def test_main_reports_and_exits(repos: Path, tmp_path: Path,
                                 capsys: pytest.CaptureFixture[str]) -> None:
     assert build.main([str(repos), "--out", str(tmp_path / "site")]) == 0
-    assert json.loads(capsys.readouterr().out)["pages"] == 60
+    assert json.loads(capsys.readouterr().out)["pages"] == 62
     assert build.main([str(tmp_path / "none"), "--out", str(tmp_path / "x")]) == 3
     assert capsys.readouterr().err.startswith("INVALID: no scry-mame checkout")
 
@@ -627,10 +627,66 @@ def test_a_demo_page_moves_with_its_moments_and_tells_what_was_asked_and_done(
     assert '<h2 id="try-it-yourself">Try it yourself</h2><p>Fetch the ' in page
     assert 'href="../../reference/breakpoints/index.html"' in page
     assert "@keyframes take-1{0%{color:var(--fg)}0.00%{color:var(--fg)}25.00%" in page
-    main = page[page.index("<main"):page.index('<h2 id="more-demos">')]
+    main = page[page.index("<main"):page.index('<nav class="next-demo"')]
     for gone in ("PLAY", "demo-transcript", "Run it", "uv run", "Find the credits",
                  "Tools this demo", "drops a coin and reads"):
         assert gone not in main
+
+
+@pytest.mark.parametrize(("demo", "after"), [
+    ("gridlee", "lineup"), ("speedf", "starfire"), ("tekken", "gridlee")])
+def test_a_demo_page_ends_on_its_servers_next_demo_and_the_last_on_the_first(
+        repos: Path, tmp_path: Path, demo: str, after: str) -> None:
+    build.build(repos, tmp_path / "site")
+    page = (tmp_path / f"site/mame/demos/{demo}/index.html").read_text()
+    ways = re.findall(r'<nav class="next-demo" aria-label="Next demo"><a rel="next" '
+                      r'href="([^"]+)">', page)
+    assert ways == [f"../{after}/index.html"]
+    assert "more-demos" not in page and "More demos" not in page
+    assert page.index("next-demo") > page.index('id="what-scry-did"')
+
+
+def test_a_demo_both_servers_run_shows_each_servers_own_words_on_its_index(
+        repos: Path, demos_root: Path, tmp_path: Path) -> None:
+    write_demo(demos_root, "dosbox-x", "lineup")
+    edit_demo(demos_root, "dosbox-x", "lineup", title="Lineup on DOS: a demo",
+              sentence="the DOS lineup, its own words.")
+    page = built(repos, tmp_path, "dosbox-x/demos/index.html")
+    card = re.search(r'<li><a href="lineup/index.html">.*?</li>', page, re.S)
+    assert card and "The DOS lineup, its own words." in card[0], card
+
+
+def test_a_demo_pages_crumbs_and_bar_lead_to_its_servers_demos_index(
+        repos: Path, tmp_path: Path) -> None:
+    page = built(repos, tmp_path, "mame/demos/gridlee/index.html")
+    crumb = re.search(r'<p class="crumbs">(.*?)</p>', page)
+    assert crumb and '<a href="../index.html">Demos</a>' in crumb[1]
+    bar = page[page.index('<header class="menubar"'):page.index("</header>")]
+    assert '<a href="../../demos/index.html" aria-current="page">Demos</a>' in bar
+    assert "see-it-run" not in page
+
+
+def test_each_server_has_a_demos_index_of_its_own_demos_only(repos: Path,
+                                                             tmp_path: Path) -> None:
+    build.build(repos, tmp_path / "site")
+    site = tmp_path / "site"
+    for key, mine in (("mame", ["gridlee", "lineup", "speedf", "starfire", "tekken"]),
+                      ("dosbox-x", ["monkey", "mines", "dpaint", "bricks", "rechip"])):
+        page = (site / f"{key}/demos/index.html").read_text()
+        main = page[page.index("<main"):page.index("</main>")]
+        cards = re.findall(r'<li><a href="([a-z-]+)/index.html">', main)
+        assert cards == mine, key
+        for d in mine:
+            assert f'src="{d}/loop.webp"' in main
+            assert f"The {d} demo, run by its own script." in main
+        assert "../../" not in main.split('<ul class="shots">', 1)[1]
+        assert f"{key}/demos/index.html" in (site / "sitemap.xml").read_text()
+        assert f"({key}/demos/index.html)" in (site / "llms.txt").read_text()
+
+
+def test_a_servers_documents_list_its_demos_index(repos: Path, tmp_path: Path) -> None:
+    side = side_of(built(repos, tmp_path, "mame/index.html"))
+    assert '<a href="demos/index.html">All demos</a>' in side
 
 
 @pytest.mark.parametrize(("heading", "field"), [("Try it yourself", "try_it"),
@@ -1283,7 +1339,7 @@ def test_the_not_found_page_links_from_the_site_root_so_it_works_at_any_address(
     assert "<h1>Page not found</h1>" in page
     assert '<p class="lead">There is no page at this address.' in page
     assert 'href="/site.css"' in page and 'href="/index.html#install"' in page
-    assert 'href="#top"' in page and 'href="#content"' in page
+    assert 'href="#content"' in page
     assert not re.search(r"""(?:href|src)="(?!/|#|https://)""", page)
 
 

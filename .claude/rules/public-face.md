@@ -32,7 +32,7 @@ paths:
 | home | `scry_site/templates/landing.html`, its words written there and its sections filled by `scry_site/build.py` and `scry_site/home.py` | a stranger deciding in a minute whether SCRY is worth installing | one screen says what SCRY does for them, with the carousel of the demos moving and one real question answered by each; then the install per client; then what it can do, the demos, the knowledge base, the two servers |
 | command page | generated, one page per tool, from the servers' reference | somebody using a server who wants one tool: what to ask, what to send, what comes back | the example first, the contract after; read on a phone |
 | family page and reference index | generated from each server's `REFERENCE.md` and `docs/reference/*.md` | somebody looking for the tool that does a thing | a list: each tool's name and its one sentence, linked |
-| demo page | written in `scry_site/content/demos/<server>/<name>/demo.json` | somebody who wants to watch one investigation and know what the server did in it | the title, the moving picture, what was asked and its moments, the story beside where to try it, more demos |
+| demo page | written in `scry_site/content/demos/<server>/<name>/demo.json` | somebody who wants to watch one investigation and know what the server did in it | the title, the moving picture, what was asked and its moments, the story beside where to try it, and at its foot the way on to its server's next demo |
 | knowledge base page | `scry_site/knowledge.py`, its column texts included | a reader who wants to know what a number in a reply is, and where it was read | one half per server: what its base names, what each entry is checked against, one entry asked of it with its call explained, and where to read on; a count is the base's own, never typed |
 | document page | generated from every other public markdown (front doors, contributing, scry-core's docs) | that document's own reader | the document as written, in the site's type |
 | privacy and cookies pages | `scry_site/analytics.py` | a visitor deciding whether to accept measurement | who runs the site, what is collected and the cookies it sets, how to change the choice; each at most one screen, in plain words |
@@ -164,7 +164,7 @@ hand-written.
   The file stays whole.
 - A demo's page holds, in this order: the title; the clip, with `You ask` and the moments; then
   `What SCRY did` and `Try it yourself`, each from the demo's `story` and `try_it` fields and
-  each absent when the field is empty; then `More demos`. It shows no way to run the demo, no
+  each absent when the field is empty; then the way on to the server's next demo. It shows no way to run the demo, no
   calls and no transcript: those stay with the server's recording.
 - A demo with a video (`loop.webm`) shows it on its page in the picture's place, muted and
   looping, with the carousel's sound control on its top corner; the moments follow the video's
@@ -385,8 +385,7 @@ page's moments lit and a tube under the pointer. Nothing else.
   it. From 960 px the request and the moments stand beside the picture, and the story and where
   to try it stand in two columns on the same grid.
 - The foot holds, in this order: the key bar, the small logo with one line naming the three
-  repositories and the links to the privacy and cookies pages, the credits line, and the tape's
-  end. The links share the logo's row, so the foot is no taller for them.
+  repositories and the links to the privacy and cookies pages, and the credits line. The links share the logo's row, so the foot is no taller for them.
   Under 960 px each of the two links is 44 px high, like any link a finger takes.
 - The consent banner is in the page's flow above the top bar, never fixed over the text, so it
   covers no control and no side list. Its two buttons are 48 px high.
@@ -396,7 +395,7 @@ page's moments lit and a tube under the pointer. Nothing else.
 | motif | from | where | made of |
 |---|---|---|---|
 | the neon sign | a title card of the 1980s | the logo, the home's heading and section titles | SCRY's own logo and Fraunces in capitals, in red with a glow, a thin red rule fading to the right under a section title |
-| the tape | a rented VHS | over the hero's picture and a demo page's; the foot of every page | the tape band over the tube, with no line under it. `▶` before "See it run". At the foot of every page `■ STOP` and `◀◀ REWIND`, which is the link back to the top |
+| the tape | a rented VHS | over the hero's picture and a demo page's | the tape band over the tube, with no line under it. `▶` before "See it run". |
 | the CRT | an arcade monitor, a PC's monitor | every demo's picture | a dark bezel with round corners, scan lines and a vignette; the picture fills a 4:3 tube, as it did on the monitor it was made for |
 | the pane | a debugger's window | every call, reply and shell line | a dark title strip with a red lamp and a capital label, a near-black screen, the sixteen-colour text palette for its syntax |
 | the key bar | a DOS file manager's function-key line | the foot of every page | `F1` to `F5` in red on black, a label beside each, each a real link; on a phone the keys grow to fill their two rows |

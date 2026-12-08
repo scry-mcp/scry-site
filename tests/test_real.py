@@ -40,7 +40,8 @@ MEASURE = """(() => {
 KINDS = ("index.html", "reference/index.html", "mame/index.html", "mame/reference/index.html",
          "dosbox-x/reference/run/index.html", "dosbox-x/reference/breakpoints/watch_add.html",
          "mame/reference/scan/scan.html", "dosbox-x/demos/monkey/index.html",
-         "mame/demos/gridlee/index.html", "mame/contributing.html", "core/index.html")
+         "mame/demos/gridlee/index.html", "mame/demos/index.html", "mame/contributing.html",
+         "core/index.html")
 
 
 def test_the_real_checkouts_build(real_site: Path) -> None:
@@ -247,8 +248,9 @@ REACH = """(async () => {
     return [box(side).top >= bar, shows(open, side), read === last && shows(read, side),
             !next || shows(next.firstElementChild, side)];
   }
-  const back = document.querySelector('.tolist'), rewind = document.querySelector('.eject a');
-  const shown = inside(back) && box(back).height >= 44 && box(rewind).bottom <= box(back).top;
+  const back = document.querySelector('.tolist');
+  const credits = document.querySelector('.foot .wrap > p:last-child');
+  const shown = inside(back) && box(back).height >= 44 && box(credits).bottom <= box(back).top;
   back.click(); await frame();
   const fold = document.querySelector('.side-m');
   return [shown, inside(fold.querySelector('summary')), fold.open,

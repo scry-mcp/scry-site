@@ -7,7 +7,6 @@ nothing, prints INVALID with the reason, and exits 3.
 from __future__ import annotations
 
 import argparse
-import dataclasses
 import html
 import json
 import os
@@ -92,6 +91,8 @@ def llms_txt(rs: list[Repo], pages: list[Page]) -> str:
         ps = sorted((p for p in pages if p.repo is r), key=lambda p: (order[p.group], p.order))
         lines += [f"## {r.label}", ""]
         lines += [f"- [{p.title}]({twin_path(p)}): {describe(p)}" for p in ps]
+        if any(p.group == "demos" for p in ps):
+            lines.append(f"- [{r.label} demos]({demos_index(r.key)}): every demo of {r.label}.")
         lines.append("")
     lines += ["## Site", "", f"- [{knowledge.TITLE}]({knowledge.OUT}): {knowledge.DESCRIPTION}", ""]
     return "\n".join(lines)
@@ -99,6 +100,11 @@ def llms_txt(rs: list[Repo], pages: list[Page]) -> str:
 
 def twin_path(page: Page) -> str:
     return page.out.removesuffix(".html") + ".md"
+
+
+def demos_index(key: str) -> str:
+    """Where a server's demos index is built."""
+    return f"{key}/demos/index.html"
 
 
 def rel(target: str, out: str) -> str:
@@ -155,8 +161,11 @@ def doc_side(pages: list[Page], current: Page, subs: list[tuple[str, str]]) -> s
         ps = sorted((p for p in pages if p.repo is current.repo and p.group == group),
                     key=lambda p: p.order)
         if ps:
-            groups.append((label, [(p.label, p.out, "page" if p is current else "",
-                                    subs if p is current else []) for p in ps]))
+            items: list[Item] = [(p.label, p.out, "page" if p is current else "",
+                                  subs if p is current else []) for p in ps]
+            if group == "demos":
+                items.insert(0, ("All demos", demos_index(current.repo.key), "", []))
+            groups.append((label, items))
     count = sum(len(items) for _, items in groups)
     label = current.repo.label
     # named apart from the top bar's list of the same server, so the two landmarks differ
@@ -202,7 +211,7 @@ def chrome(out: str, current: str) -> tuple[str, str, str]:
         tag = "mame" if key == "mame" else "dos"
         home = rel(key, out)
         links = [(f"{home}/index.html#install", "Install", ""),
-                 (f"{home}/index.html#see-it-run", "Demos", "demos"),
+                 (f"{home}/demos/index.html", "Demos", "demos"),
                  (f"{home}/reference/index.html", "Reference", "reference"),
                  (f"https://github.com/scry-mcp/{name}", "GitHub", "")]
         bar = (f'<header class="menubar"><div class="wrap">{brand}'
@@ -415,7 +424,7 @@ class Site:
     def render_pages(self, ds: list[home.Demo]) -> None:
         for p in self.pages:
             if p.group == "demos":
-                self.demo_page(p, ds)
+                self.demo_page(p)
             elif p.out in self.tools:
                 self.family_pages(next(f for f in self.families if f.page is p))
             else:
@@ -449,29 +458,48 @@ class Site:
                      framed(tool_side(f, fams, ts, t.name, t.out, subs), body + BACK),
                      nav="reference")
 
-    def demo_page(self, p: Page, ds: list[home.Demo]) -> None:
+    def demo_page(self, p: Page) -> None:
         server = self.label(p.repo.key)
         own = self.demo_of(p)
         one, many = self.writers(p)
         here = posixpath.dirname(p.out)
-        cards = []
-        for d in ds:
-            if p in d.pages or all(q.repo is not p.repo for q in d.pages):
-                continue
-            # this server's other demos, each card leading to this server's page of it
-            mine = tuple(sorted(d.pages, key=lambda q: q.repo is not p.repo))
-            cards.append(home.card(dataclasses.replace(d, pages=mine, clip=self.clip(mine[0])),
-                                   here))
-        more = "".join(cards)
+        mine = self.server_demos(p.repo)
+        nxt = mine[(mine.index(p) + 1) % len(mine)]
+        after = demos.next_link((nxt.label, rel(nxt.out, p.out)))
         trail = [(server, f"{p.repo.key}/index.html"),
-                 ("Demos", f"{p.repo.key}/index.html#see-it-run"), (p.label, p.out)]
+                 ("Demos", demos_index(p.repo.key)), (p.label, p.out)]
         video = motion.VIDEO in own.media
         body, keys = demos.main(
             p, own.motion, self.clip(p), own.guide, own.ask,
             script=posixpath.relpath("demo.js", here) if video else "", server=server,
-            crumbs=crumbs(p.out, trail), more=more, inline=one, block=many)
+            crumbs=crumbs(p.out, trail), after=after, inline=one, block=many)
         self.put(p.out, f"{p.label} · SCRY for {server}", describe(p), solo(body), head=keys,
                  nav="demos")
+
+    def server_demos(self, r: Repo) -> list[Page]:
+        """A server's demo pages, in its own order."""
+        return sorted((p for p in self.pages if p.repo is r and p.group == "demos"),
+                      key=lambda p: p.order)
+
+    def own_card(self, p: Page) -> home.Demo:
+        """A demo as its own server's index shows it: that server's name and sentence for it."""
+        text = inline(self.demo_of(p).sentence)
+        says = home.card_sentence(text[:1].upper() + text[1:])
+        return home.Demo(posixpath.basename(posixpath.dirname(p.src)), p.label, says, (p,),
+                         self.clip(p))
+
+    def demos_indexes(self) -> None:
+        """Each server's demos index: its own demos only, each card leading to its page there."""
+        for r in self.rs:
+            mine = self.server_demos(r)
+            if not mine:
+                continue
+            out = demos_index(r.key)
+            here = posixpath.dirname(out)
+            cards = "".join(home.card(self.own_card(p), here) for p in mine)
+            trail = [(r.label, f"{r.key}/index.html"), ("Demos", out)]
+            self.put(out, f"{r.label} demos · SCRY", f"Every demo of SCRY for {r.label}.",
+                     solo(demos.index(crumbs(out, trail), r.label, cards)), nav="demos")
 
     def reference_index(self) -> None:
         """One page listing both servers' families: where the bar's Reference leads."""
@@ -572,6 +600,7 @@ def render_site(rs: list[Repo], into: Path) -> dict[str, int]:
     ds = site.demo_list()
     slides = site.slides()
     site.render_pages(ds)
+    site.demos_indexes()
     site.reference_index()
     site.names()
     site.home(slides, ds)

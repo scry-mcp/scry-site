@@ -160,7 +160,7 @@ def card(d: Demo, here: str, *, lazy: bool = True) -> str:
             f"<div><b>{html.escape(d.title)}</b><span>{d.says}</span></div></a></li>")
 
 
-def _card_sentence(text: str) -> str:
+def card_sentence(text: str) -> str:
     """A demo's sentence as its card shows it: whole when it fits the card's words, otherwise
     the clauses that do, so a long README line still reads as one sentence."""
     if len(text.split()) <= DEMO_WORDS:
@@ -180,7 +180,7 @@ def mosaic(groups: list[tuple[Repo, list[Demo]]]) -> str:
     columns = []
     for repo, demos in groups:
         tag = "mame" if repo.key == "mame" else "dos"
-        cards = "".join(card(replace(d, says=_card_sentence(d.says)), ".") for d in demos)
+        cards = "".join(card(replace(d, says=card_sentence(d.says)), ".") for d in demos)
         columns.append(f'<div><h3><span class="tag {tag}">{html.escape(repo.label)}</span></h3>'
                        f'<ul class="shots">{cards}</ul></div>')
     return f'<div class="demo-servers">{"".join(columns)}</div>'

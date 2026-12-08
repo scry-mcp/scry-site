@@ -1,5 +1,5 @@
 """A demo's page: its title, its picture moving, what the reader asks and the moments, what SCRY
-did beside how to try it, and more demos."""
+did beside how to try it, and the way on to its server's next demo."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from scry_site.sources import Page
 
 
 def main(page: Page, m: Motion, c: motion.Clip, guide: Guide, ask: str, *, script: str,
-         server: str, crumbs: str, more: str, inline: Callable[[str], str],
+         server: str, crumbs: str, after: str, inline: Callable[[str], str],
          block: Callable[[str], str]) -> tuple[str, str]:
     """The page, and the keyframes that light its moments. `script` is the address of the sound's
     script, empty for a demo with no video."""
@@ -37,8 +37,22 @@ def main(page: Page, m: Motion, c: motion.Clip, guide: Guide, ask: str, *, scrip
         '<div class="intro"><h2 id="your-request">You ask</h2>'
         f'<p class="requested">&ldquo;{inline(ask)}&rdquo;</p></div>'
         f'<div class="watch"><ol class="takes">{takes}</ol></div></div>'
-        f"{told}"
-        f'<h2 id="more-demos">More demos</h2><ul class="shots">{more}</ul>')
+        f"{told}{after}")
     if script:
         body += f'<script defer src="{script}"></script>'
     return body, motion.keyframes(c, m.ms, where)
+
+
+def next_link(after: tuple[str, str]) -> str:
+    """The way on to the server's next demo, `after` being its (name, href); after the last
+    comes the first. Every server has several demos: the home's carousel shows more than one of
+    each."""
+    name, href = after
+    return (f'<nav class="next-demo" aria-label="Next demo"><a rel="next" href="{href}">'
+            f'<span>Next demo</span><b>{html.escape(name)}<i aria-hidden="true">'
+            '&#9654;&#xFE0E;</i></b></a></nav>')
+
+
+def index(crumbs: str, server: str, cards: str) -> str:
+    """A server's demos index: each demo its moving picture, its name and its sentence."""
+    return f'{crumbs}<h1>{html.escape(server)} demos</h1><ul class="shots">{cards}</ul>'
