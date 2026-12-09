@@ -55,6 +55,15 @@ class Family:
 
 
 SERVERS = (("mame", "scry-mame", "MAME"), ("dosbox-x", "scry-dosbox-x", "DOSBox-X"))
+#: The look `site.css` gives each server's tag.
+TAGS = {"mame": "mame", "dosbox-x": "dos"}
+
+
+def server_tag(key: str) -> str:
+    """The classes of a server's tag."""
+    return f"tag {TAGS[key]}"
+
+
 GROUPS = (("overview", "Overview"), ("demos", "Demos"), ("reference", "Reference"),
           ("contributing", "Contributing"))
 #: A tool's entry in its family's page, between the markers the reference generator writes.

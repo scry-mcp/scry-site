@@ -11,7 +11,7 @@ import re
 from dataclasses import dataclass, replace
 
 from scry_site import example, motion
-from scry_site.sources import Invalid, Page, Repo
+from scry_site.sources import Invalid, Page, Repo, server_tag
 
 #: The demos the carousel shows, in the order it shows them, and the server each slide is read
 #: from. A demo both servers run is one slide, from the server named here. The mosaic below the
@@ -171,10 +171,9 @@ def mosaic(groups: list[tuple[Repo, list[Demo]]]) -> str:
     sentence, linking to that server's page of it."""
     columns = []
     for repo, demos in groups:
-        tag = "mame" if repo.key == "mame" else "dos"
         cards = "".join(card(replace(d, says=card_sentence(d.says)), ".") for d in demos)
-        columns.append(f'<div><h3><span class="tag {tag}">{html.escape(repo.label)}</span></h3>'
-                       f'<ul class="shots">{cards}</ul></div>')
+        columns.append(f'<div><h3><span class="{server_tag(repo.key)}">'
+                       f'{html.escape(repo.label)}</span></h3><ul class="shots">{cards}</ul></div>')
     return f'<div class="demo-servers">{"".join(columns)}</div>'
 
 
@@ -213,7 +212,7 @@ def carousel(slides: list[Slide]) -> str:
     count = len(slides)
     for n, s in enumerate(slides, 1):
         active = n == 1
-        head = (f'<p class="slide-head"><span class="tag {s.tag}">'
+        head = (f'<p class="slide-head"><span class="{s.tag}">'
                 f"{html.escape(s.server)}</span><b>{html.escape(s.name)}</b></p>")
         shown.append(
             f'<article class="slide{" is-active" if active else ""}" role="group" data-slide '

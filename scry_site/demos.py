@@ -8,7 +8,7 @@ from collections.abc import Callable
 
 from scry_site import motion
 from scry_site.content import Guide, Motion
-from scry_site.sources import Page
+from scry_site.sources import Page, server_tag
 
 
 def main(page: Page, m: Motion, c: motion.Clip, guide: Guide, ask: str, *, script: str,
@@ -17,7 +17,6 @@ def main(page: Page, m: Motion, c: motion.Clip, guide: Guide, ask: str, *, scrip
     """The page, and the keyframes that light its moments. `script` is the address of the sound's
     script, empty for a demo with no video."""
     where = f"content/demos/{page.repo.key}/{page.src.split('/')[1]}/demo.json"
-    tag = "mame" if page.repo.key == "mame" else "dos"
     takes = "".join(f"<li><span>{inline(t)}</span></li>" for t in m.moments)
     parts = "".join(
         f'<section><h2 id="{slug}">{title}</h2>{block(md)}</section>'
@@ -29,7 +28,8 @@ def main(page: Page, m: Motion, c: motion.Clip, guide: Guide, ask: str, *, scrip
     sound = motion.sound_button('hidden aria-pressed="false" aria-label="Turn the sound on" '
                                 'title="Turn the sound on"') if script else ""
     body = (
-        f'{crumbs}<header class="cmd-head"><p class="tags"><span class="tag {tag}">'
+        f'{crumbs}<header class="cmd-head"><p class="tags">'
+        f'<span class="{server_tag(page.repo.key)}">'
         f"{html.escape(server)}</span></p><h1>{html.escape(page.title)}</h1></header>"
         '<div class="demo-top timed">'
         f'<figure class="shot" style="--cap:{motion.cap(c)}px">'

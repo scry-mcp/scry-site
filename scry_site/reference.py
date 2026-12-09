@@ -10,7 +10,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from scry_site import example, render
-from scry_site.sources import ENTRY, Family, Invalid, Page, paragraphs
+from scry_site.sources import ENTRY, Family, Invalid, Page, paragraphs, server_tag
 
 #: The sections of a tool's entry, in their order; a table of modes may stand after the first.
 SECTIONS = ("Try it", "Arguments", "What comes back", "What it refuses", "Why it works this way",
@@ -119,11 +119,10 @@ def main(t: Tool, *, server: str, server_key: str, crumbs: str,
          inline: Callable[[str], str], block: Callable[[str], str]) -> str:
     """The tool's page: the example first, the contract after."""
     where = f"{t.family.page.repo.name}/{t.family.page.src}, {t.name}"
-    tag = "mame" if server_key == "mame" else "dos"
     parts = [
         crumbs,
         '<header class="cmd-head">',
-        f'<p class="tags"><span class="tag {tag}">{html.escape(server)}</span>'
+        f'<p class="tags"><span class="{server_tag(server_key)}">{html.escape(server)}</span>'
         f'<span class="tag">{html.escape(t.family.page.label)}</span></p>',
         f'<h1 class="cmd-name">{t.name}</h1>',
         f'<p class="cmd-what">{inline(t.what)}</p>',

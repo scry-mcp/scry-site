@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from scry_site import example
-from scry_site.sources import Invalid, Repo
+from scry_site.sources import TAGS, Invalid, Repo, server_tag
 
 OUT = "knowledge/index.html"
 DESCRIPTION = ("What MAME and DOSBox-X call the numbers in a reply, and what their knowledge "
@@ -259,10 +259,6 @@ def sell(entries: int, rows: int, documents: int) -> str:
         'that implements it, so you can read it outside the MCP.</p>')
 
 
-def _tab(key: str) -> str:
-    return "mame" if key == "mame" else "dos"
-
-
 def home(all_served: list[Served], counts: tuple[int, int, int]) -> str:
     """The home's section: the database's own figures, and one real entry of each server's half
     behind a switch, with where to read on."""
@@ -274,7 +270,7 @@ def home(all_served: list[Served], counts: tuple[int, int, int]) -> str:
     buttons = []
     panels = []
     for i, s in enumerate(all_served):
-        tab = _tab(s.repo.key)
+        tab = TAGS[s.repo.key]
         away = "" if i == 0 else ' tabindex="-1"'
         buttons.append(
             f'<button type="button" role="tab" id="kb-tab-{tab}" '
@@ -498,7 +494,7 @@ def figure(s: Served) -> str:
     reply = _reply(entry, s.examined)
     return (
         f'<figure class="try kb-wide">'
-        f'<figcaption><span class="tag {_tab(s.repo.key)}">{html.escape(label)}</span>'
+        f'<figcaption><span class="{server_tag(s.repo.key)}">{html.escape(label)}</span>'
         f'</figcaption><div class="steps">{example.ask_html(html.escape(ask))}'
         '<div class="pair">'
         + example.pane("text", call)
