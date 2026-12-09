@@ -172,3 +172,18 @@ the five keys are one row with each `F` over its word: wrapped rows left one key
 
 The sentence naming the repositories became one that says what SCRY does, because "and the package
 it uses" told a visitor nothing.
+
+## 2026-12-08: a demos index per server, one way on from a demo, and the same five links
+
+"Demos" led to a heading of a server's front page, or from the home to one demo. Each server now
+has an index of its own demos, and every "Demos" of its pages leads there. A demo's page ends in
+one link to the next demo, round to the first: a row of every name read as a second carousel.
+
+The bar and the key bar offer the same five, in one order on every page that shows them, so a
+reader learns them once. On a server's pages each leads to that server's own.
+
+## 2026-12-08: a source's link lands on its lines
+
+A cite named its lines and linked the top of the file. The link now comes from the base's own
+answer for the row, which is the one place that knows where each kind of source opens and at which
+lines; the site keeps no rule of its own for it.

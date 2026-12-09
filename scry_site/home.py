@@ -51,7 +51,7 @@ CAPABILITIES = (
 
 @dataclass(frozen=True)
 class Demo:
-    """A demo as a demo page shows the others: its name, its sentence, its pages and its picture."""
+    """A demo as its card shows it: its name, its sentence, its pages and its picture."""
 
     name: str
     title: str

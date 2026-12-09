@@ -1,8 +1,8 @@
 # scry-site
 
 This repository builds the SCRY site from the SCRY repositories' own documents. The site has a
-home, a page per tool of each server, a page per demo with its clip moving, a page on the
-knowledge base, and every other public document. Every word about a server is read from its
+home, a page per tool of each server, a page per demo with its clip moving and an index of each
+server's demos, a page on the knowledge base, and every other public document. Every word about a server is read from its
 repository at build time, except the demos: their pages are written here, in
 `scry_site/content/demos/`. What a knowledge base serves is read from the published file.
 
@@ -10,7 +10,8 @@ The site's own words live in its templates (`scry_site/templates/`) and in the m
 write them: the home's in `home.py`, the knowledge base page's in `knowledge.py`, the privacy
 and cookies pages' in `analytics.py`, and the page titles, the family page's tool count, the
 reference index's lead, the foot's sentence and the 404 body in `build.py`. `reference.py` fills pages whose text,
-headings aside, comes from a server; `demos.py` fills each demo's page from its own file.
+headings aside, comes from a server; `demos.py` fills each demo's page from its own file, and
+each server's demos index.
 
 ## Build it
 
@@ -97,7 +98,8 @@ It lists every one of these:
   demos from its `index.json`. It also writes the markdown twin of a demo's page.
 - `scry_site/motion.py` reads a demo's `loop.webp`: its size, which sets the screen frame it
   plays in, and its frame times, which light each moment while it plays.
-- `scry_site/home.py` and `scry_site/demos.py` fill the home and each demo's page. A demo with a
+- `scry_site/home.py` and `scry_site/demos.py` fill the home, each demo's page and each server's
+  demos index. A demo with a
   `loop.webm` gets a sound control on its page, run by `static/demo.js`.
 - `scry_site/knowledge.py` asks the published base what each server serves, and draws
   the home's knowledge base section, the page of its own and the reference index's sentence.
@@ -116,7 +118,7 @@ It lists every one of these:
   `SCRY_GA4_ID` in its environment has no banner, no tag and no measurement; the id is the
   property's `G-` value, public by nature since it travels in the page.
 - `scry_site/build.py` puts it together. It also writes a markdown copy of every page made from
-  a whole document, `llms.txt`, which lists those copies and the knowledge base page, and `404.html`, the page served for
+  a whole document, `llms.txt`, which lists those copies, each server's demos index and the knowledge base page, and `404.html`, the page served for
   any address that holds none.
 - `scry_site/templates/` and `scry_site/static/` are the layout and the look. The fonts are
   served with the site under the SIL Open Font License (`scry_site/static/fonts/`).

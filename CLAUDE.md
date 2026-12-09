@@ -88,7 +88,7 @@ The owner validates each design before its content transformation.
   server by default; anywhere else, a disposable script in the run directory resolves
   Playwright through `NODE_PATH` pointing at a sibling project's `node_modules` and drives
   system Chrome (`channel: 'chrome'`). It works at 390x844 and 1200x900: a screenshot of each
-  page whole, a click on every door and the install selector, a closed `<details>` opened, the
+  page whole, a click on every link of the bar and the install selector, a closed `<details>` opened, the
   logo back, and the console read. A screenshot asked for with a relative filename lands in the
   session's working directory; pass none, or move it, so nothing lands in the repository. The
   script is evidence, never a gate: the pytest battery and CI stay untouched.

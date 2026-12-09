@@ -33,6 +33,7 @@ paths:
 | command page | generated, one page per tool, from the servers' reference | somebody using a server who wants one tool: what to ask, what to send, what comes back | the example first, the contract after; read on a phone |
 | family page and reference index | generated from each server's `REFERENCE.md` and `docs/reference/*.md` | somebody looking for the tool that does a thing | a list: each tool's name and its one sentence, linked |
 | demo page | written in `scry_site/content/demos/<server>/<name>/demo.json` | somebody who wants to watch one investigation and know what the server did in it | the title, the moving picture, what was asked and its moments, the story beside where to try it, and at its foot the way on to its server's next demo |
+| demos index | `scry_site/demos.py` and `scry_site/build.py`, one per server | somebody choosing a demo to watch | its server's demos only: each a moving picture, a name and one sentence |
 | knowledge base page | `scry_site/knowledge.py`, its column texts included | a reader who wants to know what a number in a reply is, and where it was read | one half per server: what its base names, what each entry is checked against, one entry asked of it with its call explained, and where to read on; a count is the base's own, never typed |
 | document page | generated from every other public markdown (front doors, contributing, scry-core's docs) | that document's own reader | the document as written, in the site's type |
 | privacy and cookies pages | `scry_site/analytics.py` | a visitor deciding whether to accept measurement | who runs the site, what is collected and the cookies it sets, how to change the choice; each at most one screen, in plain words |
@@ -62,7 +63,7 @@ Language: English, every layer. This line is the declaration.
 | home | hero: the carousel, one slide a demo: its clip, its name and its server, and the two blocks `You ask` and `SCRY`; the demo's moments and its call stay on its own page |
 | home | every section opens with its number, its title and one lead of at most 25 words |
 | home | install: three numbered steps; one emulator switch and one client strip; one block showing per step |
-| home | "What you can ask": at most 6 cards, each a question of at most 12 words, the tools, and one sentence of at most 20 words |
+| home | "What it can do": at most 6 cards, each a heading of at most 12 words, the tools, and one sentence of at most 20 words |
 | home | demos: each a moving picture, a name and one sentence of at most 20 words |
 | every page | a paragraph is at most 3 sentences and 60 words; a sentence at most 30 words |
 | every page | a table has at most 3 columns and 12 rows; wider data is a definition list |
@@ -326,14 +327,16 @@ page's moments lit and a tube under the pointer. Nothing else.
 ### Space and layout
 
 - The site has three kinds of page: the home; a page with a side list (a document, a reference
-  home, a family, a command); and a single column (a demo, the knowledge base, the reference
-  index, privacy, cookies, the 404). One content width holds them all.
+  home, a family, a command); and a single column (a demo, a demos index, the knowledge base, the
+  reference index, privacy, cookies, the 404). One content width holds them all.
 - Text takes the width of the block that holds it. Nothing sets a measure on paragraphs, lists or
   definitions, so a page ends in one line with its panes, rules and tables.
 - A server's front page is its README: a block it centres is a class here (`.center`), and its
   pictures declare their real shape.
-- Spacing steps: 4, 8, 12, 16, 24, 32, 48, 64, 96 px. Nothing else.
-- Breakpoints: 640 px (two columns of cards), 960 px (the hero and the documentation's side list
+- Spacing between blocks takes the steps: 4, 8, 12, 16, 24, 32, 48, 64, 96 px. A value off them
+  only trims inside a control or a tag, lines up a glyph or the logo, or parts the key bar's keys.
+- Breakpoints: 640 px (two columns of cards), 760 px (the sentence that reads a reply beside the
+  call's arguments), 960 px (the hero and the documentation's side list
   beside the text, and the top bar on one row), 1100 px (three and four columns of cards).
 - A command page has no right-hand column: its sections ("on this page") are listed in the left
   side list, nested under the command that is open there, so the command's own text takes the
@@ -403,7 +406,7 @@ page's moments lit and a tube under the pointer. Nothing else.
 | motif | from | where | made of |
 |---|---|---|---|
 | the neon sign | a title card of the 1980s | the logo, the home's heading and section titles | SCRY's own logo and Fraunces in capitals, in red with a glow, a thin red rule fading to the right under a section title |
-| the tape | a rented VHS | over the hero's picture and a demo page's | the tape band over the tube, with no line under it. `▶` before "See it run". |
+| the tape | a rented VHS | over the hero's picture and a demo page's | the tape band over the tube, with no line under it |
 | the CRT | an arcade monitor, a PC's monitor | every demo's picture | a dark bezel with round corners, scan lines and a vignette; the picture fills a 4:3 tube, as it did on the monitor it was made for |
 | the pane | a debugger's window | every call, reply and shell line | a dark title strip with a red lamp and a capital label, a near-black screen, the sixteen-colour text palette for its syntax |
 | the key bar | a DOS file manager's function-key line | the full foot | `F1` to `F5` in red on black, a label beside each, each a real link, the current section's key framed in `--red`; under 960 px one row, each `F` over its label, the current one underlined in `--red` |

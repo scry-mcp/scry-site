@@ -83,8 +83,8 @@ def short(text: str) -> str:
 
 
 def llms_txt(rs: list[Repo], pages: list[Page]) -> str:
-    """The pages that have a markdown twin, by repository and group, then the knowledge base's page,
-    which is built whole and has none, as llmstxt.org lays out."""
+    """The pages that have a markdown twin, by repository and group, with each server's demos index
+    and the knowledge base's page, which are built whole and have none, as llmstxt.org lays out."""
     lines = ["# SCRY", "", f"> {TAGLINE}", ""]
     order = {g: i for i, (g, _) in enumerate((*GROUPS, ("core", "")))}
     for r in rs:
@@ -425,7 +425,7 @@ class Site:
                 motion.VIDEO in d.media))
         return found
 
-    def render_pages(self, ds: list[home.Demo]) -> None:
+    def render_pages(self) -> None:
         for p in self.pages:
             if p.group == "demos":
                 self.demo_page(p)
@@ -602,7 +602,7 @@ def render_site(rs: list[Repo], into: Path) -> dict[str, int]:
     site = Site(rs, content.load([r.key for r in rs if r.key != "core"]))
     ds = site.demo_list()
     slides = site.slides()
-    site.render_pages(ds)
+    site.render_pages()
     site.demos_indexes()
     site.reference_index()
     site.names()
