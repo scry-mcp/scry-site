@@ -34,6 +34,7 @@ from scry_site import (
 )
 from scry_site.check import NOT_FOUND, check
 from scry_site.sources import GROUPS, Family, Invalid, Page, Repo, collect, read, repos
+from scry_site.tags import server_tag
 
 TAGLINE = "MCP servers that hold MAME or DOSBox-X open so your AI client can debug the program " \
           "inside."
@@ -226,7 +227,7 @@ def chrome(out: str, current: str) -> tuple[str, str]:
         hrefs = (f"{home}/index.html#install", f"{home}/demos/index.html",
                  f"{home}/reference/index.html", f"{rel(knowledge.OUT, out)}#{key}",
                  f"https://github.com/scry-mcp/{name}")
-        place = f'<span class="srv-tag">{sources.server_tag(key, label)}</span>'
+        place = f'<span class="srv-tag">{server_tag(key, label)}</span>'
         named = label
     else:
         here = "" if out == "index.html" else f"{site}/index.html"

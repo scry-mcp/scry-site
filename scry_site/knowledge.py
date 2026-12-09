@@ -18,7 +18,8 @@ from pathlib import Path
 from typing import Any
 
 from scry_site import example
-from scry_site.sources import Invalid, Repo, server_tag
+from scry_site.sources import Invalid, Repo
+from scry_site.tags import server_tag
 
 OUT = "knowledge/index.html"
 DESCRIPTION = ("What MAME and DOSBox-X call the numbers in a reply, and what their knowledge "

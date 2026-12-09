@@ -8,7 +8,8 @@ from collections.abc import Callable
 
 from scry_site import motion
 from scry_site.content import Guide, Motion
-from scry_site.sources import Page, server_tag
+from scry_site.sources import Page
+from scry_site.tags import server_tag
 
 
 def main(page: Page, m: Motion, c: motion.Clip, guide: Guide, ask: str, *, script: str,

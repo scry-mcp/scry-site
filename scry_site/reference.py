@@ -10,7 +10,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from scry_site import example, render
-from scry_site.sources import ENTRY, Family, Invalid, Page, paragraphs, server_tag
+from scry_site.sources import ENTRY, Family, Invalid, Page, paragraphs
+from scry_site.tags import server_tag
 
 #: The sections of a tool's entry, in their order; a table of modes may stand after the first.
 SECTIONS = ("Try it", "Arguments", "What comes back", "What it refuses", "Why it works this way",

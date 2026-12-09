@@ -11,7 +11,8 @@ import re
 from dataclasses import dataclass, replace
 
 from scry_site import example, motion
-from scry_site.sources import Invalid, Page, Repo, server_tag
+from scry_site.sources import Invalid, Page, Repo
+from scry_site.tags import server_tag
 
 #: The demos the carousel shows, in the order it shows them, and the server each slide is read
 #: from. A demo both servers run is one slide, from the server named here. The mosaic below the

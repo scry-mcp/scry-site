@@ -101,6 +101,7 @@ It lists every one of these:
 - `scry_site/home.py` and `scry_site/demos.py` fill the home, each demo's page and each server's
   demos index. A demo with a
   `loop.webm` gets a sound control on its page, run by `static/demo.js`.
+- `scry_site/tags.py` writes a server's tag, the one place that knows the look each server's tag wears.
 - `scry_site/knowledge.py` asks the published base what each server serves, and draws
   the home's knowledge base section, the page of its own and the reference index's sentence.
   The counts are never typed. The base is opened in a process of its own, narrowed to each

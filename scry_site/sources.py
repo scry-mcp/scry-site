@@ -55,15 +55,6 @@ class Family:
 
 
 SERVERS = (("mame", "scry-mame", "MAME"), ("dosbox-x", "scry-dosbox-x", "DOSBox-X"))
-#: The class `site.css` gives each server's tag, by server key.
-LOOKS = {"mame": "mame", "dosbox-x": "dos"}
-
-
-def server_tag(key: str, label: str) -> str:
-    """The tag that names server `key`, wearing its look."""
-    return f'<span class="tag {LOOKS[key]}">{html.escape(label)}</span>'
-
-
 GROUPS = (("overview", "Overview"), ("demos", "Demos"), ("reference", "Reference"),
           ("contributing", "Contributing"))
 #: A tool's entry in its family's page, between the markers the reference generator writes.
