@@ -28,9 +28,8 @@ def main(page: Page, m: Motion, c: motion.Clip, guide: Guide, ask: str, *, scrip
     sound = motion.sound_button('hidden aria-pressed="false" aria-label="Turn the sound on" '
                                 'title="Turn the sound on"') if script else ""
     body = (
-        f'{crumbs}<header class="cmd-head"><p class="tags">'
-        f'<span class="{server_tag(page.repo.key)}">'
-        f"{html.escape(server)}</span></p><h1>{html.escape(page.title)}</h1></header>"
+        f'{crumbs}<header class="cmd-head"><p class="tags">{server_tag(page.repo.key, server)}</p>'
+        f"<h1>{html.escape(page.title)}</h1></header>"
         '<div class="demo-top timed">'
         f'<figure class="shot" style="--cap:{motion.cap(c)}px">'
         f'{sound}{motion.picture("", c, m.alt, tape=True)}</figure>'

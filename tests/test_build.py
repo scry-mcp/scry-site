@@ -1674,10 +1674,10 @@ def test_the_knowledge_switch_shows_one_real_entry_of_each_server(
     home = built(repos, tmp_path, "index.html")
     section = home[home.index('<section id="knowledge">'):home.index('<section id="install"')]
     assert section.index("A name in a reply is explained") < section.index('class="kb-tabs"')
-    assert (section.index('id="kb-tab-mame"') < section.index('id="kb-tab-dos"')
+    assert (section.index('id="kb-tab-mame"') < section.index('id="kb-tab-dosbox-x"')
             < section.index('id="kb-panel-mame"'))
     assert 'aria-selected="true" aria-controls="kb-panel-mame"' in section
-    assert 'id="kb-panel-dos" role="tabpanel"' in section and " hidden>" in section
+    assert 'id="kb-panel-dosbox-x" role="tabpanel"' in section and " hidden>" in section
     assert '<span class="tag mame">MAME</span>' in section
     assert '<span class="tag dos">DOSBox-X</span>' in section
 
@@ -1732,7 +1732,7 @@ def test_the_dosbox_x_example_is_the_call_the_base_answers(repos: Path,
     reply header and reading sentence as the MAME half, and its whole reply is that entry's."""
     home = built(repos, tmp_path, "index.html")
     section = home[home.index('<section id="knowledge">'):home.index('<section id="install"')]
-    dos = section[section.index('id="kb-panel-dos"'):]
+    dos = section[section.index('id="kb-panel-dosbox-x"'):]
     assert ('<span class="c">knowledge_find</span>(kind=&quot;call&quot;, '
             'key=&quot;0x21/0x4C&quot;, scope=&quot;ibm-pc&quot;)') in dos
     assert ('<span class="tag">Ask</span><p>What does INT 21h with AH=4Ch do? '

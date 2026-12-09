@@ -78,7 +78,6 @@ class Slide:
     page: Page
     name: str
     server: str
-    tag: str
     clip: motion.Clip
     alt: str
     rows: tuple[tuple[str, str], ...]
@@ -172,8 +171,8 @@ def mosaic(groups: list[tuple[Repo, list[Demo]]]) -> str:
     columns = []
     for repo, demos in groups:
         cards = "".join(card(replace(d, says=card_sentence(d.says)), ".") for d in demos)
-        columns.append(f'<div><h3><span class="{server_tag(repo.key)}">'
-                       f'{html.escape(repo.label)}</span></h3><ul class="shots">{cards}</ul></div>')
+        columns.append(f'<div><h3>{server_tag(repo.key, repo.label)}</h3>'
+                       f'<ul class="shots">{cards}</ul></div>')
     return f'<div class="demo-servers">{"".join(columns)}</div>'
 
 
@@ -212,8 +211,8 @@ def carousel(slides: list[Slide]) -> str:
     count = len(slides)
     for n, s in enumerate(slides, 1):
         active = n == 1
-        head = (f'<p class="slide-head"><span class="{s.tag}">'
-                f"{html.escape(s.server)}</span><b>{html.escape(s.name)}</b></p>")
+        head = (f'<p class="slide-head">{server_tag(s.page.repo.key, s.server)}'
+                f"<b>{html.escape(s.name)}</b></p>")
         shown.append(
             f'<article class="slide{" is-active" if active else ""}" role="group" data-slide '
             f'data-clipms="{s.clip.ms}" aria-roledescription="slide" '

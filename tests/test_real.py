@@ -1014,14 +1014,14 @@ def test_the_knowledge_switch_shows_one_servers_entry_at_a_time(real_site: Path,
                                                                 chrome: Chrome) -> None:
     chrome.load((real_site / "index.html").as_uri(), 1440, 1200)
     panels = ("[document.querySelector('#kb-panel-mame').hidden,"
-              " document.querySelector('#kb-panel-dos').hidden,"
+              " document.querySelector('#kb-panel-dosbox-x').hidden,"
               " document.querySelector('#kb-tab-mame').getAttribute('aria-selected'),"
-              " document.querySelector('#kb-tab-dos').getAttribute('aria-selected')]")
+              " document.querySelector('#kb-tab-dosbox-x').getAttribute('aria-selected')]")
     assert chrome.answer(panels) == [False, True, "true", "false"]
-    click_at(chrome, "#kb-tab-dos")
+    click_at(chrome, "#kb-tab-dosbox-x")
     settle(chrome, 100)
     assert chrome.answer(panels) == [True, False, "false", "true"]
-    assert chrome.answer("document.querySelector('#kb-panel-dos').textContent"
+    assert chrome.answer("document.querySelector('#kb-panel-dosbox-x').textContent"
                          ".includes('What DOSBox-X does')")
 
 

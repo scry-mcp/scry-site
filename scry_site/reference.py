@@ -122,7 +122,7 @@ def main(t: Tool, *, server: str, server_key: str, crumbs: str,
     parts = [
         crumbs,
         '<header class="cmd-head">',
-        f'<p class="tags"><span class="{server_tag(server_key)}">{html.escape(server)}</span>'
+        f'<p class="tags">{server_tag(server_key, server)}'
         f'<span class="tag">{html.escape(t.family.page.label)}</span></p>',
         f'<h1 class="cmd-name">{t.name}</h1>',
         f'<p class="cmd-what">{inline(t.what)}</p>',

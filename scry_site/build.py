@@ -226,8 +226,7 @@ def chrome(out: str, current: str) -> tuple[str, str]:
         hrefs = (f"{home}/index.html#install", f"{home}/demos/index.html",
                  f"{home}/reference/index.html", f"{rel(knowledge.OUT, out)}#{key}",
                  f"https://github.com/scry-mcp/{name}")
-        place = (f'<span class="srv-tag"><span class="{sources.server_tag(key)}">'
-                 f"{html.escape(label)}</span></span>")
+        place = f'<span class="srv-tag">{sources.server_tag(key, label)}</span>'
         named = label
     else:
         here = "" if out == "index.html" else f"{site}/index.html"
@@ -420,7 +419,7 @@ class Site:
                 raise Invalid(f"{where}: the moments last {sum(d.motion.ms)} ms and its clip "
                               f"{c.ms} ms")
             found.append(home.Slide(
-                page, page.label, page.repo.label, sources.server_tag(key), c,
+                page, page.label, page.repo.label, c,
                 d.motion.alt, (("You ask", d.ask), ("SCRY", d.scry)),
                 motion.VIDEO in d.media))
         return found
