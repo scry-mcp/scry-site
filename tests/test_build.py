@@ -1705,7 +1705,7 @@ def test_the_examples_three_source_rows_are_the_entrys_own(repos: Path,
     assert ("The ADPCM part is controlled by the registers $00 to $10. "
             '<a href="https://example.org/manual">the manual, lines 40</a>.') in section
     assert ("MAME clears its flags and leaves the buffer alone. "
-            '<a href="https://example.org/mame/ymfm_adpcm.cpp">'
+            '<a href="https://example.org/mame/ymfm_adpcm.cpp#L44-L45">'
             "3rdparty/ymfm/src/ymfm_adpcm.cpp, lines 44-45</a>.") in section
     assert ("The document says: A reset returns synthesis to its initial state. "
             "MAME clears its flags and leaves the buffer alone.") in section

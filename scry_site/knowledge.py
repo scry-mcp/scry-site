@@ -123,7 +123,12 @@ if whole is None:
         whole, examined = pick(other, "", (scope,) if scope else ())
         if whole is not None:
             break
-print(json.dumps({"entry": whole, "examined": examined}))
+# The base alone decides where a cite opens, line anchor included.
+cites = {}
+for row in (whole or {}).get("rows", []):
+    got = base.row(f"{whole['id']}#{row['n']}")
+    cites[row["n"]] = got["rows"][0]["cites"] if got else []
+print(json.dumps({"entry": whole, "examined": examined, "cites": cites}))
 """
 
 
@@ -131,13 +136,15 @@ print(json.dumps({"entry": whole, "examined": examined}))
 class Served:
     """What one server's base serves: how many entries, how many of each kind, and the sources
     its entries cite, each with where a reader opens it. `entry` is the one entry the home and
-    the knowledge page show, and `examined` how many the base searched to answer with it."""
+    the knowledge page show, `cites` the base's own cites of each of its rows (with the address
+    each opens, by row number), and `examined` how many the base searched to answer with it."""
 
     repo: Repo
     served: int
     kinds: tuple[tuple[str, int], ...]
     sources: tuple[tuple[str, str], ...]
     entry: dict[str, Any]
+    cites: dict[str, list[dict[str, Any]]]
     examined: int = 0
 
 
@@ -187,16 +194,17 @@ def read(core: Repo, server: Repo) -> Served:
         elif "{" in opens:
             opens = ""
         sources.append((scheme, opens))
-    entry, examined = chosen(core, server)
+    entry, cites, examined = chosen(core, server)
     return Served(server, got["served"], tuple((k, n) for k, n in got["kinds"]), tuple(sources),
-                  entry, examined)
+                  entry, cites, examined)
 
 
-def chosen(core: Repo, server: Repo) -> tuple[dict[str, Any], int]:
+def chosen(core: Repo, server: Repo) -> tuple[dict[str, Any], dict[str, list[dict[str, Any]]],
+                                              int]:
     """The entry the home shows for `server`, read from the same published base: the entry the
     prototype chose while the base still holds it, else another entry of that server's half with
-    a row where it differs. A base with no such entry is refused, because the home always shows
-    one."""
+    a row where it differs, and the base's own cites of its rows. A base with no such entry is
+    refused, because the home always shows one."""
     module, attribute = HALVES[server.key]
     where = f"{server.name}: its knowledge base"
     try:
@@ -218,7 +226,7 @@ def chosen(core: Repo, server: Repo) -> tuple[dict[str, Any], int]:
     if not got["entry"]:
         raise Invalid(f"{where} holds no {WANTED[server.key][0]} where {server.label} differs, "
                       "and the home shows one")
-    return got["entry"], int(got["examined"])
+    return got["entry"], got["cites"], int(got["examined"])
 
 
 def totals(path: Path) -> tuple[int, int, int]:
@@ -351,21 +359,24 @@ def _args(call: str) -> str:
     return f'<ul class="args">{items}</ul>' if items else ""
 
 
-def _cite(sources: list[dict[str, Any]], cite: dict[str, Any]) -> str:
-    """A row's cite as the source the entry names, linked where the source has an address."""
+def _cite(cite: dict[str, Any]) -> str:
+    """A row's cite as the source the entry names, linked where the base gives it an address."""
     where = str(cite.get("file") or cite.get("document") or "")
     lines = str(cite.get("lines") or "")
-    text = f"{where}, lines {lines}" if lines else where
-    url = next((str(s.get("url", "")) for s in sources if s.get("where") == where), "")
-    said = html.escape(text)
+    said = html.escape(f"{where}, lines {lines}" if lines else where)
+    url = str(cite.get("url", ""))
     return f'<a href="{html.escape(url)}">{said}</a>' if url else said
 
 
-def source_rows(entry: dict[str, Any], key: str, label: str) -> str:
+def _first_cite(cites: dict[str, list[dict[str, Any]]], row: dict[str, Any]) -> dict[str, Any]:
+    """The base's first cite of `row`, with its address."""
+    return next(iter(cites.get(str(row.get("n")), [])), {})
+
+
+def source_rows(entry: dict[str, Any], key: str, label: str,
+                cites: dict[str, list[dict[str, Any]]]) -> str:
     """The three rows the entry's own sources fill: what the documents say, what the server does,
-    and where the two differ. Every word is the entry's, and every row links its line."""
-    sources = [s for s in entry.get("sources", []) if isinstance(s, dict)] \
-        if isinstance(entry.get("sources"), list) else []
+    and where the two differ. Every word is the entry's, and a cite is linked where it can be."""
     rows = [r for r in entry.get("rows", []) if isinstance(r, dict)] \
         if isinstance(entry.get("rows"), list) else []
     doc = next((r for r in rows if r.get("of", "doc") == "doc"), None)
@@ -374,14 +385,13 @@ def source_rows(entry: dict[str, Any], key: str, label: str) -> str:
         raise Invalid(f"the knowledge base's entry {entry.get('name')!r} has no row where {label} "
                       "differs, and the home's rows are what its sources say")
     cited = next((r for r in rows if r.get("n") == differs.get("row")), doc)
-    doc_cite = next((c for c in doc.get("cites", []) if isinstance(c, dict)), {})
-    dev_cite = next((c for c in differs.get("cites", []) if isinstance(c, dict)), {})
     return (
         '<dl class="kb-list">'
         f'<div><dt>The documents say</dt><dd>{html.escape(str(doc.get("text", "")))} '
-        f"{_cite(sources, doc_cite)}.</dd></div>"
+        f"{_cite(_first_cite(cites, doc))}.</dd></div>"
         f'<div><dt>What {html.escape(label)} does</dt>'
-        f'<dd>{html.escape(str(differs.get("text", "")))} {_cite(sources, dev_cite)}.</dd></div>'
+        f'<dd>{html.escape(str(differs.get("text", "")))} '
+        f"{_cite(_first_cite(cites, differs))}.</dd></div>"
         f'<div><dt>Where they differ</dt><dd>The document says: '
         f'{html.escape(str(cited.get("text", "")))} '
         f'{html.escape(str(differs.get("text", "")))}</dd></div></dl>')
@@ -389,7 +399,7 @@ def source_rows(entry: dict[str, Any], key: str, label: str) -> str:
 
 def _shown(s: Served) -> str:
     """What a server's panel shows: the entry read from the base with the rows its sources fill."""
-    return figure(s) + source_rows(s.entry, s.repo.key, s.repo.label)
+    return figure(s) + source_rows(s.entry, s.repo.key, s.repo.label, s.cites)
 
 
 def _reply(entry: dict[str, Any], examined: int) -> dict[str, Any]:

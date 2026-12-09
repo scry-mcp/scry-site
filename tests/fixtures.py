@@ -335,6 +335,26 @@ class Base:
         found = [e for e in pool if not key or e.key == key]
         return Found(found[:limit], len(found), len(pool))
 
+    def row(self, id):
+        entry_id, _, n = id.rpartition("#")
+        found = next((e for e in self.entries() if e.id == entry_id and e.payload), None)
+        if found is None:
+            return None
+        whole = json.loads(found.payload)
+        urls = {s["where"]: s.get("url", "") for s in whole["sources"]}
+        rows = []
+        for r in whole["rows"]:
+            if r["n"] != n:
+                continue
+            cites = []
+            for c in r["cites"]:
+                first, _, last = c.get("lines", "").partition("-")
+                anchor = (f"#L{first}-L{last}" if last else f"#L{first}") if "file" in c else ""
+                url = urls.get(c.get("file") or c.get("document"), "")
+                cites.append({**c, **({"url": url + anchor} if url else {})})
+            rows.append({**r, "cites": cites})
+        return {**whole, "rows": rows} if rows else None
+
     def whole(self, e):
         if e.payload:
             return json.loads(e.payload)

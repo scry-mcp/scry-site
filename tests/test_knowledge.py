@@ -65,6 +65,16 @@ def test_the_page_is_built_from_the_published_file_and_shows_its_entry(
         assert got["rows"] == rows
 
 
+def test_every_source_link_on_the_home_opens_at_the_lines_it_names(real_site: Path) -> None:
+    home = (real_site / "index.html").read_text(encoding="utf-8")
+    links = re.findall(r'<a href="(https://github\.com/[^"#]+/blob/[^"#]+)(#[^"]*)?">'
+                       r"[^<]*, lines ([0-9-]+)</a>", home)
+    assert len(links) >= len(knowledge.HALVES), "no source link found: the check examined nothing"
+    for page, fragment, lines in links:
+        first, _, last = lines.partition("-")
+        assert fragment == (f"#L{first}-L{last}" if last else f"#L{first}"), (page, lines)
+
+
 class NoPackage:
     """A finder that answers `scry_kb_data` as a module that is not installed."""
 
