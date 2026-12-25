@@ -15,7 +15,7 @@ dependencies = [
     # from the wheel attached to its release (a clone of its repository would need git-lfs): the
     # site reads what the servers serve, never a copy of its own. The lock pins the wheel's hash,
     # so a release's wheel is never replaced.
-    "scry-kb-data @ https://github.com/scry-mcp/scry-kb/releases/download/v1.0.0/scry_kb_data-1.0.0-py3-none-any.whl",
+    "scry-kb-data @ https://github.com/scry-mcp/scry-kb/releases/download/v1.1.0/scry_kb_data-1.1.0-py3-none-any.whl",
 ]
 
 [project.scripts]
