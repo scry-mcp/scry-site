@@ -12,6 +12,9 @@ like any other tool, so the site still says what the tool does where a reader lo
 A page, a link and a section promised more than use has shown so far. With them went the site's
 dependency on the base's package: the build reads the three repositories and nothing else.
 
+A server's front page also leaves the family that reads the base out of its side list: the list is
+the first thing read there. The family keeps its pages, listed everywhere else in the reference.
+
 ## 2026-11-28: a family is named for what it holds
 
 The family that looks a name up and the one that asks the base what a number is were once named

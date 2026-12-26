@@ -152,12 +152,14 @@ def side(title: str, about: str, summary: str, groups: list[tuple[str, list[Item
             f'<div class="side-d"><p>{html.escape(title)}</p>{note}{lists}</div></nav>')
 
 
-def doc_side(pages: list[Page], current: Page, subs: list[tuple[str, str]]) -> str:
+def doc_side(pages: list[Page], current: Page, subs: list[tuple[str, str]],
+             unlisted: set[str]) -> str:
     """The side list of a repository's documents: its README, reference, demos, contributing."""
     groups = []
     named = (*GROUPS, ("core", ""))
     for group, label in named:
-        ps = sorted((p for p in pages if p.repo is current.repo and p.group == group),
+        ps = sorted((p for p in pages if p.repo is current.repo and p.group == group
+                     and p.out not in unlisted),
                     key=lambda p: p.order)
         if ps:
             items: list[Item] = [(p.label, p.out, "page" if p is current else "",
@@ -422,10 +424,14 @@ class Site:
             else:
                 one, many = self.writers(p)
                 body = many(p.markdown)
+                home = p.out in {f"{k}/index.html" for k, _, _ in sources.SERVERS}
+                # A front page does not announce the base: the family that reads it is off it.
+                unlisted = {out for out, ts in self.tools.items()
+                            if home and any(t.name == "knowledge_find" for t in ts)}
                 self.put(p.out, f"{p.title} · SCRY", describe(p),
-                         framed(doc_side(self.pages, p, render.sections(body)), body),
+                         framed(doc_side(self.pages, p, render.sections(body), unlisted), body),
                          nav="reference" if p.group == "reference" else "",
-                         reading=p.out not in {f"{k}/index.html" for k, _, _ in sources.SERVERS})
+                         reading=not home)
 
     def family_pages(self, f: Family) -> None:
         p = f.page

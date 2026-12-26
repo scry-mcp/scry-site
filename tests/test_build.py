@@ -1615,3 +1615,8 @@ def test_the_site_has_no_knowledge_base_page_and_nothing_leads_to_one(
                 assert target.lstrip("/") != "knowledge/index.html", rel
     assert 'id="knowledge"' not in (site / "index.html").read_text()
     assert "](knowledge/index.html)" not in (site / "llms.txt").read_text()
+    for server in ("mame", "dosbox-x"):
+        home = (site / server / "index.html").read_text()
+        assert "reference/names/index.html" not in home
+        assert "reference/" in home
+    assert "reference/names/index.html" in (site / "reference" / "index.html").read_text()
