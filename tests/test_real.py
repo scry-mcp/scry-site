@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 from chrome import Chrome, binary
 from conftest import checkouts
-from look import Unreadable, contrast, home_limits, motion, paragraph_limits, words
+from look import Unreadable, contrast, home_limits, motion, words
 
 from scry_site import build
 
@@ -155,7 +155,7 @@ def test_no_page_scrolls_sideways_no_pane_overflows_and_no_text_is_under_13_px(
 LAYOUT = """(() => {
   const out = [], main = document.querySelector('main');
   const held = 'details, table, nav, .pane, .crt, .slide, .carousel, .side, .menubar, .foot,'
-    + ' .center, .takes, .read-note, .shots, .toollist, .cards, .asks';
+    + ' .center, .takes, .shots, .toollist, .cards, .asks';
   for (const el of main.querySelectorAll('p, li, dd')) {
     const box = el.parentElement, show = getComputedStyle(box).display;
     if (!el.offsetParent || el.closest(held) || show === 'flex' || show === 'grid') continue;
@@ -203,7 +203,7 @@ LAYOUTS = {"index.html": set(), "mame/index.html": {"centred", "folds"},
            "dosbox-x/index.html": {"centred", "folds"},
            "mame/reference/index.html": {"tables"}, "dosbox-x/reference/index.html": {"tables"},
            "mame/reference/run/index.html": set(), "mame/reference/session/start.html": {"folds"},
-           "knowledge/index.html": {"folds"}, "privacy.html": set(), "cookies.html": set(),
+           "privacy.html": set(), "cookies.html": set(),
            "core/index.html": {"centred"}, "mame/demos/tekken/index.html": set()}
 
 
@@ -650,7 +650,6 @@ def test_the_legal_links_of_the_foot_are_a_finger_high_on_a_phone(
 
 @pytest.mark.parametrize(("page", "selector"), [
     ("mame/reference/read/read_memory.html", ".foot-links a"),
-    ("knowledge/index.html", ".foot-links a"),
     ("index.html", ".foot .brand"),
     ("index.html", ".foot .club"),
 ])
@@ -714,7 +713,7 @@ def test_a_choice_changed_in_another_tab_reaches_a_tab_already_measuring(
     assert chrome.answer("document.getElementById('consent').hidden") is True
 
 
-# ---- the gateway's carousel and the knowledge switch, in a real browser ----------------------
+# ---- the gateway's carousel, in a real browser ----------------------
 
 def settle(chrome: Chrome, ms: int = 600) -> None:
     """The page's scripts, a frame and the crossfade's duration, done."""
@@ -1010,50 +1009,13 @@ def test_save_data_keeps_the_stills_and_fetches_no_clip(real_site: Path,
         chrome.ws.call("Page.removeScriptToEvaluateOnNewDocument", identifier=ident)
 
 
-def test_the_knowledge_switch_shows_one_servers_entry_at_a_time(real_site: Path,
-                                                                chrome: Chrome) -> None:
-    chrome.load((real_site / "index.html").as_uri(), 1440, 1200)
-    panels = ("[document.querySelector('#kb-panel-mame').hidden,"
-              " document.querySelector('#kb-panel-dosbox-x').hidden,"
-              " document.querySelector('#kb-tab-mame').getAttribute('aria-selected'),"
-              " document.querySelector('#kb-tab-dosbox-x').getAttribute('aria-selected')]")
-    assert chrome.answer(panels) == [False, True, "true", "false"]
-    click_at(chrome, "#kb-tab-dosbox-x")
-    settle(chrome, 100)
-    assert chrome.answer(panels) == [True, False, "false", "true"]
-    assert chrome.answer("document.querySelector('#kb-panel-dosbox-x').textContent"
-                         ".includes('What DOSBox-X does')")
-
-
-def test_the_knowledge_sections_sell_paragraphs_hold_the_profiles_limits(
-        real_site: Path) -> None:
-    """Each paragraph the section sells the base with is at most three sentences and 60 words,
-    and each of its sentences at most 30, as every page of the site is."""
-    home = (real_site / "index.html").read_text()
-    section = home[home.index('<section id="knowledge">'):home.index('<section id="install"')]
-    sell = re.findall(r'<p class="kb-sell">(.*?)</p>', section, re.S)
-    assert sell, "the knowledge section carries no paragraph to measure"
-    assert paragraph_limits("".join(f"<p>{text}</p>" for text in sell)) == []
-
-
-def test_the_paragraph_measure_counts_a_long_paragraph_a_long_sentence_and_nothing_at_all() -> \
-        None:
-    assert paragraph_limits("<p>" + "word " * 70 + "</p>")[0].startswith(
-        "a paragraph has 1 sentences and 70 words")
-    assert paragraph_limits("<p>One. " + "word " * 31 + ".</p>")[0].startswith(
-        "a sentence has 31 words")
-    assert paragraph_limits("<p>Two sentences. Seventy words.</p>") == []
-    with pytest.raises(Unreadable, match="no paragraph to measure"):
-        paragraph_limits("<pre>no paragraph here</pre>")
-
-
 def test_the_key_of_the_open_section_is_the_one_framed_in_red(real_site: Path,
                                                             chrome: Chrome) -> None:
     chrome.load((real_site / "mame/demos/gridlee/index.html").as_uri(), 1200, 900)
     assert chrome.answer(
         "[...document.querySelectorAll('.keybar a')].map("
         "a => getComputedStyle(a).borderTopColor === 'rgb(255, 74, 64)')") == [
-            False, True, False, False, False]
+            False, True, False, False]
 
 
 @pytest.mark.parametrize("width", [390, 760])
@@ -1083,7 +1045,7 @@ def test_the_bar_shows_every_link_at_a_phone_a_tablet_and_a_desktop(real_site: P
     """At 390 and 760 px the bar is two rows, the logo and then the links; at 1200 px it is one,
     the links at its right. The words sit evenly apart, every link is whole and at least 44 px
     high, and no width scrolls sideways."""
-    links = ["Install", "Demos", "Reference", "Knowledge", "GitHub"]
+    links = ["Install", "Demos", "Reference", "GitHub"]
     for width in (390, 760, 1200):
         for page in ("index.html", "mame/demos/gridlee/index.html", "core/index.html"):
             chrome.load((real_site / page).as_uri(), width, 844)
@@ -1100,7 +1062,7 @@ def test_the_bar_shows_every_link_at_a_phone_a_tablet_and_a_desktop(real_site: P
             assert chrome.answer("document.documentElement.scrollWidth") == width, (page, width)
             gaps = chrome.answer(TEXT_GAPS)
             assert max(gaps) - min(gaps) <= 1, ("uneven words", page, width, gaps)
-            assert chrome.answer("document.querySelectorAll('.menubar a').length") == 6, page
+            assert chrome.answer("document.querySelectorAll('.menubar a').length") == 5, page
             brand = chrome.answer("Math.round(document.querySelector('.menubar .brand')"
                                   ".getBoundingClientRect().bottom)")
             assert brand <= found[0][3] if width < 960 else brand > found[0][3], (

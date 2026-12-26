@@ -4,10 +4,8 @@ from __future__ import annotations
 
 import json
 import shutil
-import sqlite3
 import struct
 import subprocess
-from contextlib import closing
 from pathlib import Path
 
 CREDITS = ("Developed by Optimiza ([the author](https://www.linkedin.com/in/the-author/)), with "
@@ -120,10 +118,6 @@ REFERENCE = """# scry-{key}: reference
 ## The session
 
 The [README](README.md) and the [licence](LICENSE).
-
-## Knowledge base
-
-A reply names a number from the base. See [the tools](docs/reference/names.md).
 """
 
 
@@ -259,291 +253,15 @@ def names_family() -> str:
                               'knowledge_find(kind="call", key="0x21/0x4C")')))
 
 
-SCHEMES = '''from dataclasses import dataclass
-
-
-@dataclass(frozen=True)
-class Scheme:
-    opens_at: str
-
-
-SCHEMES = {"rbil61": Scheme("https://example.org/list"),
-           "dosbox-x": Scheme("https://example.org/dosbox/{pin}/{path}"),
-           "mame": Scheme("https://example.org/mame/{pin}/{path}"),
-           "datasheet": Scheme("")}
-'''
-
-
 def core_files() -> dict[str, str | bytes]:
-    """The part of scry-core a base is read through: its sources and the pins of the emulators."""
+    """The part of scry-core the site renders."""
     return {
         "README.md": f"# scry-core\n\nShared.\n\n## Credits\n\n{CREDITS}\n",
-        "docs/file-names.md": "# File names\n\nOne rule. See [the README](../README.md).\n",
-        "src/scry_core/__init__.py": "",
-        "src/scry_core/knowledge/__init__.py": "",
-        "src/scry_core/knowledge/base.py": BASE_SOURCE,
-        "src/scry_core/knowledge/shared.py":
-            'PINS = {"dosbox-x": "2a43c7335efd91f87bf5582245abdd5b3f18d5d4", '
-            '"mame": "mame0289"}\n',
-        "src/scry_core/knowledge/sources.py": SCHEMES}
-
-
-#: The base a fake file serves: the entries of the packages `open` names, read out of a JSON file
-#: standing in for the published `.db`, which the suite never builds. Like the real one, it
-#: refuses a package the file does not hold and serves every package when none is named.
-BASE_SOURCE = '''import json
-import sqlite3
-
-from scry_core.knowledge.shared import PINS
-from scry_core.knowledge.sources import SCHEMES
-
-
-class Entry:
-    def __init__(self, entry_id, scope, key, kind, name, ref, payload):
-        self.id, self.scope, self.key, self.kind = entry_id, scope, key, kind
-        self.name, self.ref, self.payload = name, ref, payload
-
-
-class Found:
-    def __init__(self, entries, total, examined):
-        self.entries, self.total, self.examined = entries, total, examined
-        self.nearest = []
-
-
-class Base:
-    def __init__(self, path, sources=()):
-        self.db = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
-        held = [name for name, in self.db.execute("select name from package")]
-        missing = [p for p in sources if p not in held]
-        if missing:
-            raise ValueError(f"{path} holds no dictionary of {', '.join(missing)}")
-        self.packages = tuple(sources) or tuple(held)
-
-    @classmethod
-    def open(cls, path, sources=()):
-        return cls(path, sources)
-
-    def entries(self):
-        marks = ",".join("?" * len(self.packages))
-        return [Entry(*row) for row in self.db.execute(
-            "select entry_id, scope, key_ref, kind, name, ref, payload from entry "
-            f"where package in ({marks}) order by id", self.packages)]
-
-    def search(self, kind="", key="", words="", device="", scopes=(), limit=10):
-        pool = [e for e in self.entries() if (not kind or e.kind == kind)
-                and (not scopes or e.scope in scopes)]
-        found = [e for e in pool if not key or e.key == key]
-        return Found(found[:limit], len(found), len(pool))
-
-    def row(self, id):
-        entry_id, _, n = id.rpartition("#")
-        found = next((e for e in self.entries() if e.id == entry_id and e.payload), None)
-        if found is None:
-            return None
-        whole = json.loads(found.payload)
-        urls = {s["where"]: s.get("url", "") for s in whole["sources"]}
-        rows = []
-        for r in whole["rows"]:
-            if r["n"] != n:
-                continue
-            cites = []
-            for c in r["cites"]:
-                first, _, last = c.get("lines", "").partition("-")
-                anchor = (f"#L{first}-L{last}" if last else f"#L{first}") if "file" in c else ""
-                url = urls.get(c.get("file") or c.get("document"), "")
-                cites.append({**c, **({"url": url + anchor} if url else {})})
-            rows.append({**r, "cites": cites})
-        return {**whole, "rows": rows} if rows else None
-
-    def whole(self, e):
-        if e.payload:
-            return json.loads(e.payload)
-        scheme, locator = e.ref.split(":", 1)
-        opens = SCHEMES[scheme].opens_at
-        url = (opens.format(pin=PINS[scheme], path=locator)
-               if "{pin}" in opens and scheme in PINS else opens)
-        place = {"where": locator}
-        if url:
-            place["url"] = url
-        return {"sources": [place]}
-
-    def __len__(self):
-        return len(self.entries())
-'''
-
-#: The package each server's half of the base holds; both halves also read `scry_core`'s.
-PACKAGES = {"mame": "scry_mame", "dosbox-x": "scry_dosbox_x"}
-SHARED = "scry_core"
-#: The constant each server's module names those packages with, and its text.
-SOURCES_NAME = {"mame": "SOURCES", "dosbox-x": "ROWS_SOURCES"}
-SOURCES_CODE = {key: f'{SOURCES_NAME[key]} = ("{package}", "{SHARED}")\n'
-                for key, package in PACKAGES.items()}
-#: The fixture's file name, which the build's checkout fallback looks for.
-DB_FILE = "scry-kb-fixture.sqlite"
-#: The entries each server serves until a test says otherwise, repeated so the rounded
-#: figures the home prints are not zero.
-ENTRIES = (("call", "rbil61"), ("call", "dosbox-x"), ("error", "rbil61")) * 4
-SCHEMA = """
-create table if not exists package(name text primary key);
-create table if not exists entry(id integer primary key, package text, kind text, ref text,
-    entry_id text not null default '', scope text not null default '',
-    key_ref text not null default '', name text not null default '',
-    payload text not null default '');
-create table if not exists row(id integer primary key, entry_id integer, text text);
-create table if not exists document(id integer primary key, name text);
-"""
-#: The entries the fixture's file answers whole, by their own data: the register the home shows
-#: on MAME's half, and one of another chip the section sells, for the fallback. A base with no
-#: register where MAME differs is a case of its own.
-ENTRY_DATA: dict[tuple[str, str, str], dict[str, object]] = {
-    ("scry_mame", "register", "ym2608"): {
-        "id": "ym2608:register:0x100",
-        "scope": "ym2608",
-        "key_ref": "0x100",
-        "name": "ADPCM-B control",
-        "entry": {
-            "id": "ym2608:register:0x100",
-            "kind": "register",
-            "key": "0x100",
-            "name": "ADPCM-B control",
-            "scope": "ym2608",
-            "rows": [
-                {"n": "1", "on": "is", "of": "doc",
-                 "text": "The ADPCM part is controlled by the registers $00 to $10.",
-                 "cites": [{"document": "the manual", "lines": "40"}]},
-                {"n": "2", "on": "is", "of": "doc",
-                 "text": "Register $00 holds the reset and the start.",
-                 "cites": [{"document": "the manual", "lines": "41"}],
-                 "verdicts": {"mame": "as documented"}},
-                {"n": "3", "on": "does", "of": "doc",
-                 "text": "A reset returns synthesis to its initial state.",
-                 "cites": [{"document": "the manual", "lines": "42"}],
-                 "verdicts": {"mame": "differs"}},
-                {"n": "101", "on": "does", "of": "mame", "vs": "differs", "row": "3",
-                 "text": "MAME clears its flags and leaves the buffer alone.",
-                 "cites": [{"file": "3rdparty/ymfm/src/ymfm_adpcm.cpp", "lines": "44-45"}]},
-            ],
-            "sources": [
-                {"where": "the manual", "url": "https://example.org/manual"},
-                {"where": "3rdparty/ymfm/src/ymfm_adpcm.cpp",
-                 "url": "https://example.org/mame/ymfm_adpcm.cpp"},
-            ],
-        },
-    },
-    ("scry_dosbox_x", "call", "rbil61"): {
-        "id": "ibm-pc:call:0x21/0x4C",
-        "scope": "ibm-pc",
-        "key_ref": "0x21/0x4C",
-        "name": "terminate with code",
-        "entry": {
-            "id": "ibm-pc:call:0x21/0x4C",
-            "kind": "call",
-            "key": "0x21/0x4C",
-            "name": "terminate with code",
-            "scope": "ibm-pc",
-            "rows": [
-                {"n": "1", "on": "is", "of": "doc",
-                 "text": "Terminate with a return code, a DOS 2+ call (EXIT).",
-                 "cites": [{"document": "the manual", "lines": "1"}]},
-                {"n": "2", "on": "is", "of": "doc",
-                 "text": "AL holds the return code.",
-                 "cites": [{"document": "the manual", "lines": "2"}],
-                 "verdicts": {"dosbox-x": "as documented"}},
-                {"n": "3", "on": "is", "of": "doc",
-                 "text": "The call never returns.",
-                 "cites": [{"document": "the manual", "lines": "3"}],
-                 "verdicts": {"dosbox-x": "differs"}},
-                {"n": "101", "on": "does", "of": "dosbox-x", "vs": "differs", "row": "3",
-                 "text": "A process that is its own parent returns before closing anything.",
-                 "cites": [{"file": "src/dos.cpp", "lines": "6-7"}]},
-            ],
-            "sources": [
-                {"where": "the manual", "url": "https://example.org/manual"},
-                {"where": "src/dos.cpp", "url": "https://example.org/dos"},
-            ],
-        },
-    },
-    ("scry_mame", "register", "ym2151"): {
-        "id": "ym2151:register:0x14",
-        "scope": "ym2151",
-        "key_ref": "0x14",
-        "name": "Timer control",
-        "entry": {
-            "id": "ym2151:register:0x14",
-            "kind": "register",
-            "key": "0x14",
-            "name": "Timer control",
-            "scope": "ym2151",
-            "rows": [
-                {"n": "1", "on": "is", "of": "doc",
-                 "text": "The timer control register holds the two timers.",
-                 "cites": [{"document": "the manual", "lines": "50"}]},
-                {"n": "2", "on": "does", "of": "doc",
-                 "text": "A timer reset clears both timers.",
-                 "cites": [{"document": "the manual", "lines": "51"}],
-                 "verdicts": {"mame": "differs"}},
-                {"n": "101", "on": "does", "of": "mame", "vs": "differs", "row": "2",
-                 "text": "MAME reloads the timers without clearing them.",
-                 "cites": [{"file": "3rdparty/ymfm/src/ymfm_opm.cpp", "lines": "54-55"}]},
-            ],
-            "sources": [
-                {"where": "the manual", "url": "https://example.org/manual"},
-                {"where": "3rdparty/ymfm/src/ymfm_opm.cpp",
-                 "url": "https://example.org/mame/ymfm_opm.cpp"},
-            ],
-        },
-    },
-}
-
-
-def published_file(base: Path) -> Path:
-    """The fixture's published base, which the build is handed in place of the installed one."""
-    return base / "scry-kb" / "scry_kb_data" / DB_FILE
-
-
-def set_base(base: Path, key: str, *, entries: tuple[tuple[str, str], ...] = ENTRIES) -> None:
-    """Write one server's half of the fixture's published base: `entries` are the `(kind,
-    source scheme)` of each entry it serves. Each non-empty half also holds the entry the home
-    shows for that server, so a page built from the fixture has one entry to show."""
-    path = published_file(base)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with closing(sqlite3.connect(path)) as db, db:
-        db.executescript(SCHEMA)
-        db.execute("insert or ignore into package(name) values(?)", (PACKAGES[key],))
-        db.execute("insert or ignore into package(name) values(?)", (SHARED,))
-        db.execute("delete from entry where package=?", (PACKAGES[key],))
-        for entry in entries:
-            _entry(db, PACKAGES[key], entry)
-        if key == "mame" and entries is ENTRIES:
-            _entry(db, PACKAGES[key], ("register", "ym2608"))
-        # The DOSBox-X half always holds the call the home shows, so a half of any other entries
-        # still has one entry there.
-        if key == "dosbox-x" and entries and ("call", "rbil61") not in entries:
-            _entry(db, PACKAGES[key], ("call", "rbil61"))
-
-
-def _entry(db: sqlite3.Connection, package: str, entry: tuple[str, str]) -> None:
-    kind, ref = entry
-    data = ENTRY_DATA.get((package, kind, ref), {})
-    db.execute("insert into entry(package, kind, ref, entry_id, scope, key_ref, name, payload) "
-               "values(?, ?, ?, ?, ?, ?, ?, ?)",
-               (package, kind, ref if ":" in ref else f"{ref}:x", data.get("id", ""),
-                data.get("scope", ""), data.get("key_ref", ""), data.get("name", ""),
-                json.dumps(data["entry"]) if data else ""))
-
-
-def base_module(key: str) -> dict[str, str | bytes]:
-    """The module of server `key` that names the packages its half of the base holds."""
-    if key == "dosbox-x":
-        return {"src/scry_dosbox_x/__init__.py": "",
-                "src/scry_dosbox_x/knowledge.py": SOURCES_CODE[key]}
-    return {"src/scry_mame/__init__.py": "", "src/scry_mame/knowledge/__init__.py": "",
-            "src/scry_mame/knowledge/support.py": SOURCES_CODE[key]}
+        "docs/file-names.md": "# File names\n\nOne rule. See [the README](../README.md).\n"}
 
 
 def server(key: str, label: str, demo: str) -> dict[str, str | bytes]:
     files: dict[str, str | bytes] = {
-        **base_module(key),
         "docs/reference/names.md": names_family(),
         "README.md": server_readme(key, label, demo),
         "REFERENCE.md": REFERENCE.format(key=key),
@@ -589,8 +307,6 @@ def make(base: Path) -> Path:
     git_repo(base / "scry-mame", server("mame", "MAME", "gridlee"))
     git_repo(base / "scry-dosbox-x", server("dosbox-x", "DOSBox-X", "monkey"))
     git_repo(base / "scry-core", core_files())
-    for key in PACKAGES:
-        set_base(base, key)
     return base
 
 

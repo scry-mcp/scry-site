@@ -310,21 +310,12 @@ wheels = [
 ]
 
 [[package]]
-name = "scry-kb-data"
-version = "1.1.0"
-source = { url = "https://github.com/scry-mcp/scry-kb/releases/download/v1.1.0/scry_kb_data-1.1.0-py3-none-any.whl" }
-wheels = [
-    { url = "https://github.com/scry-mcp/scry-kb/releases/download/v1.1.0/scry_kb_data-1.1.0-py3-none-any.whl", hash = "sha256:2c688e593ec4aeec04184d65ff6a8679faa9973df0b7eda6a88fb101919fd0d1" },
-]
-
-[[package]]
 name = "scry-site"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "markdown-it-py" },
     { name = "mdit-py-plugins" },
-    { name = "scry-kb-data" },
 ]
 
 [package.dev-dependencies]
@@ -339,7 +330,6 @@ dev = [
 requires-dist = [
     { name = "markdown-it-py", specifier = ">=4,<5" },
     { name = "mdit-py-plugins", specifier = ">=0.5,<1" },
-    { name = "scry-kb-data", url = "https://github.com/scry-mcp/scry-kb/releases/download/v1.1.0/scry_kb_data-1.1.0-py3-none-any.whl" },
 ]
 
 [package.metadata.requires-dev]

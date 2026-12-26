@@ -7,7 +7,6 @@ paths:
   - "scry_site/render.py"
   - "scry_site/analytics.py"
   - "scry_site/seo.py"
-  - "scry_site/knowledge.py"
   - "scry_site/home.py"
   - "scry_site/demos.py"
   - "scry_site/content.py"
@@ -29,12 +28,11 @@ paths:
 
 | layer | where it is made | audience | character |
 |---|---|---|---|
-| home | `scry_site/templates/landing.html`, its words written there and its sections filled by `scry_site/build.py` and `scry_site/home.py` | a stranger deciding in a minute whether SCRY is worth installing | one screen says what SCRY does for them, with the carousel of the demos moving and one real question answered by each; then what it can do, the demos, the knowledge base and the install per client |
+| home | `scry_site/templates/landing.html`, its words written there and its sections filled by `scry_site/build.py` and `scry_site/home.py` | a stranger deciding in a minute whether SCRY is worth installing | one screen says what SCRY does for them, with the carousel of the demos moving and one real question answered by each; then what it can do, the demos and the install per client |
 | command page | generated, one page per tool, from the servers' reference | somebody using a server who wants one tool: what to ask, what to send, what comes back | the example first, the contract after; read on a phone |
 | family page and reference index | generated from each server's `REFERENCE.md` and `docs/reference/*.md` | somebody looking for the tool that does a thing | a list: each tool's name and its one sentence, linked |
 | demo page | written in `scry_site/content/demos/<server>/<name>/demo.json` | somebody who wants to watch one investigation and know what the server did in it | the title, the moving picture, what was asked and its moments, the story beside where to try it, and at its foot the way on to its server's next demo |
 | demos index | `scry_site/demos.py` and `scry_site/build.py`, one per server | somebody choosing a demo to watch | its server's demos only: each a moving picture, a name and one sentence |
-| knowledge base page | `scry_site/knowledge.py`, its column texts included | a reader who wants to know what a number in a reply is, and where it was read | one half per server: what its base names, what each entry is checked against, one entry asked of it with its call explained, and where to read on; a count is the base's own, never typed |
 | document page | generated from every other public markdown (front doors, contributing, scry-core's docs) | that document's own reader | the document as written, in the site's type |
 | privacy and cookies pages | `scry_site/analytics.py` | a visitor deciding whether to accept measurement | who runs the site, what is collected and the cookies it sets, how to change the choice; each at most one screen, in plain words |
 | consent banner | `scry_site/analytics.py`, `scry_site/static/consent.js` | a first-time visitor on any page | one short notice above the bar with two buttons of equal weight, Reject and Accept; shown only on a build that has a property id and only until a choice stands |
@@ -46,9 +44,9 @@ Language: English, every layer. This line is the declaration.
 
 - Public: the built site and this repository's `README.md`.
 - Every word the site shows about a server is read out of that server's repository at build
-  time; what its knowledge base serves is read out of the published `scry-kb-data` file.
+  time.
   Written here are the home's own words and section headings, the navigation labels, the
-  page titles, the knowledge base page's title, lead and introduction, the family page's tool
+  page titles, the family page's tool
   count, the reference index's lead, the foot's sentence, the 404 body, the privacy and cookies pages in full, and
   each demo's page (`scry_site/content/demos/`).
   A finding about any other generated text is a finding about the repository it came from,
@@ -70,7 +68,6 @@ Language: English, every layer. This line is the declaration.
 | every page | a visible code block has at most 12 lines; longer output sits in a closed `<details>` |
 | every page | no horizontal scroll at 390 px: `document.documentElement.scrollWidth` equals the viewport |
 | every page | no text under 13 px; running text 17 px or more on a phone and 18 px from 960 px |
-| knowledge base page | a server's half: what its base names and what it is checked against; one example of one entry, its visible pane holding the name and at most two rows, the whole entry under a closed `<details>` |
 
 ## The home's hero
 
@@ -117,7 +114,7 @@ colour with a glow.
 
 ## An example: its shape
 
-One shape on every page that shows a call: the home and a command page.
+One shape on every page that shows a call.
 
 1. **Ask**: what a person would type to their client, at most 25 words, one request, with a
    copy button: it is what a reader pastes into their client.
@@ -127,8 +124,7 @@ One shape on every page that shows a call: the home and a command page.
 3. **Reply**: an excerpt of the real reply in a pane headed `REPLY`, at most 12 lines, with
    "N of M fields" in the pane's header.
 4. How to read that reply: a reading sentence of at most 2 sentences and 40 words, which say in
-   plain words any name of ours the excerpt shows (*Vocabulary*), and the call's arguments
-   beside it, a short list of their own, one item for each argument it names.
+   plain words any name of ours the excerpt shows (*Vocabulary*).
 5. The whole reply behind a closed `<details>`.
 
 A reply is copied from a run (the tool's "Try it" block on the server's reference page), never
@@ -327,7 +323,7 @@ page's moments lit and a tube under the pointer. Nothing else.
 ### Space and layout
 
 - The site has three kinds of page: the home; a page with a side list (a document, a reference
-  home, a family, a command); and a single column (a demo, a demos index, the knowledge base, the
+  home, a family, a command); and a single column (a demo, a demos index, the
   reference index, privacy, cookies, the 404). One content width holds them all.
 - Text takes the width of the block that holds it. Nothing sets a measure on paragraphs, lists or
   definitions, so a page ends in one line with its panes, rules and tables.
@@ -335,8 +331,7 @@ page's moments lit and a tube under the pointer. Nothing else.
   pictures declare their real shape.
 - Spacing between blocks takes the steps: 4, 8, 12, 16, 24, 32, 48, 64, 96 px. A value off them
   only trims inside a control or a tag, lines up a glyph or the logo, or parts the key bar's keys.
-- Breakpoints: 640 px (two columns of cards), 760 px (the sentence that reads a reply beside the
-  call's arguments), 960 px (the hero and the documentation's side list
+- Breakpoints: 640 px (two columns of cards), 960 px (the hero and the documentation's side list
   beside the text, and the top bar on one row), 1100 px (three and four columns of cards).
 - A command page has no right-hand column: its sections ("on this page") are listed in the left
   side list, nested under the command that is open there, so the command's own text takes the
@@ -355,10 +350,10 @@ page's moments lit and a tube under the pointer. Nothing else.
   closed summary. The foot leaves it room under its last line, and no focused control sits
   under it.
 - The page is 1200 px wide at most, with 16 px at its sides on a phone and 24 px above 640 px.
-- The top bar offers five on every page, in this order: Install, Demos, Reference, Knowledge and
-  GitHub; the key bar of the full foot offers the same five, and both mark the section the page
+- The top bar offers four on every page, in this order: Install, Demos, Reference and
+  GitHub; the key bar of the full foot offers the same four, and both mark the section the page
   belongs to. On a server's
-  pages each leads to that server's own (Knowledge to its half of the knowledge base page);
+  pages each leads to that server's own;
   elsewhere to the site's.
 - Under 960 px the top bar is two rows: the logo, then the links, 44 px high. From 960 px it is
   one row, the links at its right, each as wide as its word. At every width the words sit evenly
@@ -385,8 +380,8 @@ page's moments lit and a tube under the pointer. Nothing else.
 - On a phone a demo page reads: its title, what was asked, the picture, its moments right under
   it. From 960 px the request and the moments stand beside the picture, and the story and where
   to try it stand in two columns on the same grid.
-- There are two feet. The quiet one is for the pages read: the reference index, the knowledge base
-  page, and every page with a side list but a server's front page. It holds links to the
+- There are two feet. The quiet one is for the pages read: the reference index
+  and every page with a side list but a server's front page. It holds links to the
   repositories (and to privacy and cookies outside a server's site) and the credits, on one line
   where they fit, with no picture and no key bar.
 - Every other page takes the full one. From 960 px: the SCRY logo at the left with the key bar at

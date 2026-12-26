@@ -17,8 +17,7 @@
      4. the home: hero, install, what you can ask, demos, the carousel
      5. pages with a side list: the list, the document, a command's entry
      6. a demo's page
-     7. the knowledge base
-     8. reduced motion
+     7. reduced motion
    One layout rule: text takes the width of the block that holds it; nothing sets a measure. */
 
 /* ---- tokens: one scheme, dark ------------------------------------------------------------ */
@@ -208,16 +207,6 @@ pre .bad{color:var(--screenbad)}
 .then{margin:0 0 var(--s2);font-size:.9375rem;color:var(--muted)}
 .reads{margin:0 0 var(--s4);padding-left:var(--s4);border-left:3px solid var(--blood)}
 
-/* the sentence that reads the reply, and the call's arguments as a short list beside it */
-.read-note{display:grid;gap:var(--s3) var(--s5);margin:0 0 var(--s4)}
-.read-note .reads{margin:0}
-
-.args{margin:0;padding-left:1.1em;display:grid;gap:var(--s2);color:var(--muted);
-  font-size:.9375rem;line-height:1.5}
-.args li{padding-left:var(--s1)}
-.args li::marker{color:var(--red)}
-
-@media (min-width:760px){.read-note{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:start}}
 details.whole{margin:0 0 var(--s3)}
 details.whole>summary{cursor:pointer;color:var(--link);font-size:.9375rem;min-height:44px;display:flex;align-items:center}
 details.whole>summary::before{content:"\25B8";color:var(--red);margin-right:var(--s2)}
@@ -572,7 +561,7 @@ html:has(.tolist){scroll-padding-bottom:var(--s8)}
 
 @media (min-width:960px){.lead,.cmd-what{font-size:1.3125rem}}
 .sig{font:400 .9375rem/1.5 var(--mono);color:var(--muted);margin:0;padding:var(--s3) var(--s4);border-left:3px solid var(--line);background:var(--surface);overflow-wrap:anywhere}
-dl.args{margin:0;padding:0;border-bottom:1px solid var(--line)}
+dl.args{margin:0;padding:0;display:grid;gap:var(--s2);color:var(--muted);font-size:.9375rem;line-height:1.5;border-bottom:1px solid var(--line)}
 dl.args>div{padding:var(--s3) 0;border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s1) var(--s4)}
 
 @media (min-width:640px){dl.args>div{grid-template-columns:13rem minmax(0,1fr)}}
@@ -608,40 +597,6 @@ dl.args dd{margin:0;line-height:1.6;color:var(--fg)}
 .two>section>h2{border-top:1px solid var(--line);padding-top:var(--s5);margin-top:var(--s7)}
 .two>section>h2::before{content:"";display:inline-block;width:.5em;height:.5em;margin-right:.5em;background:var(--blood);box-shadow:0 0 10px rgb(var(--glow) / 70%);vertical-align:.08em}
 .two.one{display:block}
-
-/* ---- the knowledge base ------------------------------------------------------------------------ */
-
-/* The knowledge base's example is the column's width, with air above the card. */
-.known{display:block;margin-top:var(--s7)}
-.known .try{margin:0}
-.served{display:grid;gap:var(--s4);margin:0;padding:0;list-style:none}
-.served li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--s4);align-items:center;background:var(--surface);border:1px solid var(--line);border-top:2px solid var(--blood);padding:var(--s4)}
-.served b{font:400 3rem/1 var(--pixel);color:var(--red);letter-spacing:.03em;min-width:3ch;text-align:right}
-.served span{display:block}
-.served small{display:block;margin-top:var(--s1);color:var(--muted);font-size:.9375rem}
-.refcols .toollist.kinds li{grid-template-columns:6rem minmax(0,1fr)}
-.toollist.kinds code{background:none;padding:0;font:600 1rem/1.5 var(--mono)}
-
-/* The knowledge base: one server's entry at a time. */
-.kb-tabs{display:flex;flex-wrap:wrap;margin:0 0 var(--s5);border-bottom:1px solid var(--line)}
-
-.kb-tabs button{appearance:none;margin:0 0 -1px;padding:0 var(--s5);min-height:44px;cursor:pointer;
-  background:var(--bg);border:1px solid var(--line);border-bottom:0;color:var(--muted);
-  font:600 .8125rem/1 var(--mono);letter-spacing:.06em;text-transform:uppercase}
-.kb-tabs button+button{border-left:0}
-.kb-tabs button:hover{color:var(--fg);border-color:var(--edge)}
-.kb-tabs button[aria-selected="true"]{background:var(--surface2);color:var(--fg);border-color:var(--edge);border-bottom:1px solid var(--surface2);box-shadow:inset 0 2px 0 var(--red)}
-.kb-panel .try{margin-top:0}
-.kb-list{display:grid;gap:var(--s3);margin:var(--s4) 0 0;padding:0}
-.kb-list div{display:grid;grid-template-columns:11em minmax(0,1fr);gap:var(--s3);padding:var(--s3) 0;border-top:1px solid var(--line)}
-.kb-list dt{font:600 .8125rem/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0}
-.kb-list dd{margin:0}
-.kb-list code{overflow-wrap:anywhere}
-
-@media (max-width:639px){.kb-list div{grid-template-columns:1fr;gap:var(--s1)}}
-
-.kb-sell{margin:var(--s3) 0 0}
-.kb-sell+.kb-sell{margin-top:var(--s3)}
 
 /* ---- reduced motion: nothing moves by itself and no picture fades ---------------------------- */
 @media (prefers-reduced-motion:reduce){

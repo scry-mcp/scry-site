@@ -2,12 +2,12 @@
 
 This repository builds the SCRY site from the SCRY repositories' own documents. The site has a
 home, a page per tool of each server, a page per demo with its clip moving and an index of each
-server's demos, a page on the knowledge base, and every other public document. Every word about a server is read from its
+server's demos, and every other public document. Every word about a server is read from its
 repository at build time, except the demos: their pages are written here, in
-`scry_site/content/demos/`. What a knowledge base serves is read from the published file.
+`scry_site/content/demos/`.
 
 The site's own words live in its templates (`scry_site/templates/`) and in the modules that
-write them: the home's in `home.py`, the knowledge base page's in `knowledge.py`, the privacy
+write them: the home's in `home.py`, the privacy
 and cookies pages' in `analytics.py`, and the page titles, the family page's tool count, the
 reference index's lead, the foot's sentence and the 404 body in `build.py`. `reference.py` fills pages whose text,
 headings aside, comes from a server; `demos.py` fills each demo's page from its own file, and
@@ -66,14 +66,6 @@ In a demo's folder under `scry_site/content/demos/<server>/<name>/`:
 - a server with no demo;
 - a demo named outside lowercase letters, digits, `_` and `-`.
 
-In a server's half of the knowledge base, which the build opens from the published file (the
-installed `scry-kb-data`, else the `scry-kb` checkout beside the three) and narrows to the
-packages the server's own module names (`scry_site/knowledge.py`):
-
-- a base that does not load, or one that serves no entry, each named by its repository;
-- a `knowledge_find` example whose whole reply is not one named entry, which is what the home
-  and the knowledge base page show it by.
-
 An example is on a tool's page. It must be the request, its quote, one or two calls
 each with its reply, a sentence reading the reply, and the whole reply folded.
 
@@ -102,10 +94,6 @@ It lists every one of these:
   demos index. A demo with a
   `loop.webm` gets a sound control on its page, run by `static/demo.js`.
 - `scry_site/tags.py` writes a server's tag, the one place that knows the look each server's tag wears.
-- `scry_site/knowledge.py` asks the published base what each server serves, and draws
-  the home's knowledge base section, the page of its own and the reference index's sentence.
-  The counts are never typed. The base is opened in a process of its own, narrowed to each
-  server's packages.
 - `scry_site/render.py` renders markdown with GitHub's heading anchors, and points each
   relative link at its page here, at a copy of the file, or at the file on GitHub.
 - `scry_site/check.py` follows every link inside the built site.
@@ -119,7 +107,7 @@ It lists every one of these:
   `SCRY_GA4_ID` in its environment has no banner, no tag and no measurement; the id is the
   property's `G-` value, public by nature since it travels in the page.
 - `scry_site/build.py` puts it together. It also writes a markdown copy of every page made from
-  a whole document, `llms.txt`, which lists those copies, each server's demos index and the knowledge base page, and `404.html`, the page served for
+  a whole document, `llms.txt`, which lists those copies and each server's demos index, and `404.html`, the page served for
   any address that holds none.
 - `scry_site/templates/` and `scry_site/static/` are the layout and the look. The fonts are
   served with the site under the SIL Open Font License (`scry_site/static/fonts/`).
@@ -171,9 +159,6 @@ the site from the real checkouts and checks it against the design rules:
 It finds the checkouts in `SCRY_SITE_CHECKOUTS`, else in `repos/`, else in the directory this
 repository sits in. It finds Chrome in `SCRY_SITE_CHROME`, else on the `PATH`, else where macOS
 installs it. Without either, it fails.
-
-`tests/test_knowledge.py` builds the same site and checks that the entry the knowledge page shows
-is the one the published base answers with.
 
 `tests/test_face.py` needs neither: it holds the public-face profile to the files it governs,
 recomputing the inline script's budget from the page template and the contrast table's ratios

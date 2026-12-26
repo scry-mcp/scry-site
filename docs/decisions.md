@@ -3,39 +3,14 @@
 Why the site is the way it is, one decision a section. Each section is one decision, its reason,
 and the date it was taken; the code and the checks are what keep it true.
 
-## 2026-11-29: the page is built from the published file
+## 2026-12-26: the knowledge base is not announced
 
-The two servers serve one knowledge base, built once and published as a file both read. The
-site opens that same file, by the path the build passes to a process with no site-packages on
-its path, and narrows it to each server's packages.
+The site has no page of its own about the knowledge base, no link to one in the bar and no
+section of it on the home. The servers serve the base and `knowledge_find` has its reference page
+like any other tool, so the site still says what the tool does where a reader looks a tool up.
 
-A base loaded from a server's checkout answered for that checkout and not for what the server
-serves, and the page could count entries its reader never gets. The published file also lets the
-page's process stay without site-packages, and the test that compares an entry of the page with
-the base is what notices if the two drift apart.
-
-## 2026-11-28: the example is regenerated whole
-
-`knowledge_find`'s example is the tool's "Try it" block, read out of the server's reference at
-build time, never typed into this repository. The servers write their reference pages, examples
-included, from a real run.
-
-The page does not emit the reply unchanged: the visible pane holds the entry's name and a couple
-of its rows, a long value cut with an ellipsis, and the whole reply follows in a closed
-`<details>`. A hand-written excerpt drifts: the reply's fields are the server's to change, and an
-example carried here would keep answering the question it used to. Regenerating it makes the page
-quote the server, and a build that finds the example is not one named entry stops instead of
-drawing something else.
-
-## 2026-11-28: a knowledge reply is never truncated
-
-The whole reply goes on the page as the server answered it. No text of the base is cut, and the
-only thing dropped is the pair of fields that count what the base holds (`served`, `held_back`)
-together with the reading sentence that only counts them, because a public page says what the
-base answers and not how it is being filled.
-
-A reader who opens the reply sees rows, cites and the emulator's verdicts. Cutting them would
-hide exactly what the entry is for, and a page that says it holds the whole reply must hold it.
+A page, a link and a section promised more than use has shown so far. With them went the site's
+dependency on the base's package: the build reads the three repositories and nothing else.
 
 ## 2026-11-28: a family is named for what it holds
 
@@ -148,7 +123,7 @@ anyone.
 ## 2026-12-08: the home has no section and the bar no buttons for the two servers
 
 The section held one card a server, and what a card offered (the install, the demos, the
-reference, the knowledge base) already has its own place. The hero's second button, which led
+reference) already has its own place. The hero's second button, which led
 there, went with it, and so did the build's demand for a bold opening sentence in a server's
 README, which only the cards showed.
 
@@ -162,7 +137,7 @@ read as a table, not as a menu.
 ## 2026-12-08: two feet, one for reading and one for the rest
 
 A page somebody reads to the end of closes with one quiet line, the repositories and the credits:
-a reference entry, a document or the knowledge base. Keys and logos there compete with the text,
+a reference entry or a document. Keys and logos there compete with the text,
 and the bar with the same five links stays on screen anyway. The reference index counts as reading
 although it has no side list, because a reader there is looking for a tool. A server's front page
 is a document too, but it is the door to that server's site, so it does not.

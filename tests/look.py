@@ -135,32 +135,6 @@ def words(text: str) -> int:
     return len(_WORD.findall(text))
 
 
-#: A paragraph, and where one sentence ends and the next begins.
-_PARA = re.compile(r"<p\b[^>]*>(.*?)</p>", re.S)
-_SENTENCE = re.compile(r"(?<=[.!?])\s+")
-
-
-def paragraph_limits(fragment: str, *, sentences: int = 3, para_words: int = 60,
-                     sentence_words: int = 30) -> list[str]:
-    """Every paragraph of `fragment`, and every sentence in one, that breaks the profile's
-    countable limits. A fragment with no paragraph is unreadable, never clean."""
-    found, seen = [], 0
-    for body in _PARA.findall(fragment):
-        text = " ".join(re.sub(r"<[^>]+>", " ", body).split())
-        if not text:
-            continue
-        seen += 1
-        said = [s.strip() for s in _SENTENCE.split(text) if s.strip()]
-        if len(said) > sentences or words(text) > para_words:
-            found.append(f"a paragraph has {len(said)} sentences and {words(text)} words: "
-                         f"{text[:90]!r}")
-        found += [f"a sentence has {words(s)} words, over {sentence_words}: {s!r}"
-                  for s in said if words(s) > sentence_words]
-    if not seen:
-        raise Unreadable("no paragraph to measure")
-    return found
-
-
 def home_limits(page: str) -> list[str]:
     """Each countable limit of the home's first screen it breaks: the heading, and the lead that
     opens each section."""

@@ -7,14 +7,11 @@ live.
 ## What this repository is
 
 The static site of SCRY. A build reads the three SCRY repositories (scry-core and the two
-servers) and renders their documents into pages: the home, one page per tool, the demos, the
-knowledge base page and the reference indexes. Every word the site shows about a server comes
+servers) and renders their documents into pages: the home, one page per tool, the demos
+and the reference indexes. Every word the site shows about a server comes
 from that server's repository, except the demos' pages, which are written here
-(`scry_site/content/demos/`); what the knowledge base serves comes from the published
-`scry-kb-data` file, which the site depends on and opens by path, and a `scry-kb` checkout
-beside the three stands in when the package is not installed. Written here are the home's own
-words, the headings and the navigation labels, the page titles, the knowledge base page's title,
-lead and introduction, the family page's tool count, the reference index's lead, the foot's
+(`scry_site/content/demos/`). Written here are the home's own
+words, the headings and the navigation labels, the page titles, the family page's tool count, the reference index's lead, the foot's
 sentence, the 404 body, the privacy and cookies pages in full, and each demo's page (`scry_site/content/demos/`).
 `README.md` says how to build it and what a build refuses.
 
@@ -23,10 +20,6 @@ sentence, the 404 body, the privacy and cookies pages in full, and each demo's p
 - A family's name and its place in the navigation are read from each server's `REFERENCE.md`
   index. Never write a family name in this repository: a rename in a server reaches the site by
   itself, and a name typed here would survive it.
-- A knowledge reply is shown whole. The visible pane is an excerpt within the site's line limit,
-  and the whole reply sits in a closed `<details>` with nothing cut; the fields that count what
-  the base holds (`served`, `held_back`) and the reading sentence that only counts them are the
-  one thing left out (`scry_site/knowledge.py`).
 - A tool's example is copied from the run its source recorded: the "Try it" block in the
   server's reference. Never typed.
 - The reasons are in `docs/decisions.md`, one section per decision, with the date.
@@ -60,7 +53,7 @@ which calls "Publish site" for every step and every AWS variable (`README.md`, *
 ### Judging a layout change
 
 - **Look at every kind of page before anyone is shown it**: the home, a server's page, a reference
-  home, a family, a command, a demo, the knowledge base, privacy, a document of scry-core, at
+  home, a family, a command, a demo, privacy, a document of scry-core, at
   1440, 1200 and 390 px. A passing test says a measure holds, not that the page reads well.
 - **Local pages are served with `Cache-Control: no-store`.** The plain `python3 -m http.server`
   sends no cache header, and a browser then shows the previous stylesheet. This serves `<dir>`:

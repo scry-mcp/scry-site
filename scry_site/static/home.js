@@ -1,4 +1,4 @@
-/* The gateway's own behaviour: the demos' carousel and the knowledge base's switch. The page reads without it; this adds the moving picture's control and the tabs. */
+/* The gateway's own behaviour: the demos' carousel. The page reads without it; this adds the moving picture's control. */
 
 /* The hero's carousel: each slide stays its clip's own length and a crossfade joins it to the
    next. A pointer, the focus or a reduced-motion setting holds it, and a reader who picks a demo
@@ -263,34 +263,3 @@ for (const column of document.querySelectorAll(".demo-servers > div")) {
   if ("ResizeObserver" in window) new ResizeObserver(paint).observe(list);
   paint();
 }
-
-/* The knowledge base's switch: one server's entry at a time, arrows between the tabs. */
-(() => {
-  const list = document.querySelector('[role="tablist"]');
-  if (!list) return;
-  const tabs = [...list.querySelectorAll('[role="tab"]')];
-  const panels = tabs.map(t => document.getElementById(t.getAttribute("aria-controls")));
-  function select(k, move) {
-    tabs.forEach((t, j) => {
-      const on = j === k;
-      t.setAttribute("aria-selected", on ? "true" : "false");
-      t.tabIndex = on ? 0 : -1;
-      panels[j].hidden = !on;
-    });
-    if (move) tabs[k].focus();
-  }
-  tabs.forEach((t, k) => {
-    t.addEventListener("click", () => select(k, false));
-    t.addEventListener("keydown", e => {
-      if (e.key === "ArrowRight" || e.key === "ArrowDown") {
-        e.preventDefault(); select((k + 1) % tabs.length, true);
-      } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
-        e.preventDefault(); select((k - 1 + tabs.length) % tabs.length, true);
-      } else if (e.key === "Home") {
-        e.preventDefault(); select(0, true);
-      } else if (e.key === "End") {
-        e.preventDefault(); select(tabs.length - 1, true);
-      }
-    });
-  });
-})();

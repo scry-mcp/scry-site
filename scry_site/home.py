@@ -1,4 +1,4 @@
-"""The gateway: the carousel, what it can do, the demos, the knowledge base and the install.
+"""The gateway: the carousel, what it can do, the demos and the install.
 
 The section headings and their leads are `templates/landing.html`; a slide is one demo's own
 `demo.json` and its clip; every other word about a server is read out of its README."""
@@ -242,11 +242,11 @@ def carousel(slides: list[Slide]) -> str:
         '</div>\n</section>')
 
 
-def slots(servers: list[Server], slides: list[Slide], *, demos: str, knowledge_html: str
+def slots(servers: list[Server], slides: list[Slide], *, demos: str
           ) -> tuple[dict[str, str], str]:
     """What the gateway's template is filled with, and the style its install switches need."""
     install, css = _install(servers)
     labels = [s.repo.label for s in servers]
     return {"install": install, "carousel": carousel(slides), "demos": demos,
-            "capabilities": capabilities(), "knowledge": knowledge_html,
+            "capabilities": capabilities(),
             "kicker": f"MCP servers for {' and '.join(labels)}"}, css

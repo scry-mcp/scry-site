@@ -5,31 +5,26 @@ import json
 import os
 import posixpath
 import re
-import sqlite3
 import struct
 import subprocess
-from contextlib import closing
 from pathlib import Path
 
 import pytest
 from fixtures import (
     CREDITS,
-    base_module,
     drop_demo,
     edit_demo,
     entry,
     family,
     make,
     make_content,
-    published_file,
-    set_base,
     track,
     webp,
     write_demo,
 )
-from look import paragraph_limits, words
+from look import words
 
-from scry_site import build, content, example, knowledge, motion, render, seo, sources
+from scry_site import build, content, example, motion, render, seo, sources
 from scry_site.check import check
 from scry_site.sources import Invalid
 
@@ -43,12 +38,9 @@ def demos_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 @pytest.fixture()
-def repos(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, demos_root: Path) -> Path:
-    """Small checkouts, and the published file beside them: the build opens the fixture's file,
-    never the package the suite has installed."""
-    base = make(tmp_path / "repos")
-    monkeypatch.setattr(knowledge, "database", lambda _base: published_file(base))
-    return base
+def repos(tmp_path: Path, demos_root: Path) -> Path:
+    """Small checkouts of the three repositories."""
+    return make(tmp_path / "repos")
 
 
 def side_of(page: str) -> str:
@@ -71,7 +63,7 @@ def replace(f: Path, old: str, new: str) -> None:
 def test_builds_every_page_and_lands_every_link(repos: Path, tmp_path: Path) -> None:
     report = build.build(repos, tmp_path / "site")
     site = tmp_path / "site"
-    assert report["pages"] == 62
+    assert report["pages"] == 61
     assert report["links"] > 0
     for page in ("index.html", "404.html", "reference/index.html", "mame/index.html",
                  "mame/reference/index.html", "mame/reference/breakpoints/index.html",
@@ -92,7 +84,7 @@ def test_builds_every_page_and_lands_every_link(repos: Path, tmp_path: Path) -> 
 def test_main_reports_and_exits(repos: Path, tmp_path: Path,
                                 capsys: pytest.CaptureFixture[str]) -> None:
     assert build.main([str(repos), "--out", str(tmp_path / "site")]) == 0
-    assert json.loads(capsys.readouterr().out)["pages"] == 62
+    assert json.loads(capsys.readouterr().out)["pages"] == 61
     assert build.main([str(tmp_path / "none"), "--out", str(tmp_path / "x")]) == 3
     assert capsys.readouterr().err.startswith("INVALID: no scry-mame checkout")
 
@@ -197,7 +189,7 @@ def test_two_readmes_listing_different_clients_are_invalid(repos: Path, tmp_path
 def test_the_home_sections_are_the_validated_order(repos: Path, tmp_path: Path) -> None:
     home = built(repos, tmp_path, "index.html")
     order = [home.index(f'id="{i}"') for i in
-             ("capabilities", "demos", "knowledge", "install")]
+             ("capabilities", "demos", "install")]
     assert order == sorted(order)
     assert 'id="ask"' not in home and 'id="emulators"' not in home
     assert "symbols_load" not in home
@@ -524,8 +516,7 @@ def test_the_families_are_named_and_ordered_by_the_servers_own_index(
 
 def test_no_server_page_links_the_other_server(repos: Path, tmp_path: Path) -> None:
     """A server's site is complete on its own: no page of it names the other server's pages,
-    and the crumbs start at its own root. Besides the logo, the one way out is its half of the
-    knowledge base."""
+    and the crumbs start at its own root. The logo is the one way out."""
     build.build(repos, tmp_path / "site")
     site = tmp_path / "site"
     for page in sorted(site.glob("mame/**/*.html")) + sorted(site.glob("dosbox-x/**/*.html")):
@@ -542,8 +533,7 @@ def test_no_server_page_links_the_other_server(repos: Path, tmp_path: Path) -> N
                 continue
             target = posixpath.normpath(posixpath.join(
                 posixpath.dirname(rel), url.split("#")[0]))
-            half = target == "knowledge/index.html" and url.endswith(f"#{key}")
-            assert half or target == key or target.startswith(key + "/"), \
+            assert target == key or target.startswith(key + "/"), \
                 f"{rel}: {url} leaves its server"
     crumb = re.search(r'<p class="crumbs">(.*?)</p>',
                       (site / "mame/reference/breakpoints/scan.html").read_text())
@@ -1144,7 +1134,7 @@ def keys_and_bar(page: str, out: str) -> dict[str, list[tuple[str, str, bool]]]:
 @pytest.mark.parametrize(("out", "server", "current"), [
     ("index.html", "", ""), ("privacy.html", "", ""), ("404.html", "", ""),
     ("core/index.html", "", ""), ("reference/index.html", "", "Reference"),
-    ("knowledge/index.html", "", "Knowledge"), ("mame/index.html", "mame", ""),
+    ("mame/index.html", "mame", ""),
     ("mame/demos/index.html", "mame", "Demos"),
     ("mame/demos/gridlee/index.html", "mame", "Demos"),
     ("dosbox-x/demos/index.html", "dosbox-x", "Demos"),
@@ -1152,27 +1142,26 @@ def keys_and_bar(page: str, out: str) -> dict[str, list[tuple[str, str, bool]]]:
     ("mame/reference/breakpoints/index.html", "mame", "Reference"),
     ("mame/reference/breakpoints/scan.html", "mame", "Reference"),
 ])
-def test_the_bar_and_the_keys_are_the_same_five_with_the_section_marked(
+def test_the_bar_and_the_keys_are_the_same_four_with_the_section_marked(
         repos: Path, tmp_path: Path, out: str, server: str, current: str) -> None:
     root = f"{server}/" if server else ""
     targets = [f"{root}index.html#install",
                f"{server}/demos/index.html" if server else "index.html#demos",
                f"{root}reference/index.html",
-               f"knowledge/index.html#{server}" if server else "knowledge/index.html",
                "https://github.com/scry-mcp" + (f"/scry-{server}" if server else "")]
-    five = [(label, target, label == current) for label, target in zip(
-        ("Install", "Demos", "Reference", "Knowledge", "GitHub"), targets, strict=True)]
+    four = [(label, target, label == current) for label, target in zip(
+        ("Install", "Demos", "Reference", "GitHub"), targets, strict=True)]
     page = built(repos, tmp_path, out)
     full = out in FULL_FOOT
-    assert keys_and_bar(page, out) == ({"bar": five, "keys": five} if full else {"bar": five})
-    assert re.findall(r"<b>(F\d)</b>", page) == (["F1", "F2", "F3", "F4", "F5"] if full else [])
+    assert keys_and_bar(page, out) == ({"bar": four, "keys": four} if full else {"bar": four})
+    assert re.findall(r"<b>(F\d)</b>", page) == (["F1", "F2", "F3", "F4"] if full else [])
 
 
 FULL_FOOT = ("index.html", "privacy.html", "cookies.html", "404.html", "mame/index.html",
              "dosbox-x/index.html", "mame/demos/index.html", "mame/demos/gridlee/index.html",
              "dosbox-x/demos/index.html")
 READING_FOOT = ("core/index.html", "core/docs/file-names.html", "mame/contributing.html",
-                "reference/index.html", "knowledge/index.html", "mame/reference/index.html",
+                "reference/index.html", "mame/reference/index.html",
                 "mame/reference/breakpoints/index.html", "mame/reference/breakpoints/scan.html")
 
 
@@ -1225,13 +1214,13 @@ def test_the_foots_sentence_says_in_plain_words_what_the_site_is(
         "SCRY lets your AI client look inside MAME. Code: scry-mame and scry-core.")
 
 
-def test_the_home_numbers_four_sections_and_its_hero_has_one_button(
+def test_the_home_numbers_three_sections_and_its_hero_has_one_button(
         repos: Path, tmp_path: Path) -> None:
     """The home has no section of its own for the servers and no button that leads to one."""
     home = built(repos, tmp_path, "index.html")
     assert re.findall(r'<section id="([^"]+)"[^>]*>\n<div class="section-h">'
                       r'<span class="n" aria-hidden="true">(\d+)</span>', home) == [
-        ("capabilities", "01"), ("demos", "02"), ("knowledge", "03"), ("install", "04")]
+        ("capabilities", "01"), ("demos", "02"), ("install", "03")]
     cta = re.search(r'<p class="cta">(.*?)</p>', home, re.S)
     assert cta and re.findall(r'href="([^"]+)"', cta[1]) == ["#install"]
     assert 'class="menu"' not in home
@@ -1603,269 +1592,23 @@ def test_the_legal_pages_stay_at_the_gateway_and_link_each_other(
     assert 'class="brand" href="../../../index.html"' in demo
 
 
-# ---- the knowledge base ----------------------------------------------------------------------
-
-BASE_OF = {"scry-mame": "mame", "scry-dosbox-x": "dosbox-x"}
+# ---- the knowledge base is not announced -----------------------------------------------------
 
 
-@pytest.mark.parametrize("name", sorted(BASE_OF))
-def test_a_base_that_serves_nothing_stops_the_build(repos: Path, tmp_path: Path,
-                                                    name: str) -> None:
-    set_base(repos, BASE_OF[name], entries=())
-    with pytest.raises(Invalid, match=rf"{name}: its knowledge base serves no entry"):
-        build.build(repos, tmp_path / "site")
-    assert not (tmp_path / "site").exists()
-
-
-def test_a_published_file_without_a_shared_dictionary_stops_the_build(
+def test_the_site_has_no_knowledge_base_page_and_nothing_leads_to_one(
         repos: Path, tmp_path: Path) -> None:
-    with closing(sqlite3.connect(published_file(repos))) as db, db:
-        db.execute("delete from entry where package='scry_core'")
-        db.execute("delete from package where name='scry_core'")
-    with pytest.raises(Invalid, match=r"scry-mame: its knowledge base did not load.*scry_core"):
-        build.build(repos, tmp_path / "site")
-
-
-@pytest.mark.parametrize("name", sorted(BASE_OF))
-def test_a_base_that_does_not_load_stops_the_build(repos: Path, tmp_path: Path,
-                                                   name: str) -> None:
-    for rel in base_module(BASE_OF[name]):
-        if rel.endswith(("knowledge.py", "support.py")):
-            track(repos / name, rel, "raise RuntimeError('the base is broken')\n")
-    with pytest.raises(Invalid, match=rf"{name}: its knowledge base did not load.*broken"):
-        build.build(repos, tmp_path / "site")
-
-
-def test_the_knowledge_base_is_a_page_and_a_section_called_what_it_is(
-        repos: Path, tmp_path: Path) -> None:
+    """A server's `knowledge` family is a page of its reference like any other; a page of the
+    site's own about the base, and every way to it, is what must not come back."""
     build.build(repos, tmp_path / "site")
     site = tmp_path / "site"
-    page = (site / "knowledge/index.html").read_text()
-    home = (site / "index.html").read_text()
-    assert "<h1>Knowledge base</h1>" in page
-    assert '<h2>The knowledge base</h2>' in home
-    assert 'href="knowledge/index.html">Knowledge base</a>' in home
-    crumb = re.search(r'<p class="crumbs">(.*?)</p>', page)
-    assert crumb and re.findall(r">([^<>/]+)<", crumb[1]) == ["SCRY", "Knowledge base"]
-    for text in (page, home, (site / "reference/index.html").read_text()):
-        assert "Names for numbers" not in text and "Numbers come with" not in text
-
-
-def test_no_page_counts_the_base_or_says_what_it_holds_back(
-        repos: Path, tmp_path: Path) -> None:
-    set_base(repos, "dosbox-x", entries=(("call", "rbil61"),) * 7)
-    build.build(repos, tmp_path / "site")
-    site = tmp_path / "site"
-    home = (site / "index.html").read_text()
-    pages = home + (site / "knowledge/index.html").read_text() + (
-        site / "reference/index.html").read_text()
-    for gone in ("<b>7</b>", "entries for", ">7 entries<", ">11<"):
-        assert gone not in pages, gone
-    for phrase in ("held back", "held_back", "held-back", "until checked", "not complete",
-                   "second reader"):
-        assert phrase not in pages, phrase
-    seen = html.unescape(re.sub(r"<[^>]+>", " ", re.sub(
-        r"<(style|script)\b.*?</\1>", "", pages, flags=re.S)))
-    assert not re.search(r"\b11\b", seen)
-
-
-def test_the_knowledge_switch_shows_one_real_entry_of_each_server(
-        repos: Path, tmp_path: Path) -> None:
-    home = built(repos, tmp_path, "index.html")
-    section = home[home.index('<section id="knowledge">'):home.index('<section id="install"')]
-    assert section.index("A name in a reply is explained") < section.index('class="kb-tabs"')
-    assert (section.index('id="kb-tab-mame"') < section.index('id="kb-tab-dosbox-x"')
-            < section.index('id="kb-panel-mame"'))
-    assert 'aria-selected="true" aria-controls="kb-panel-mame"' in section
-    assert 'id="kb-panel-dosbox-x" role="tabpanel"' in section and " hidden>" in section
-    assert '<span class="tag mame">MAME</span>' in section
-    assert '<span class="tag dos">DOSBox-X</span>' in section
-
-
-def test_the_example_shows_the_entry_and_not_the_bookkeeping(repos: Path,
-                                                             tmp_path: Path) -> None:
-    home = built(repos, tmp_path, "index.html")
-    section = home[home.index('<section id="knowledge">'):home.index('<section id="install"')]
-    shown = section.split("<details")[0]
-    assert "Reply, an excerpt" in shown and "3 of 4 rows" in shown
-    assert "A reset returns synthesis to its initial state." in shown
-    assert "entries_total" not in shown
-    assert "entries_total" in section
-    words = html.unescape(re.sub(r"<[^>]+>", "", section))
-    assert "held_back" not in words and '"served"' not in words and "served" not in words.split()
-
-
-def test_the_examples_three_source_rows_are_the_entrys_own(repos: Path,
-                                                           tmp_path: Path) -> None:
-    home = built(repos, tmp_path, "index.html")
-    section = home[home.index('<section id="knowledge">'):home.index('<section id="install"')]
-    for row in ("<dt>The documents say</dt>", "<dt>What MAME does</dt>",
-                "<dt>What DOSBox-X does</dt>", "<dt>Where they differ</dt>"):
-        assert row in section, row
-    assert ("The ADPCM part is controlled by the registers $00 to $10. "
-            '<a href="https://example.org/manual">the manual, lines 40</a>.') in section
-    assert ("MAME clears its flags and leaves the buffer alone. "
-            '<a href="https://example.org/mame/ymfm_adpcm.cpp#L44-L45">'
-            "3rdparty/ymfm/src/ymfm_adpcm.cpp, lines 44-45</a>.") in section
-    assert ("The document says: A reset returns synthesis to its initial state. "
-            "MAME clears its flags and leaves the buffer alone.") in section
-
-
-def test_the_mame_example_is_the_register_the_base_answers(repos: Path,
-                                                           tmp_path: Path) -> None:
-    """The MAME half of the switch shows an entry the published base serves, chosen the way the
-    prototype chose it, and its whole reply is that entry's."""
-    home = built(repos, tmp_path, "index.html")
-    section = home[home.index('<section id="knowledge">'):home.index('<section id="install"')]
-    assert ('<span class="c">knowledge_find</span>(kind=&quot;register&quot;, '
-            'key=&quot;0x100&quot;, scope=&quot;ym2608&quot;)') in section
-    assert "ADPCM-B control" in section
-    start = section.index('<details class="whole">')
-    whole = section[start:section.index("</details>", start)]
-    assert "ym2608:register:0x100" in whole
-    assert "&quot;kind&quot;" in whole and "&quot;register&quot;" in whole
-
-
-def test_the_dosbox_x_example_is_the_call_the_base_answers(repos: Path,
-                                                           tmp_path: Path) -> None:
-    """The DOSBox-X half of the switch shows an entry the published base serves, with the same
-    reply header and reading sentence as the MAME half, and its whole reply is that entry's."""
-    home = built(repos, tmp_path, "index.html")
-    section = home[home.index('<section id="knowledge">'):home.index('<section id="install"')]
-    dos = section[section.index('id="kb-panel-dosbox-x"'):]
-    assert ('<span class="c">knowledge_find</span>(kind=&quot;call&quot;, '
-            'key=&quot;0x21/0x4C&quot;, scope=&quot;ibm-pc&quot;)') in dos
-    assert ('<span class="tag">Ask</span><p>What does INT 21h with AH=4Ch do? '
-            "What does the manual say it does, and where does DOSBox-X do something else?"
-            "</p>") in dos
-    assert "The terminate with code call is" not in dos
-    assert "terminate with code" in dos
-    assert "Reply, an excerpt <small>3 of 4 rows</small>" in dos
-    assert ("up to the first row where DOSBox-X differs. The whole reply is below, all 4 rows "
-            "with the line each cites.") in dos
-    start = dos.index('<details class="whole">')
-    whole = dos[start:dos.index("</details>", start)]
-    assert "ibm-pc:call:0x21/0x4C" in whole
-    assert "&quot;kind&quot;" in whole and "&quot;call&quot;" in whole
-
-
-def test_the_mame_example_falls_back_to_a_register_of_a_chip_the_section_sells(
-        repos: Path, tmp_path: Path) -> None:
-    """When the base no longer holds the prototype's register, the section shows another one it
-    holds where MAME differs, in a chip the section sells."""
-    set_base(repos, "mame", entries=(("register", "ym2151"),))
-    home = built(repos, tmp_path, "index.html")
-    section = home[home.index('<section id="knowledge">'):home.index('<section id="install"')]
-    assert "scope=&quot;ym2151&quot;" in section
-    assert "scope=&quot;ym2608&quot;" not in section
-    assert "Timer control" in section
-
-
-def test_a_mame_base_with_no_register_where_mame_differs_stops_the_build(
-        repos: Path, tmp_path: Path) -> None:
-    set_base(repos, "mame", entries=(("call", "rbil61"),))
-    with pytest.raises(Invalid, match=r"scry-mame: its knowledge base holds no register where "
-                                      "MAME differs"):
-        build.build(repos, tmp_path / "site")
-
-
-def test_the_call_explains_the_arguments_it_writes(repos: Path, tmp_path: Path) -> None:
-    """Beside the call, each argument it names is explained in a list of its own: a reader who
-    does not know `kind` or `key` learns what the call asks with, not only what it asks."""
-    page = built(repos, tmp_path, "knowledge/index.html")
-    start = page.index('<ul class="args">')
-    listed = page[start:page.index("</ul>", start)]
-    for name in ("kind", "key", "scope"):
-        assert f"<li><code>{name}</code> asks for " in listed, (
-            f"the page never explains `{name}` in the short list")
-    assert listed.count("<li>") == 3
-
-
-def test_the_reading_sentence_is_short_and_the_arguments_stand_beside_it(
-        repos: Path, tmp_path: Path) -> None:
-    """The sentence that reads the reply is at most two sentences and 40 words, and the call's
-    arguments are a short list beside it, each in its own item."""
-    page = built(repos, tmp_path, "knowledge/index.html")
-    notes = re.findall(r'<div class="read-note">(.*?)</div>', page, re.S)
-    assert len(notes) == 2, "the knowledge page shows one reading note a server"
-    for note in notes:
-        reads = re.findall(r'<p class="reads">(.*?)</p>', note, re.S)
-        assert len(reads) == 1
-        assert paragraph_limits(f"<p>{reads[0]}</p>", sentences=2, para_words=40) == []
-        listed = re.search(r'<ul class="args">(.*?)</ul>', note, re.S)
-        assert listed and listed[1].count("<li>") == 3
-
-
-def test_the_whole_reply_is_a_closed_details_nothing_of_it_cut(
-        repos: Path, tmp_path: Path) -> None:
-    page = built(repos, tmp_path, "knowledge/index.html")
-    assert '<details class="whole" open' not in page
-    start = page.index('<details class="whole">')
-    whole = page[start:page.index("</details>", start)]
-    assert "…" not in whole
-    assert "ym2608:register:0x100" in whole
-    assert "served" not in whole and "held_back" not in whole
-    dos = page.index("</details>", start) + len("</details>")
-    again = page.index('<details class="whole">', dos)
-    assert "ibm-pc:call:0x21/0x4C" in page[again:page.index("</details>", again)]
-    panes = re.findall(r'<div class="pane-h">Reply, an excerpt <small>.*?</small></div>'
-                       r"<pre><code>(.*?)</code></pre>", page, re.S)
-    assert len(panes) == 2
-    for shown in panes:
-        assert len(html.unescape(re.sub(r"<[^>]+>", "", shown)).splitlines()) <= 12
-
-
-def test_the_page_says_how_its_entries_are_checked_and_what_a_number_without_one_stays(
-        repos: Path, tmp_path: Path) -> None:
-    page = built(repos, tmp_path, "knowledge/index.html")
-    assert "checked against the source it cites" in page
-    assert "a number the base has no entry for stays a number" in page
-
-
-def test_a_server_citing_the_other_emulators_source_says_why(repos: Path,
-                                                             tmp_path: Path) -> None:
-    page = built(repos, tmp_path, "knowledge/index.html")
-    mame, dosbox = page.split('<section><h2 id="dosbox-x">')[0], page.split(
-        '<section><h2 id="dosbox-x">')[1]
-    assert "the other server's source also implements, so they cite DOSBox-X's source" in mame
-    assert "the other server's source also implements" not in dosbox
-    assert "Ralf Brown&#x27;s Interrupt List</a>" in page and "release 61" not in page
-
-
-def test_llms_txt_lists_the_knowledge_base_page_and_the_reference_links_its_section(
-        repos: Path, tmp_path: Path) -> None:
-    build.build(repos, tmp_path / "site")
-    site = tmp_path / "site"
-    assert "- [Knowledge base](knowledge/index.html): " in (site / "llms.txt").read_text()
-    assert 'href="../mame/reference/index.html#knowledge-base"' in (
-        site / "knowledge/index.html").read_text()
-
-
-def test_a_server_without_the_tools_the_page_links_stops_the_build_with_a_message(
-        repos: Path, tmp_path: Path) -> None:
-    f = repos / "scry-mame/docs/reference/names.md"
-    f.write_text(f.read_text().replace("knowledge_find", "knowledge_seek"))
-    replace(repos / "scry-mame/REFERENCE.md", "knowledge_find", "knowledge_seek")
-    with pytest.raises(Invalid, match="scry-mame"):
-        build.build(repos, tmp_path / "site")
-
-
-def test_a_base_that_prints_or_imports_what_the_checkouts_do_not_hold_stops_the_build(
-        repos: Path, tmp_path: Path) -> None:
-    track(repos / "scry-mame", "src/scry_mame/knowledge/support.py",
-          "print('noise')\n" + base_module("mame")["src/scry_mame/knowledge/support.py"])  # type: ignore[operator]
-    with pytest.raises(Invalid, match="scry-mame: its knowledge base .*answer"):
-        build.build(repos, tmp_path / "site")
-    track(repos / "scry-mame", "src/scry_mame/knowledge/support.py",
-          "import pytest\n" + base_module("mame")["src/scry_mame/knowledge/support.py"])  # type: ignore[operator]
-    with pytest.raises(Invalid, match="scry-mame: its knowledge base did not load.*pytest"):
-        build.build(repos, tmp_path / "site")
-
-
-def test_a_base_citing_an_emulator_with_a_pin_links_that_emulators_tree_at_the_pin(
-        repos: Path, tmp_path: Path) -> None:
-    set_base(repos, "dosbox-x", entries=(("call", "mame"),))
-    page = built(repos, tmp_path, "knowledge/index.html")
-    assert 'href="https://github.com/mamedev/mame/tree/mame0289"' in page
-
-
+    assert not (site / "knowledge").exists()
+    pages = sorted(site.rglob("*.html"))
+    assert pages
+    for page in pages:
+        rel = page.relative_to(site).as_posix()
+        for url in re.findall(r'<a\b[^>]*\bhref="([^"#]+)', page.read_text()):
+            if not re.match(r"[a-z][a-z0-9+.-]*:|//", url, re.I):
+                target = posixpath.normpath(posixpath.join(posixpath.dirname(rel), url))
+                assert target.lstrip("/") != "knowledge/index.html", rel
+    assert 'id="knowledge"' not in (site / "index.html").read_text()
+    assert "](knowledge/index.html)" not in (site / "llms.txt").read_text()

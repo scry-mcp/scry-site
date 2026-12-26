@@ -25,7 +25,6 @@ from scry_site import (
     demos,
     example,
     home,
-    knowledge,
     motion,
     reference,
     render,
@@ -84,8 +83,8 @@ def short(text: str) -> str:
 
 
 def llms_txt(rs: list[Repo], pages: list[Page]) -> str:
-    """The pages that have a markdown twin, by repository and group, with each server's demos index
-    and the knowledge base's page, which are built whole and have none, as llmstxt.org lays out."""
+    """The pages that have a markdown twin, by repository and group, with each server's demos
+    index, which is built whole and has none, as llmstxt.org lays out."""
     lines = ["# SCRY", "", f"> {TAGLINE}", ""]
     order = {g: i for i, (g, _) in enumerate((*GROUPS, ("core", "")))}
     for r in rs:
@@ -95,7 +94,6 @@ def llms_txt(rs: list[Repo], pages: list[Page]) -> str:
         if any(p.group == "demos" for p in ps):
             lines.append(f"- [{r.label} demos]({demos_index(r.key)}): every demo of {r.label}.")
         lines.append("")
-    lines += ["## Site", "", f"- [{knowledge.TITLE}]({knowledge.OUT}): {knowledge.DESCRIPTION}", ""]
     return "\n".join(lines)
 
 
@@ -192,10 +190,10 @@ def tool_side(f: Family, fams: list[Family], ts: list[reference.Tool], current: 
 
 #: What the bar and the key bar offer, in this order, and the section each marks.
 SECTIONS = (("Install", ""), ("Demos", "demos"), ("Reference", "reference"),
-            ("Knowledge", "knowledge"), ("GitHub", ""))
+            ("GitHub", ""))
 
 
-def _menu(hrefs: tuple[str, str, str, str, str], current: str) -> tuple[str, str]:
+def _menu(hrefs: tuple[str, str, str, str], current: str) -> tuple[str, str]:
     """The bar's links and the key bar, one href for each of `SECTIONS`."""
     links = [(html.escape(href), text, mark_here(mark, current))
              for href, (text, mark) in zip(hrefs, SECTIONS, strict=True)]
@@ -218,21 +216,20 @@ def brand(root: str, width: int, height: int) -> str:
 
 def chrome(out: str, current: str) -> tuple[str, str]:
     """The bar and the key bar of the place `out` belongs to: a server's site, or
-    the rest of the site. A server's links stay on that server, the knowledge base's on its
-    half; its logo is the way back."""
+    the rest of the site. A server's links stay on that server; its logo is the way back."""
     site = "" if out == NOT_FOUND else rel(".", out) if posixpath.dirname(out) else "."
     if server := server_of(out):
         key, name, label = server
         home = rel(key, out)
         hrefs = (f"{home}/index.html#install", f"{home}/demos/index.html",
-                 f"{home}/reference/index.html", f"{rel(knowledge.OUT, out)}#{key}",
+                 f"{home}/reference/index.html",
                  f"https://github.com/scry-mcp/{name}")
         place = f'<span class="srv-tag">{server_tag(key, label)}</span>'
         named = label
     else:
         here = "" if out == "index.html" else f"{site}/index.html"
         hrefs = (f"{here}#install", f"{here}#demos", f"{site}/reference/index.html",
-                 f"{site}/{knowledge.OUT}", "https://github.com/scry-mcp")
+                 "https://github.com/scry-mcp")
         place, named = "", "Site"
     menu, keybar = _menu(hrefs, current)
     bar = (f'<header class="menubar"><div class="wrap">{brand(site, 76, 28)}{place}'
@@ -327,7 +324,6 @@ class Site:
         self.credits = credits_line(self.repo("core"))
         self.measurement = analytics.measurement_id(os.environ)
         self.rendered: dict[str, str] = {}
-        self.served = [knowledge.read(self.repo("core"), r) for r in rs if r.key != "core"]
         self.clips: dict[str, motion.Clip] = {}
 
     def repo(self, key: str) -> Repo:
@@ -345,14 +341,6 @@ class Site:
         def many(md: str) -> str:
             return render.rewrite(render.markdown(md), page, self.links, virtual=virtual)
         return one, many
-
-    def linked(self, key: str, name: str) -> str:
-        """The page of tool `name` of server `key`, which the knowledge base page links."""
-        try:
-            return self.tool_pages[(key, name)]
-        except KeyError:
-            raise Invalid(f"{self.repo(key).name}: no entry of `{name}` in its reference, which "
-                          "the knowledge base page links") from None
 
     def demo_of(self, page: Page) -> content.Demo:
         return self.demos[(page.repo.key, posixpath.basename(posixpath.dirname(page.src)))]
@@ -525,31 +513,10 @@ class Site:
                         f'<ul class="toollist fams">{rows}</ul></section>')
         body = (crumbs(out, [("SCRY", "index.html"), ("Reference", out)])
                 + '<h1>Reference</h1><p class="lead">Every tool of MAME and DOSBox-X has a page, '
-                "with an example you can try.</p>" + knowledge.line(rel(knowledge.OUT, out))
+                "with an example you can try.</p>"
                 + f'<div class="refcols">{"".join(cols)}</div>')
         self.put(out, "Reference · SCRY", "Every tool of MAME and DOSBox-X, by family.",
                  solo(body), nav="reference", reading=True)
-
-    def names(self) -> None:
-        """The page of what the servers name and what their bases serve."""
-        out = knowledge.OUT
-        cols = []
-        for s in self.served:
-            key = s.repo.key
-            tool = self.linked(key, "knowledge_find")
-            links = [("<code>knowledge_find</code>", rel(tool, out)),
-                     ("The rules of the knowledge base",
-                      rel(f"{key}/reference/index.html", out) + f"#{knowledge.SECTION}"),
-                     ("<code>start</code>, its <code>names</code> argument",
-                      rel(self.linked(key, "start"), out) + "#arguments"),
-                     ("<code>disassemble</code>, a note per line",
-                      rel(self.linked(key, "disassemble"), out))]
-            others = [o for o in self.served if o is not s]
-            cols.append(knowledge.column(s, others, links))
-        body = knowledge.page(crumbs(out, [("SCRY", "index.html"), (knowledge.TITLE, out)]),
-                              cols)
-        self.put(out, f"{knowledge.TITLE} · SCRY",
-                 knowledge.DESCRIPTION, solo(body), nav="knowledge", reading=True)
 
     def legal(self) -> None:
         """The privacy and cookies pages the foot links to."""
@@ -591,9 +558,7 @@ class Site:
                     if (key, tool) not in self.tool_pages:
                         raise Invalid(f"{self.repo(key).name}: no entry of `{tool}` in its "
                                       "reference, which the home names")
-        counts = knowledge.totals(knowledge.database(self.repo("core").root.parent))
-        fill, css = home.slots(servers, slides, demos=self.demo_mosaic(ds, slides),
-                               knowledge_html=knowledge.home(self.served, counts))
+        fill, css = home.slots(servers, slides, demos=self.demo_mosaic(ds, slides))
         body = template("landing.html", **fill)
         self.put("index.html", "SCRY: see inside the machine", TAGLINE, body, head=css)
 
@@ -605,7 +570,6 @@ def render_site(rs: list[Repo], into: Path) -> dict[str, int]:
     site.render_pages()
     site.demos_indexes()
     site.reference_index()
-    site.names()
     site.home(slides, ds)
     site.legal()
     site.not_found()
