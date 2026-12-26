@@ -404,8 +404,8 @@ page's moments lit and a tube under the pointer. Nothing else.
 | the tape | a rented VHS | over the hero's picture and a demo page's | the tape band over the tube, with no line under it |
 | the CRT | an arcade monitor, a PC's monitor | every demo's picture | a dark bezel with round corners, scan lines and a vignette; the picture fills a 4:3 tube, as it did on the monitor it was made for |
 | the pane | a debugger's window | every call, reply and shell line | a dark title strip with a red lamp and a capital label, a near-black screen, the sixteen-colour text palette for its syntax |
-| the key bar | a DOS file manager's function-key line | the full foot | `F1` to `F5` in red on black, a label beside each, each a real link, the current section's key framed in `--red`; under 960 px one row, each `F` over its label, the current one underlined in `--red` |
-| the numerals | a terminal | section numbers, the install's steps, a picture's moments | VT323: `01` to `04` in `--muted` for a section, red in a red frame for an install step, red for a moment |
+| the key bar | a DOS file manager's function-key line | the full foot | `F1` to `F4` in red on black, a label beside each, each a real link, the current section's key framed in `--red`; under 960 px one row, each `F` over its label, the current one underlined in `--red` |
+| the numerals | a terminal | section numbers, the install's steps, a picture's moments | VT323: `01` to `03` in `--muted` for a section, red in a red frame for an install step, red for a moment |
 
 A motif is decoration around the content, never over it. The logo is SCRY's own
 (`scry-logo.png`): small in the bar and the full foot, large and lit in the home's hero.

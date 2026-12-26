@@ -122,38 +122,7 @@ The [README](README.md) and the [licence](LICENSE).
 
 
 WHOLE = '{"summary": "{name} score: armed"}'
-#: A `knowledge_find` reply that answers with one entry, as the whole reply of its example.
-BEHAVIOUR = ("The emulator ends the current program with the return code and hands control back "
-             "to the parent, as the source comment says real MS-DOS does.")
-FOUND = ('{\n  "summary": "kind call key 0x21/0x4C: exit",\n  "status": "ok",\n'
-         '  "entries_total": 1,\n'
-         '  "entries": [{"id": "a:call:1", "kind": "call", "key": "0x21/0x4C", "name": "exit",\n'
-         '               "rows": [\n'
-         '                 {"n": "1", "on": "is", "of": "doc",\n'
-         '                  "text": "Ends the program with return code AL.",\n'
-         '                  "cites": [{"document": "the manual", "lines": "1"}]},\n'
-         '                 {"n": "2", "on": "is", "of": "doc",\n'
-         f'                  "text": "{BEHAVIOUR}",\n'
-         '                  "cites": [{"document": "the manual", "lines": "2-3"}],\n'
-         '                  "verdicts": {"mame": "differs", "dosbox-x": "differs"}},\n'
-         '                 {"n": "3", "on": "does", "of": "mame", "vs": "differs", "row": "2",\n'
-         '                  "text": "MAME clears the flag and leaves the buffer.",\n'
-         '                  "cites": [{"file": "src/z80.cpp", "lines": "4-5"}]},\n'
-         '                 {"n": "4", "on": "does", "of": "dosbox-x", "vs": "differs",\n'
-         '                  "row": "2",\n'
-         '                  "text": "DOSBox-X returns to the parent before it closes anything.",\n'
-         '                  "cites": [{"file": "src/dos.cpp", "lines": "6-7"}]}\n'
-         '               ],\n'
-         '               "sources": [\n'
-         '                 {"where": "the manual", "url": "https://example.org/manual"},\n'
-         '                 {"where": "src/z80.cpp", "url": "https://example.org/z80"},\n'
-         '                 {"where": "src/dos.cpp", "url": "https://example.org/dos"}\n'
-         '               ]}],\n'
-         '  "served": 3,\n  "held_back": 2\n}')
-
-
-def entry(name: str, *, related: str = "", modes: bool = False, second: bool = False,
-          whole: str = "", reads: str = "") -> str:
+def entry(name: str, *, related: str = "", modes: bool = False, second: bool = False) -> str:
     then = ("Then let it run:\n\nCall:\n\n```text\nresume(seconds=60)\n```\n\n"
             "Reply, 1 of 9 fields:\n\n```json\n{\"verdict\": \"OTHER_STOP\"}\n```\n\n"
             if second else "")
@@ -192,12 +161,12 @@ Reply, 2 of 5 fields:
 }}
 ```
 
-{then}{reads or "`armed` means it is set. See [the states](#what-each-state-means)."}
+{then}`armed` means it is set. See [the states](#what-each-state-means).
 
 <details><summary>The reply, whole</summary>
 
 ```json
-{whole or WHOLE.replace("{name}", name)}
+{WHOLE.replace("{name}", name)}
 ```
 
 </details>
@@ -243,16 +212,6 @@ def family(title: str, *names: str) -> str:
               modes=n == "watch_add", second=n == "watch_add") for n in names)
 
 
-def names_family() -> str:
-    return (family("Names", "disassemble", "knowledge_find", "symbols_find", "read_memory")
-            .replace(entry("knowledge_find"),
-                     entry("knowledge_find", whole=FOUND,
-                           reads="One entry matches, so `entries` answers it whole. "
-                                 "`served` and `held_back` count what the base serves and holds back.")
-                     .replace('knowledge_find(ref="score")',
-                              'knowledge_find(kind="call", key="0x21/0x4C")')))
-
-
 def core_files() -> dict[str, str | bytes]:
     """The part of scry-core the site renders."""
     return {
@@ -262,7 +221,8 @@ def core_files() -> dict[str, str | bytes]:
 
 def server(key: str, label: str, demo: str) -> dict[str, str | bytes]:
     files: dict[str, str | bytes] = {
-        "docs/reference/names.md": names_family(),
+        "docs/reference/names.md": family("Names", "disassemble", "knowledge_find",
+                                          "symbols_find", "read_memory"),
         "README.md": server_readme(key, label, demo),
         "REFERENCE.md": REFERENCE.format(key=key),
         "LICENSE": "MIT\n",

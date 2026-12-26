@@ -452,6 +452,9 @@ def test_a_tool_has_its_own_page_with_the_example_first(repos: Path, tmp_path: P
     assert '<pre><code><span class="c">watch_add</span>(ref=&quot;score&quot;)' in page \
         or '<pre><code><span class="c">watch_add</span>(ref="score")' in page
     assert '<p class="then">Then let it run:</p>' in page
+    whole = page[page.index("<summary>The reply, whole</summary>"):]
+    assert "watch_add score: armed" in html.unescape(re.sub(r"<[^>]+>", "", whole.split(
+        "</details>")[0]))
     assert '<dt>ref <small>string, <span class="req">required</span></small></dt>' in page
     assert '<ul class="related">' in page
 
@@ -1597,8 +1600,8 @@ def test_the_legal_pages_stay_at_the_gateway_and_link_each_other(
 
 def test_the_site_has_no_knowledge_base_page_and_nothing_leads_to_one(
         repos: Path, tmp_path: Path) -> None:
-    """A server's `knowledge` family is a page of its reference like any other; a page of the
-    site's own about the base, and every way to it, is what must not come back."""
+    """`knowledge_find` has its reference page like any other tool; a page of the site's own
+    about the base, and every way to it, is what must not come back."""
     build.build(repos, tmp_path / "site")
     site = tmp_path / "site"
     assert not (site / "knowledge").exists()

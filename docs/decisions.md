@@ -127,7 +127,7 @@ reference) already has its own place. The hero's second button, which led
 there, went with it, and so did the build's demand for a bold opening sentence in a server's
 README, which only the cards showed.
 
-The bar's two server buttons confused more than they helped, beside five links that name what a
+The bar's two server buttons confused more than they helped, beside links that name what a
 reader is after. No page outside a server's site now links its front page; how to offer it again
 is not decided.
 
@@ -138,27 +138,21 @@ read as a table, not as a menu.
 
 A page somebody reads to the end of closes with one quiet line, the repositories and the credits:
 a reference entry or a document. Keys and logos there compete with the text,
-and the bar with the same five links stays on screen anyway. The reference index counts as reading
+and the bar with the same links stays on screen anyway. The reference index counts as reading
 although it has no side list, because a reader there is looking for a tool. A server's front page
 is a document too, but it is the door to that server's site, so it does not.
 
 The other pages keep the key bar and carry both logos, SCRY's and MS-DOS Club's. On a narrow screen
-the five keys are one row with each `F` over its word: wrapped rows left one key alone on the last.
+the keys are one row with each `F` over its word: wrapped rows left one key alone on the last.
 
 The sentence naming the repositories became one that says what SCRY does, because "and the package
 it uses" told a visitor nothing.
 
-## 2026-12-08: a demos index per server, one way on from a demo, and the same five links
+## 2026-12-08: a demos index per server, one way on from a demo, and the same links
 
 "Demos" led to a heading of a server's front page, or from the home to one demo. Each server now
 has an index of its own demos, and every "Demos" of its pages leads there. A demo's page ends in
 one link to the next demo, round to the first: a row of every name read as a second carousel.
 
-The bar and the key bar offer the same five, in one order on every page that shows them, so a
+The bar and the key bar offer the same links, in one order on every page that shows them, so a
 reader learns them once. On a server's pages each leads to that server's own.
-
-## 2026-12-08: a source's link lands on its lines
-
-A cite named its lines and linked the top of the file. The link now comes from the base's own
-answer for the row, which is the one place that knows where each kind of source opens and at which
-lines; the site keeps no rule of its own for it.

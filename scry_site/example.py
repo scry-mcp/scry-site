@@ -61,18 +61,18 @@ def shell_code(code: str) -> str:
     return "".join(lines)
 
 
-def pane(language: str, code: str, *, label: str = "", copy: bool | None = None) -> str:
+def pane(language: str, code: str, *, copy: bool | None = None) -> str:
     """A fenced block as a pane: a title strip, then the code, wrapped at every width."""
     code = code.rstrip("\n")
     if language in ("sh", "shell", "console"):
-        body, name, copy = shell_code(code), label or "Shell", copy is not False
+        body, name, copy = shell_code(code), "Shell", copy is not False
     elif language == "json":
-        body, name = json_code(code), label or "JSON"
+        body, name = json_code(code), "JSON"
     elif language == "text" and _CALL.match(code):
-        body, name = call_code(code), label or "Call"
+        body, name = call_code(code), "Call"
     else:
         body = html.escape(code)
-        name = label or ("Text" if language in ("", "text") else html.escape(language.upper()))
+        name = "Text" if language in ("", "text") else html.escape(language.upper())
     attr = " data-copy" if copy else ""
     return (f'<div class="pane"><div class="pane-h">{name}</div><pre{attr}><code>{body}</code>'
             "</pre></div>")

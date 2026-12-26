@@ -311,16 +311,16 @@ class Site:
         self.pages, self.families, self.files = collect(rs, demos)
         self.links = render.Links({(p.repo.key, p.src): p.out for p in self.pages}, self.files)
         self.tools: dict[str, list[reference.Tool]] = {}
-        self.tool_pages: dict[tuple[str, str], str] = {}
+        self.documented: set[tuple[str, str]] = set()
         for f in self.families:
             ts = reference.tools(f)
             self.tools[f.page.out] = ts
             self.links.anchors.update(reference.anchors(f, ts))
             for t in ts:
                 key = (f.page.repo.key, t.name)
-                if key in self.tool_pages:
+                if key in self.documented:
                     raise Invalid(f"{f.page.repo.name}: two entries of `{t.name}`")
-                self.tool_pages[key] = t.out
+                self.documented.add(key)
         self.credits = credits_line(self.repo("core"))
         self.measurement = analytics.measurement_id(os.environ)
         self.rendered: dict[str, str] = {}
@@ -555,7 +555,7 @@ class Site:
         for _head, _says, tools in home.CAPABILITIES:
             for key in ("mame", "dosbox-x"):
                 for tool in tools:
-                    if (key, tool) not in self.tool_pages:
+                    if (key, tool) not in self.documented:
                         raise Invalid(f"{self.repo(key).name}: no entry of `{tool}` in its "
                                       "reference, which the home names")
         fill, css = home.slots(servers, slides, demos=self.demo_mosaic(ds, slides))
