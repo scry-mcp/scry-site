@@ -53,8 +53,9 @@ exclude = ["^repos/"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-# `--cov` is here so every `pytest` judges the floor; `--no-cov` for a partial run.
-addopts = "--cov"
+# `--cov` is here so every `pytest` judges the floor; `--no-cov` for a partial run. An option
+# follows it, or it takes the next path as its source.
+addopts = "--cov --cov-branch"
 
 [tool.coverage.run]
 branch = true
