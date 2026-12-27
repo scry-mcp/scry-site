@@ -41,7 +41,7 @@ KINDS = ("index.html", "reference/index.html", "mame/index.html", "mame/referenc
          "dosbox-x/reference/run/index.html", "dosbox-x/reference/breakpoints/watch_add.html",
          "mame/reference/scan/scan.html", "dosbox-x/demos/monkey/index.html",
          "mame/demos/gridlee/index.html", "mame/demos/index.html", "mame/contributing.html",
-         "core/index.html")
+         "core/index.html", "core/docs/modules.html")
 
 
 def test_the_real_checkouts_build(real_site: Path) -> None:

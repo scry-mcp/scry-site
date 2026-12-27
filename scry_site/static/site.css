@@ -255,6 +255,9 @@ th{font:600 .8125rem/1.4 var(--mono);letter-spacing:.06em;text-transform:upperca
 /* a long value (a digest) breaks anywhere; a name in the first column breaks only at a space */
 td code{overflow-wrap:anywhere}
 td:first-child code{overflow-wrap:normal}
+
+/* on a phone two long names side by side are a few pixels too wide with the full gap */
+@media (max-width:639.98px){th,td{padding-right:var(--s2)}}
 tbody tr:last-child td{border-bottom:1px solid var(--line)}
 
 /* beside a last column that lists tools, which takes whatever width it is left, the middle
